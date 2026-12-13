@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="400" height="101" viewBox="0 0 400 101" role="img" aria-labelledby="banner-title">
+  <title id="banner-title">VillageTale</title>
+  <defs>
+    <clipPath id="banner">
+      <rect x="20" y="9" width="358" height="83" rx="11"/>
+    </clipPath>
+    <!-- Shared TALE mark: never re-typeset or reposition. -->
+    <path id="tale-mark" fill-rule="evenodd" d="M222 29h30v8h-9v35h-12V37h-9z
+      M258 29h30v43h-13V54h-4v18h-13z M271 37v9h4v-9z
+      M294 29h13v35h13v8h-26z M326 29h30v8h-17v9h12v8h-12v10h17v8h-30z"/>
+    <!-- Mod prefix: Bebas Neue Regular, converted to outlines. -->
+    <path id="mod-prefix" d="M48.83 27 L54.53 27 L58.24 61.91 L58.34 61.91 L62.05 27 L67.24 27 L61.79 72 L54.28 72 Z M69.86 27 L75.51
+        27 L75.51 72 L69.86 72 Z M79.63 27 L85.29 27 L85.29 65.57 L94.6 65.57 L94.6 72 L79.63 72 Z M97.11 27
+        L102.77 27 L102.77 65.57 L112.09 65.57 L112.09 72 L97.11 72 Z M119.49 27 L127.15 27 L133.02 72 L127.36 72
+        L126.33 63.26 L119.9 63.26 L118.88 72 L113.63 72 Z M125.66 57.21 L123.14 34.88 L123.04 34.88 L120.57
+        57.21 Z M143.71 72.64 C140.97 72.64 138.88 71.67 137.44 69.72 C136 67.77 135.28 64.98 135.28 61.33
+        L135.28 37.67 C135.28 34.03 136 31.23 137.44 29.28 C138.88 27.33 140.97 26.36 143.71 26.36 C146.46 26.36
+        148.55 27.32 149.98 29.24 C151.42 31.16 152.14 33.92 152.14 37.52 L152.14 41.32 L146.8 41.32 L146.8 37.12
+        C146.8 34.23 145.82 32.79 143.87 32.79 C141.91 32.79 140.93 34.27 140.93 37.23 L140.93 61.84 C140.93
+        64.76 141.91 66.21 143.87 66.21 C145.82 66.21 146.8 64.72 146.8 61.73 L146.8 52.71 L143.97 52.71 L143.97
+        46.29 L152.14 46.29 L152.14 61.19 C152.14 64.88 151.42 67.72 149.98 69.69 C148.55 71.66 146.46 72.64
+        143.71 72.64 Z M155.74 27 L171.17 27 L171.17 33.43 L161.4 33.43 L161.4 45 L169.17 45 L169.17 51.43 L161.4
+        51.43 L161.4 65.57 L171.17 65.57 L171.17 72 L155.74 72 Z"/>
+  </defs>
+
+  <g clip-path="url(#banner)">
+    <!-- Village: timber, a stepped roof, and warm windows. -->
+    <rect x="20" y="9" width="180" height="83" fill="#514033"/>
+    <path fill="#5f4936" d="M20 10h36v10H20z M58 10h47v10H58z M107 10h36v10h-36z M145 10h55v10h-55z
+      M20 22h57v12H20z M79 22h34v12H79z M115 22h45v12h-45z M162 22h38v12h-38z
+      M20 36h34v12H20z M56 36h55v12H56z M113 36h36v12h-36z M151 36h49v12h-49z
+      M20 50h51v12H20z M73 50h51v12H73z M126 50h48v12h-48z M176 50h24v12h-24z
+      M20 64h30v12H20z M52 64h58v12H52z M112 64h34v12h-34z M148 64h52v12h-52z
+      M20 78h48v14H20z M70 78h51v14H70z M123 78h50v14h-50z M175 78h25v14h-25z"/>
+    <path fill="#69523b" d="M20 13h24v3H20z M66 12h27v4H66z M22 24h32v3H22z M59 38h28v4H59z
+      M24 52h34v3H24z M89 53h28v3H89z M27 69h18v4H27z M56 66h29v3H56z M25 83h28v4H25z"/>
+    <path fill="#48382d" d="M164 16h10v8h9v8h8v8h9v10h-6v42h-52V50h-10V40h8v-8h8v-8h8v-8z"/>
+    <path fill="#7f6147" d="M150 49h38v43h-38z"/>
+    <path fill="#986f50" d="M156 20h18v7h8v8h8v8h10v5h-67v-5h9v-8h8v-8h6z"/>
+    <path fill="#705137" d="M150 57h38v3h-38z M150 74h38v3h-38z M150 88h38v4h-38z"/>
+    <path fill="#ba935a" d="M173 56h9v12h-9z M173 74h9v10h-9z"/>
+    <path fill="#755439" d="M177 56h2v12h-2z M173 61h9v2h-9z"/>
+
+    <!-- Mod-specific background color is the only variable on the right. -->
+    <rect id="tale-background" x="200" y="9" width="178" height="83" fill="#945c3c"/>
+    <path d="M200 10h178 M200 90h178" fill="none" stroke="#fff" stroke-opacity=".22"/>
+  </g>
+  <rect x="20.5" y="9.5" width="357" height="82" rx="10.5" fill="none" stroke="#172e3c" stroke-opacity=".4"/>
+
+  <use xlink:href="#mod-prefix" y="3" fill="#163043" opacity=".65"/>
+  <use xlink:href="#mod-prefix" fill="#fff"/>
+  <use xlink:href="#tale-mark" y="3" fill="#163043" opacity=".65"/>
+  <use xlink:href="#tale-mark" fill="#fff"/>
+</svg>
