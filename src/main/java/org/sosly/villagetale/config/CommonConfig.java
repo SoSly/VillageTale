@@ -34,6 +34,24 @@ public class CommonConfig {
             .comment("Maximum number of recent events kept in each villager's activity log")
             .defineInRange("villagerEventLogCapacity", DEFAULT_VILLAGER_EVENT_LOG_CAPACITY, 10, Integer.MAX_VALUE);
 
+    private static final double DEFAULT_PHYSIQUE_GAIN_WEIGHT = 0.5;
+    private static final double DEFAULT_INTELLECT_GAIN_WEIGHT = 1.0;
+    private static final double DEFAULT_ENDURANCE_GAIN_WEIGHT = 4.0;
+    private static final int DEFAULT_STAT_GAIN_DIFFICULTY = 4;
+
+    private static final ForgeConfigSpec.DoubleValue PHYSIQUE_GAIN_WEIGHT = BUILDER
+            .comment("Physique progression weight per item carried")
+            .defineInRange("physiqueGainWeight", DEFAULT_PHYSIQUE_GAIN_WEIGHT, 0.0, 100.0);
+    private static final ForgeConfigSpec.DoubleValue INTELLECT_GAIN_WEIGHT = BUILDER
+            .comment("Intellect progression weight per point of completed recipe difficulty")
+            .defineInRange("intellectGainWeight", DEFAULT_INTELLECT_GAIN_WEIGHT, 0.0, 100.0);
+    private static final ForgeConfigSpec.DoubleValue ENDURANCE_GAIN_WEIGHT = BUILDER
+            .comment("Endurance progression weight per point of work exhaustion gained")
+            .defineInRange("enduranceGainWeight", DEFAULT_ENDURANCE_GAIN_WEIGHT, 0.0, 100.0);
+    private static final ForgeConfigSpec.IntValue STAT_GAIN_DIFFICULTY = BUILDER
+            .comment("Divisor for the nightly stat gain chance; higher values make gains rarer")
+            .defineInRange("statGainDifficulty", DEFAULT_STAT_GAIN_DIFFICULTY, 1, Integer.MAX_VALUE);
+
     private static final ForgeConfigSpec.DoubleValue COLLECTION_DISTANCE = BUILDER
             .comment("The range at which villagers can collect items off the ground")
             .defineInRange("collectionDistance", 2.5d, 1, 16);
@@ -70,6 +88,10 @@ public class CommonConfig {
     public static int pluckCooldownTicks;
     public static double scanRadius;
     public static int villagerEventLogCapacity = DEFAULT_VILLAGER_EVENT_LOG_CAPACITY;
+    public static double physiqueGainWeight = DEFAULT_PHYSIQUE_GAIN_WEIGHT;
+    public static double intellectGainWeight = DEFAULT_INTELLECT_GAIN_WEIGHT;
+    public static double enduranceGainWeight = DEFAULT_ENDURANCE_GAIN_WEIGHT;
+    public static int statGainDifficulty = DEFAULT_STAT_GAIN_DIFFICULTY;
 
     @SubscribeEvent
     static void onLoad(final ModConfigEvent event) {
@@ -81,5 +103,9 @@ public class CommonConfig {
         pluckCooldownTicks = PLUCK_COOLDOWN_TICKS.get();
         scanRadius = SCAN_RADIUS.get();
         villagerEventLogCapacity = VILLAGER_EVENT_LOG_CAPACITY.get();
+        physiqueGainWeight = PHYSIQUE_GAIN_WEIGHT.get();
+        intellectGainWeight = INTELLECT_GAIN_WEIGHT.get();
+        enduranceGainWeight = ENDURANCE_GAIN_WEIGHT.get();
+        statGainDifficulty = STAT_GAIN_DIFFICULTY.get();
     }
 }

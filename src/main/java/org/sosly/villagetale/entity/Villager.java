@@ -64,7 +64,9 @@ import org.sosly.villagetale.capability.Capabilities;
 import org.sosly.villagetale.data.LivingEntityFoodData;
 import org.sosly.villagetale.data.RecipeKnowledge;
 import org.sosly.villagetale.data.VillageInfo;
+import org.sosly.villagetale.data.VillagerActivityTotals;
 import org.sosly.villagetale.data.VillagerEventLog;
+import org.sosly.villagetale.data.VillagerStatProgression;
 import org.sosly.villagetale.data.VillagerStats;
 import org.sosly.villagetale.entity.ai.SensorTypes;
 import org.sosly.villagetale.entity.ai.goals.VillagerGoalPackages;
@@ -83,6 +85,7 @@ public class Villager extends PathfinderMob implements InventoryCarrier {
     private final SimpleContainer inventory;
     private final RecipeKnowledge recipeKnowledge;
     private final VillagerStats stats;
+    private final VillagerStatProgression statProgression = new VillagerStatProgression();
     private final VillagerEventLog eventLog = new VillagerEventLog();
     private ImmutableList<MemoryModuleType<?>> memoryTypes;
 
@@ -250,6 +253,10 @@ public class Villager extends PathfinderMob implements InventoryCarrier {
         return eventLog;
     }
 
+    public VillagerActivityTotals getActivityTotals() {
+        return statProgression.getActivityTotals();
+    }
+
     public VillagerStats getStats() {
         return this.stats;
     }
@@ -299,6 +306,7 @@ public class Villager extends PathfinderMob implements InventoryCarrier {
 
         tag.put("RecipeKnowledge", this.recipeKnowledge.serializeNBT());
         tag.put("Stats", this.stats.serializeNBT());
+        tag.put("StatProgression", this.statProgression.serializeNBT());
     }
 
     @Override
@@ -358,6 +366,7 @@ public class Villager extends PathfinderMob implements InventoryCarrier {
         } else {
             this.stats.deserializeNBT(new CompoundTag(), this.random);
         }
+        this.statProgression.deserializeNBT(tag.getCompound("StatProgression"));
 
         if (this.level() instanceof ServerLevel serverLevel) {
             this.refreshBrain(serverLevel);
@@ -403,10 +412,15 @@ public class Villager extends PathfinderMob implements InventoryCarrier {
     @Override
     public void startSleeping(@NotNull BlockPos pos) {
         VillageTale.LOGGER.info("Villager {} attempting to sleep at {}", this.getDisplayName().getString(), pos);
+        boolean wasSleeping = this.isSleeping();
         super.startSleeping(pos);
         this.brain.setMemoryWithExpiry(MemoryModuleType.LAST_SLEPT, this.level().getGameTime(), 24000L);
         this.brain.eraseMemory(MemoryModuleType.WALK_TARGET);
         this.brain.eraseMemory(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE);
+        if (!wasSleeping && this.isSleeping() && this.level() instanceof ServerLevel serverLevel) {
+            this.statProgression.evaluate(serverLevel.getDayTime(), this.stats, this.random)
+                    .ifPresent(gain -> VillagerStatGainFeedback.show(serverLevel, this, gain));
+        }
     }
 
     @Override
