@@ -7,7 +7,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
@@ -23,7 +22,7 @@ import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
 import org.sosly.villagetale.network.packets.clientbound.VillagerEquipmentSync;
 
-public class SlaughterAnimal extends Behavior<Villager> {
+public class SlaughterAnimal extends VillagerBehavior {
     private static final int SLAUGHTER_DURATION = 60;
     private static final int BEHAVIOR_DURATION = 200;
     private static final float WORK_EXHAUSTION = 0.6f;
@@ -35,7 +34,7 @@ public class SlaughterAnimal extends Behavior<Villager> {
     private IVillageZone butchery;
 
     public SlaughterAnimal() {
-        super(ImmutableMap.of(
+        super("slaughter_animal", ImmutableMap.of(
                 MemoryModuleTypes.WORK_ZONE.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.SLAUGHTERABLE_ENTITY.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.BUSY.get(), MemoryStatus.VALUE_ABSENT
@@ -72,7 +71,7 @@ public class SlaughterAnimal extends Behavior<Villager> {
     }
 
     @Override
-    protected void start(@NotNull ServerLevel level, Villager villager, long gameTime) {
+    protected void onStart(@NotNull ServerLevel level, Villager villager, long gameTime) {
         Optional<Entity> slaughterableMemory = villager.getBrain().getMemory(MemoryModuleTypes.SLAUGHTERABLE_ENTITY.get());
         if (slaughterableMemory.isEmpty() || !(slaughterableMemory.get() instanceof Animal)) {
             return;
@@ -156,12 +155,12 @@ public class SlaughterAnimal extends Behavior<Villager> {
 
             axe.hurtAndBreak(1, villager, v -> v.broadcastBreakEvent(InteractionHand.MAIN_HAND));
 
-            villager.getFoodData().addExhaustion(WORK_EXHAUSTION);
+            applyWorkExhaustion(villager, WORK_EXHAUSTION);
         }
     }
 
     @Override
-    protected void stop(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
+    protected void onStop(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
         if (claimed && animalId != null) {
             butchery.release(animalId);
         }

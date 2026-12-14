@@ -7,7 +7,6 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
@@ -32,7 +31,7 @@ import org.sosly.villagetale.network.packets.clientbound.VillagerEquipmentSync;
 
 import java.util.UUID;
 
-public class MilkAnimal extends Behavior<Villager> {
+public class MilkAnimal extends VillagerBehavior {
     private static final int MILK_DURATION = 40;
     private static final int BEHAVIOR_DURATION = 100;
     private static final float WORK_EXHAUSTION = 0.4f;
@@ -44,7 +43,7 @@ public class MilkAnimal extends Behavior<Villager> {
     private IVillageZone workplace;
 
     public MilkAnimal() {
-        super(ImmutableMap.of(
+        super("milk_animal", ImmutableMap.of(
                 MemoryModuleTypes.WORK_ZONE.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.MILKABLE_ANIMAL.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.BUSY.get(), MemoryStatus.VALUE_ABSENT
@@ -89,7 +88,7 @@ public class MilkAnimal extends Behavior<Villager> {
     }
 
     @Override
-    protected void start(@NotNull ServerLevel level, Villager villager, long gameTime) {
+    protected void onStart(@NotNull ServerLevel level, Villager villager, long gameTime) {
         Optional<Entity> milkableMemory = villager.getBrain().getMemory(MemoryModuleTypes.MILKABLE_ANIMAL.get());
         if (milkableMemory.isEmpty() || !(milkableMemory.get() instanceof Animal)) {
             return;
@@ -180,12 +179,12 @@ public class MilkAnimal extends Behavior<Villager> {
             tag.putLong(NBTTags.MILK_COOLDOWN, gameTime);
 
             level.playSound(null, targetAnimal.blockPosition(), getMilkSound(), SoundSource.NEUTRAL, 1.0F, 1.0F);
-            villager.getFoodData().addExhaustion(WORK_EXHAUSTION);
+            applyWorkExhaustion(villager, WORK_EXHAUSTION);
         }
     }
 
     @Override
-    protected void stop(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
+    protected void onStop(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
         if (claimed && animalId != null) {
             workplace.release(animalId);
         }

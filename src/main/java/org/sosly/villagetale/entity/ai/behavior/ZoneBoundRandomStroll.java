@@ -5,7 +5,6 @@ import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
@@ -16,7 +15,7 @@ import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.VillagesHelper;
 
-public class ZoneBoundRandomStroll extends Behavior<Villager> {
+public class ZoneBoundRandomStroll extends VillagerBehavior {
     private static final int MAX_ATTEMPTS = 10;
     private static final int STROLL_DISTANCE = 10;
     private static final int BEHAVIOR_DURATION = 200;
@@ -29,7 +28,7 @@ public class ZoneBoundRandomStroll extends Behavior<Villager> {
     }
 
     public ZoneBoundRandomStroll(float speedModifier, int maxHorizontalDistance, int maxVerticalDistance) {
-        super(ImmutableMap.of(
+        super("zone_bound_random_stroll", ImmutableMap.of(
                 MemoryModuleTypes.VILLAGE.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.WORK_ZONE.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleType.WALK_TARGET, MemoryStatus.VALUE_ABSENT,
@@ -62,7 +61,7 @@ public class ZoneBoundRandomStroll extends Behavior<Villager> {
     }
 
     @Override
-    protected void start(ServerLevel level, Villager villager, long gameTime) {
+    protected void onStart(ServerLevel level, Villager villager, long gameTime) {
         UUID villageId = villager.getVillage().get();
         UUID workZoneId = villager.getBrain().getMemory(MemoryModuleTypes.WORK_ZONE.get()).get();
 

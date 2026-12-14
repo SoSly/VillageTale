@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.event.VillagerActivityEvent;
 
 import java.util.Optional;
 
@@ -84,6 +85,7 @@ public class SleepInAssignedBed {
                     if (!result) {
                         VillageTale.LOGGER.debug("  FAILED: Vanilla SleepInBed.tryStart returned false");
                     } else {
+                        VillagerActivityEvent.publishOneShot(villager, "sleep_in_assigned_bed", gameTime);
                         VillageTale.LOGGER.debug("  SUCCESS: Villager should be sleeping");
                     }
 

@@ -27,13 +27,15 @@ public class RecipeConfigurationPage extends AbstractLedgerPage {
     private static final int LIST_BOTTOM = 145;
 
     private final int villagerEntityId;
+    private final List<Component> activityLog;
     private RecipeList recipeList;
     private LedgerIconButton backButton;
     private Set<ResourceLocation> selectedRecipes;
 
-    public RecipeConfigurationPage(LedgerScreen screen, UUID villageId, int villagerEntityId) {
+    public RecipeConfigurationPage(LedgerScreen screen, UUID villageId, int villagerEntityId, List<Component> activityLog) {
         super(screen, villageId);
         this.villagerEntityId = villagerEntityId;
+        this.activityLog = activityLog;
         this.selectedRecipes = new HashSet<>();
     }
 
@@ -123,8 +125,8 @@ public class RecipeConfigurationPage extends AbstractLedgerPage {
         int endurance = villager != null ? villager.getStats().getEndurance() : 0;
         int intellect = villager != null ? villager.getStats().getIntellect() : 0;
 
-        screen.setLeftPage(new VillagerManagementPage(screen, villagerEntityId, villageId, null, null));
-        screen.setRightPage(new VillagerStatsPage(screen, villagerEntityId, villageId, health, hunger, physique, endurance, intellect));
+        screen.setLeftPage(new VillagerManagementPage(screen, villagerEntityId, villageId, null, null, activityLog));
+        screen.setRightPage(new VillagerStatsPage(screen, villageId, health, hunger, physique, endurance, intellect, activityLog));
     }
 
     @Override

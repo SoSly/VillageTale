@@ -12,7 +12,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
@@ -29,11 +28,11 @@ import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.zone.type.Pen;
 
-public class IsEntityInPen extends Sensor<Villager> {
+public class IsEntityInPen extends VillagerSensor {
     private static final int MINIMUM_ANIMALS_BEFORE_SLAUGHTER = 3;
 
     public IsEntityInPen() {
-        super(20);
+        super("is_entity_in_pen", 20);
     }
 
     @Override
@@ -132,6 +131,7 @@ public class IsEntityInPen extends Sensor<Villager> {
                 villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.FOUND_ENTITY.get(), adultAnimal, 2400L);
                 villager.getBrain().eraseMemory(MemoryModuleTypes.ALREADY_SCANNED_PENS.get());
 
+                observe(level, villager, "found");
                 VillageTale.LOGGER.debug("IsEntityInPen found {} at {} for villager {}",
                     entry.getKey(), adultAnimal.blockPosition(), villager.getId());
                 return;
@@ -139,6 +139,7 @@ public class IsEntityInPen extends Sensor<Villager> {
         }
 
         addToScannedList(villager, pen.getUUID(), alreadyScanned);
+        observe(level, villager, "missing");
     }
 
     private void addToScannedList(Villager villager, UUID zoneId, List<UUID> alreadyScanned) {

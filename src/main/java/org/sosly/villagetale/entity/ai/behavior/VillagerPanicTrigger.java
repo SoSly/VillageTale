@@ -3,15 +3,14 @@ package org.sosly.villagetale.entity.ai.behavior;
 import com.google.common.collect.ImmutableMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.Brain;
-import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.schedule.Activity;
 import org.sosly.villagetale.entity.Villager;
 
-public class VillagerPanicTrigger extends Behavior<Villager> {
+public class VillagerPanicTrigger extends VillagerBehavior {
 
     public VillagerPanicTrigger() {
-        super(ImmutableMap.of());
+        super("villager_panic_trigger", ImmutableMap.of());
     }
 
     public static VillagerPanicTrigger create() {
@@ -24,7 +23,12 @@ public class VillagerPanicTrigger extends Behavior<Villager> {
     }
 
     @Override
-    protected void start(ServerLevel level, Villager villager, long gameTime) {
+    protected boolean shouldLogStart(Villager villager) {
+        return !villager.getBrain().isActive(Activity.PANIC) && (isHurt(villager) || hasHostile(villager));
+    }
+
+    @Override
+    protected void onStart(ServerLevel level, Villager villager, long gameTime) {
         if (!isHurt(villager) && !hasHostile(villager)) {
             return;
         }

@@ -8,7 +8,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
@@ -24,7 +23,7 @@ import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
 import org.sosly.villagetale.network.packets.clientbound.VillagerEquipmentSync;
 
-public class ChopTree extends Behavior<Villager> {
+public class ChopTree extends VillagerBehavior {
     private static final int MINIMUM_DURATION = 40;
     private static final int BEHAVIOR_DURATION = 300;
     private static final float WORK_EXHAUSTION = 0.5f;
@@ -38,7 +37,7 @@ public class ChopTree extends Behavior<Villager> {
     private IVillageZone workplace;
 
     public ChopTree() {
-        super(ImmutableMap.of(
+        super("chop_tree", ImmutableMap.of(
                 MemoryModuleTypes.WORK_ZONE.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.NEAREST_TREE.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.BUSY.get(), MemoryStatus.VALUE_ABSENT
@@ -75,7 +74,7 @@ public class ChopTree extends Behavior<Villager> {
     }
 
     @Override
-    protected void start(@NotNull ServerLevel level, Villager villager, long gameTime) {
+    protected void onStart(@NotNull ServerLevel level, Villager villager, long gameTime) {
         claimed = workplace.claim(tree.getBase(), villager.getUUID(), BEHAVIOR_DURATION, gameTime);
         if (!claimed) {
             return;
@@ -100,7 +99,7 @@ public class ChopTree extends Behavior<Villager> {
     }
 
     @Override
-    protected void stop(@NotNull ServerLevel level, Villager villager, long gameTime) {
+    protected void onStop(@NotNull ServerLevel level, Villager villager, long gameTime) {
         villager.getBrain().eraseMemory(MemoryModuleTypes.BUSY.get());
         villager.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         VillagerEquipmentSync.sendToNearbyPlayers(villager, InteractionHand.MAIN_HAND, ItemStack.EMPTY);
@@ -163,7 +162,7 @@ public class ChopTree extends Behavior<Villager> {
             level.playSound(null, log, SoundEvents.WOOD_BREAK, SoundSource.BLOCKS, volume, pitch);
         }
 
-        villager.getFoodData().addExhaustion(WORK_EXHAUSTION  * logs.size());
+        applyWorkExhaustion(villager, WORK_EXHAUSTION  * logs.size());
         axe.setDamageValue(axe.getDamageValue() + logs.size());
         if (axe.getDamageValue() >= axe.getMaxDamage()) {
             axe.shrink(1);

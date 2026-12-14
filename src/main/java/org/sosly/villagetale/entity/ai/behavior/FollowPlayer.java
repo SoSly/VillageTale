@@ -2,7 +2,6 @@ package org.sosly.villagetale.entity.ai.behavior;
 
 import com.google.common.collect.ImmutableMap;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.behavior.BehaviorControl;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
@@ -13,13 +12,13 @@ import org.sosly.villagetale.entity.Villager;
 
 import java.util.UUID;
 
-public class FollowPlayer extends Behavior<Villager> {
+public class FollowPlayer extends VillagerBehavior {
     private static final double FOLLOW_DISTANCE = 3.0D;
     private static final int WALK_PRECISION = 0;
     private final float speedModifier;
 
     public FollowPlayer(float speedModifier) {
-        super(ImmutableMap.of(
+        super("follow_player", ImmutableMap.of(
             MemoryModuleTypes.FOLLOWING_PLAYER.get(), MemoryStatus.VALUE_PRESENT,
             MemoryModuleType.WALK_TARGET, MemoryStatus.REGISTERED
         ), 200);
@@ -46,7 +45,7 @@ public class FollowPlayer extends Behavior<Villager> {
     }
 
     @Override
-    protected void start(ServerLevel level, Villager villager, long gameTime) {
+    protected void onStart(ServerLevel level, Villager villager, long gameTime) {
         UUID playerId = villager.getBrain().getMemory(MemoryModuleTypes.FOLLOWING_PLAYER.get()).orElse(null);
         if (playerId == null) {
             return;
@@ -93,7 +92,7 @@ public class FollowPlayer extends Behavior<Villager> {
     }
 
     @Override
-    protected void stop(ServerLevel level, Villager villager, long gameTime) {
+    protected void onStop(ServerLevel level, Villager villager, long gameTime) {
         villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
     }
 }

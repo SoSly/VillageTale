@@ -19,6 +19,7 @@ import net.minecraftforge.common.Tags;
 import org.apache.commons.lang3.mutable.MutableInt;
 import org.apache.commons.lang3.mutable.MutableObject;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
+import org.sosly.villagetale.event.VillagerActivityEvent;
 
 import javax.annotation.Nullable;
 import java.util.Iterator;
@@ -58,11 +59,12 @@ public class InteractWithGate {
                         Node previousNode = pathValue.getPreviousNode();
                         Node nextNode = pathValue.getNextNode();
                         
+                        boolean changedGate = false;
                         BlockPos previousPos = previousNode.asBlockPos();
                         BlockState previousState = level.getBlockState(previousPos);
                         if (previousState.is(Tags.Blocks.FENCE_GATES)) {
                             if (!previousState.getValue(BlockStateProperties.OPEN)) {
-                                level.setBlock(previousPos, previousState.setValue(BlockStateProperties.OPEN, true), 10);
+                                changedGate |= level.setBlock(previousPos, previousState.setValue(BlockStateProperties.OPEN, true), 10);
                                 optional = rememberGateToClose(gatesToClose, optional, level, previousPos);
                             }
                         }
@@ -71,15 +73,17 @@ public class InteractWithGate {
                         BlockState nextState = level.getBlockState(nextPos);
                         if (nextState.is(Tags.Blocks.FENCE_GATES)) {
                             if (!nextState.getValue(BlockStateProperties.OPEN)) {
-                                level.setBlock(nextPos, nextState.setValue(BlockStateProperties.OPEN, true), 10);
+                                changedGate |= level.setBlock(nextPos, nextState.setValue(BlockStateProperties.OPEN, true), 10);
                                 optional = rememberGateToClose(gatesToClose, optional, level, nextPos);
                             }
                         }
 
-                        optional.ifPresent((gatesSet) -> {
-                            closeGatesThatIHaveOpenedOrPassedThrough(level, entity, previousNode, nextNode, gatesSet, instance.tryGet(nearestLivingEntities));
-                        });
-                        
+                        if (optional.isPresent()) {
+                            changedGate |= closeGatesThatIHaveOpenedOrPassedThrough(level, entity, previousNode, nextNode, optional.get(), instance.tryGet(nearestLivingEntities));
+                        }
+                        if (changedGate) {
+                            VillagerActivityEvent.publishOneShot(entity, "interact_with_gate", gameTime);
+                        }
                         return true;
                     } else {
                         return false;
@@ -89,7 +93,8 @@ public class InteractWithGate {
         });
     }
 
-    public static void closeGatesThatIHaveOpenedOrPassedThrough(ServerLevel level, LivingEntity entity, @Nullable Node previous, @Nullable Node next, Set<GlobalPos> gatePositions, Optional<List<LivingEntity>> nearestLivingEntities) {
+    public static boolean closeGatesThatIHaveOpenedOrPassedThrough(ServerLevel level, LivingEntity entity, @Nullable Node previous, @Nullable Node next, Set<GlobalPos> gatePositions, Optional<List<LivingEntity>> nearestLivingEntities) {
+        boolean closedGate = false;
         Iterator<GlobalPos> iterator = gatePositions.iterator();
 
         while (iterator.hasNext()) {
@@ -115,12 +120,13 @@ public class InteractWithGate {
                     } else if (areOtherMobsComingThroughGate(entity, blockpos, nearestLivingEntities)) {
                         // Don't remove - keep checking later
                     } else {
-                        level.setBlock(blockpos, blockstate.setValue(BlockStateProperties.OPEN, false), 10);
+                        closedGate |= level.setBlock(blockpos, blockstate.setValue(BlockStateProperties.OPEN, false), 10);
                         iterator.remove();
                     }
                 }
             }
         }
+        return closedGate;
     }
 
     private static boolean areOtherMobsComingThroughGate(LivingEntity entity, BlockPos pos, Optional<List<LivingEntity>> nearestLivingEntities) {

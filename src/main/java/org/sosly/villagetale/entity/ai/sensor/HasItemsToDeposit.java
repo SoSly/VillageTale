@@ -9,7 +9,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.item.ItemStack;
 import org.sosly.villagetale.VillageTale;
@@ -18,13 +17,13 @@ import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.ItemMatcher;
 
-public class HasItemsToDeposit extends Sensor<Villager> {
+public class HasItemsToDeposit extends VillagerSensor {
     private static final int NEARLY_FULL_THRESHOLD = 4;
     private static final int LARGE_QUANTITY_THRESHOLD = 16;
     private static final int FOOD_TO_KEEP = 3;
 
     public HasItemsToDeposit() {
-        super(200);
+        super("has_items_to_deposit", 200);
     }
 
     @Override
@@ -35,16 +34,19 @@ public class HasItemsToDeposit extends Sensor<Villager> {
 
         boolean shouldDeposit = shouldTriggerDeposit(villager);
         if (!shouldDeposit) {
+            resetObservation();
             return;
         }
 
         Map<ResourceLocation, Integer> itemsToDeposit = calculateItemsToDeposit(villager);
         if (itemsToDeposit.isEmpty()) {
+            resetObservation();
             return;
         }
 
         villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.ITEMS_TO_DEPOSIT.get(), itemsToDeposit, 1200L);
 
+        observe(level, villager, "ready");
         VillageTale.LOGGER.debug("HasItemsToDeposit set ITEMS_TO_DEPOSIT for villager {} with {} items",
             villager.getId(), itemsToDeposit.size());
     }

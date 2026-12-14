@@ -7,7 +7,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
@@ -27,7 +26,7 @@ import org.sosly.villagetale.network.packets.clientbound.VillagerEquipmentSync;
 import java.util.Optional;
 import java.util.UUID;
 
-public class BringAnimalsToPen extends Behavior<Villager> {
+public class BringAnimalsToPen extends VillagerBehavior {
     private static final int BEHAVIOR_DURATION = 1200;
     private static final float WORK_EXHAUSTION = 0.8f;
     private static final double MAX_LEASH_DISTANCE = 10.0;
@@ -51,7 +50,7 @@ public class BringAnimalsToPen extends Behavior<Villager> {
     private Goal followGoal;
     
     public BringAnimalsToPen() {
-        super(ImmutableMap.of(
+        super("bring_animals_to_pen", ImmutableMap.of(
                 MemoryModuleTypes.WORK_ZONE.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.WANDERING_ANIMAL.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.BUSY.get(), MemoryStatus.VALUE_ABSENT
@@ -88,7 +87,7 @@ public class BringAnimalsToPen extends Behavior<Villager> {
     }
     
     @Override
-    protected void start(@NotNull ServerLevel level, Villager villager, long gameTime) {
+    protected void onStart(@NotNull ServerLevel level, Villager villager, long gameTime) {
         Optional<Entity> wanderingMemory = villager.getBrain().getMemory(MemoryModuleTypes.WANDERING_ANIMAL.get());
         if (wanderingMemory.isEmpty() || !(wanderingMemory.get() instanceof Animal)) {
             return;
@@ -257,7 +256,7 @@ public class BringAnimalsToPen extends Behavior<Villager> {
                     SoundEvents.LEASH_KNOT_BREAK, SoundSource.NEUTRAL, 0.5F, 1.0F);
             }
             
-            villager.getFoodData().addExhaustion(WORK_EXHAUSTION);
+            applyWorkExhaustion(villager, WORK_EXHAUSTION);
             
             if (villager.getBrain().hasMemoryValue(MemoryModuleTypes.GATES_TO_CLOSE.get())) {
                 villager.getBrain().eraseMemory(MemoryModuleTypes.BUSY.get());
@@ -281,7 +280,7 @@ public class BringAnimalsToPen extends Behavior<Villager> {
     }
     
     @Override
-    protected void stop(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
+    protected void onStop(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
         if (hasLeadAttached && targetAnimal != null && targetAnimal.getLeashHolder() == villager) {
             targetAnimal.setLeashedTo(null, true);
             

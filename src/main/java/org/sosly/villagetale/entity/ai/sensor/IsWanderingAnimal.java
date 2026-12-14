@@ -8,7 +8,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.AABB;
@@ -23,9 +22,9 @@ import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.VillagesHelper;
 import org.sosly.villagetale.zone.type.Pen;
 
-public class IsWanderingAnimal extends Sensor<Villager> {
+public class IsWanderingAnimal extends VillagerSensor {
     public IsWanderingAnimal() {
-        super(200);
+        super("is_wandering_animal", 200);
     }
 
     @Override
@@ -94,10 +93,12 @@ public class IsWanderingAnimal extends Sensor<Villager> {
             }
 
             villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.WANDERING_ANIMAL.get(), animal, 200);
+            observe(level, villager, "found");
             return;
         }
 
         villager.getBrain().eraseMemory(MemoryModuleTypes.WANDERING_ANIMAL.get());
+        observe(level, villager, "missing");
     }
 
     private boolean matchesFilter(EntityType<?> entityType, Set<ResourceLocation> entityTypeFilter) {

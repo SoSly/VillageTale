@@ -7,7 +7,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
@@ -24,7 +23,7 @@ import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
 import org.sosly.villagetale.network.packets.clientbound.VillagerEquipmentSync;
 
-public class PlantCrops extends Behavior<Villager> {
+public class PlantCrops extends VillagerBehavior {
     private static final int PLANTING_DURATION = 30;
     private static final int BEHAVIOR_DURATION = 60;
     private static final float WORK_EXHAUSTION = 0.4f;
@@ -37,7 +36,7 @@ public class PlantCrops extends Behavior<Villager> {
     IVillageZone workplace;
 
     public PlantCrops() {
-        super(ImmutableMap.of(
+        super("plant_crops", ImmutableMap.of(
                 MemoryModuleTypes.WORK_ZONE.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.NEAREST_EMPTY_FARMLAND.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.BUSY.get(), MemoryStatus.VALUE_ABSENT
@@ -66,7 +65,7 @@ public class PlantCrops extends Behavior<Villager> {
     }
 
     @Override
-    protected void start(@NotNull ServerLevel level, Villager villager, long gameTime) {
+    protected void onStart(@NotNull ServerLevel level, Villager villager, long gameTime) {
         pos = villager.getBrain().getMemory(MemoryModuleTypes.NEAREST_EMPTY_FARMLAND.get()).orElse(null);
         if (pos == null) {
             return;
@@ -90,7 +89,7 @@ public class PlantCrops extends Behavior<Villager> {
     }
 
     @Override
-    protected void stop(@NotNull ServerLevel level, Villager villager, long gameTime) {
+    protected void onStop(@NotNull ServerLevel level, Villager villager, long gameTime) {
         villager.getBrain().eraseMemory(MemoryModuleTypes.BUSY.get());
         villager.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         VillagerEquipmentSync.sendToNearbyPlayers(villager, InteractionHand.MAIN_HAND, ItemStack.EMPTY);
@@ -134,7 +133,7 @@ public class PlantCrops extends Behavior<Villager> {
         if (cropBlock != null) {
             level.setBlock(pos.above(), cropBlock, 3);
             level.playSound(null, pos, SoundEvents.CROP_PLANTED, SoundSource.BLOCKS, 1.0F, 1.0F);
-            villager.getFoodData().addExhaustion(WORK_EXHAUSTION);
+            applyWorkExhaustion(villager, WORK_EXHAUSTION);
             seeds.shrink(1);
         }
 

@@ -8,7 +8,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.animal.Animal;
 import org.jetbrains.annotations.NotNull;
 import org.sosly.villagetale.VillageTale;
@@ -20,10 +19,10 @@ import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.VillagesHelper;
 import org.sosly.villagetale.zone.type.Butchery;
 
-public class WhichAnimalsNeedSlaughtering extends Sensor<Villager> {
+public class WhichAnimalsNeedSlaughtering extends VillagerSensor {
 
     public WhichAnimalsNeedSlaughtering() {
-        super(200);
+        super("which_animals_need_slaughtering", 200);
     }
 
     @Override
@@ -68,10 +67,12 @@ public class WhichAnimalsNeedSlaughtering extends Sensor<Villager> {
         for (Animal animal : nearbyAnimals) {
             if (!animal.isBaby()) {
                 villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.SLAUGHTERABLE_ENTITY.get(), animal, 200);
+                observe(level, villager, "ready");
                 VillageTale.LOGGER.debug("Found slaughterable animal: " + animal);
                 return;
             }
         }
+        observe(level, villager, "waiting");
     }
 
     private boolean matchesFilter(EntityType<?> entityType, Set<ResourceLocation> entityTypeFilter) {

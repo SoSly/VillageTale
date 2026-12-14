@@ -7,7 +7,6 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
@@ -29,7 +28,7 @@ import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.ContainerHelper;
 import org.sosly.villagetale.data.RecipeManager;
 
-public class RefuelWorkstation extends Behavior<Villager> {
+public class RefuelWorkstation extends VillagerBehavior {
     private static final int BEHAVIOR_DURATION = 100;
     private static final int CLAIM_DURATION = 60;
     private static final int SEARCH_DURATION = 40;
@@ -42,7 +41,7 @@ public class RefuelWorkstation extends Behavior<Villager> {
     private IVillageZone claimedZone;
 
     public RefuelWorkstation() {
-        super(ImmutableMap.of(
+        super("refuel_workstation", ImmutableMap.of(
             MemoryModuleTypes.WORKSTATION_NEEDS_FUEL.get(), MemoryStatus.VALUE_PRESENT,
             MemoryModuleTypes.BUSY.get(), MemoryStatus.VALUE_ABSENT
         ), BEHAVIOR_DURATION);
@@ -72,7 +71,7 @@ public class RefuelWorkstation extends Behavior<Villager> {
     }
 
     @Override
-    protected void start(ServerLevel level, Villager villager, long gameTime) {
+    protected void onStart(ServerLevel level, Villager villager, long gameTime) {
         this.atWorkstation = false;
         this.workstationClaimed = false;
         this.searchTicks = 0;
@@ -141,7 +140,7 @@ public class RefuelWorkstation extends Behavior<Villager> {
     }
 
     @Override
-    protected void stop(ServerLevel level, Villager villager, long gameTime) {
+    protected void onStop(ServerLevel level, Villager villager, long gameTime) {
         villager.getBrain().eraseMemory(MemoryModuleTypes.BUSY.get());
         releaseWorkstation();
         clearMemories(villager);
@@ -215,6 +214,7 @@ public class RefuelWorkstation extends Behavior<Villager> {
                     stack.getItem(), actuallyPlaced, fuelSlot, villager.getId());
             }
         }
+        recordItemsCarried(placed);
     }
 
     private boolean hasFuel(Villager villager, ItemOrTagMatcher fuelMatcher) {

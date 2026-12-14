@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraftforge.common.Tags;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
+import org.sosly.villagetale.event.VillagerActivityEvent;
 
 import java.util.Iterator;
 import java.util.List;
@@ -35,6 +36,7 @@ public class CloseOpenedGates {
                         return false;
                     }
                     
+                    boolean closedGate = false;
                     Iterator<GlobalPos> iterator = gates.iterator();
                     while (iterator.hasNext()) {
                         GlobalPos globalpos = iterator.next();
@@ -59,11 +61,14 @@ public class CloseOpenedGates {
                         } else if (areOtherMobsNearGate(entity, blockpos, instance.tryGet(nearestLivingEntities))) {
                             // Keep checking later
                         } else {
-                            level.setBlock(blockpos, blockstate.setValue(BlockStateProperties.OPEN, false), 10);
+                            closedGate |= level.setBlock(blockpos, blockstate.setValue(BlockStateProperties.OPEN, false), 10);
                             iterator.remove();
                         }
                     }
-                    
+
+                    if (closedGate) {
+                        VillagerActivityEvent.publishOneShot(entity, "close_opened_gates", gameTime);
+                    }
                     return true;
                 };
             });

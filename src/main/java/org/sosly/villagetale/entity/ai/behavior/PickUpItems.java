@@ -5,7 +5,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
@@ -20,7 +19,7 @@ import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
 
-public class PickUpItems extends Behavior<Villager> {
+public class PickUpItems extends VillagerBehavior {
     private static final int SCAN_INTERVAL = 20;
     private static final int BEHAVIOR_DURATION = 40;
 
@@ -28,7 +27,7 @@ public class PickUpItems extends Behavior<Villager> {
     private int scanCooldown;
 
     public PickUpItems() {
-        super(ImmutableMap.of(
+        super("pick_up_items", ImmutableMap.of(
             MemoryModuleTypes.WORK_ZONE.get(), MemoryStatus.VALUE_PRESENT,
             MemoryModuleTypes.BUSY.get(), MemoryStatus.VALUE_ABSENT
         ), BEHAVIOR_DURATION);
@@ -74,7 +73,7 @@ public class PickUpItems extends Behavior<Villager> {
     }
 
     @Override
-    protected void start(ServerLevel level, Villager villager, long gameTime) {
+    protected void onStart(ServerLevel level, Villager villager, long gameTime) {
         if (targetItem == null || targetItem.isRemoved()) {
             return;
         }
@@ -85,7 +84,7 @@ public class PickUpItems extends Behavior<Villager> {
     }
 
     @Override
-    protected void stop(ServerLevel level, Villager villager, long gameTime) {
+    protected void onStop(ServerLevel level, Villager villager, long gameTime) {
         villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
         targetItem = null;
         scanCooldown = 0;
@@ -115,7 +114,9 @@ public class PickUpItems extends Behavior<Villager> {
         }
 
         villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+        int countBefore = inventoryItemCount(villager.getInventory());
         InventoryCarrier.pickUpItem(villager, villager, targetItem);
+        recordItemsCarried(inventoryItemCount(villager.getInventory()) - countBefore);
         targetItem = null;
     }
 

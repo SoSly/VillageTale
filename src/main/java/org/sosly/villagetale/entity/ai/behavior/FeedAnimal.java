@@ -6,7 +6,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
@@ -24,7 +23,7 @@ import org.sosly.villagetale.network.packets.clientbound.VillagerEquipmentSync;
 import java.util.Optional;
 import java.util.UUID;
 
-public class FeedAnimal extends Behavior<Villager> {
+public class FeedAnimal extends VillagerBehavior {
     private static final int FEED_DURATION = 40;
     private static final int BEHAVIOR_DURATION = 100;
     private static final float WORK_EXHAUSTION = 0.4f;
@@ -37,7 +36,7 @@ public class FeedAnimal extends Behavior<Villager> {
     private ItemStack foodItem;
 
     public FeedAnimal() {
-        super(ImmutableMap.of(
+        super("feed_animal", ImmutableMap.of(
                 MemoryModuleTypes.WORK_ZONE.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.BREEDABLE_ANIMAL.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.BUSY.get(), MemoryStatus.VALUE_ABSENT
@@ -76,7 +75,7 @@ public class FeedAnimal extends Behavior<Villager> {
     }
 
     @Override
-    protected void start(@NotNull ServerLevel level, Villager villager, long gameTime) {
+    protected void onStart(@NotNull ServerLevel level, Villager villager, long gameTime) {
         Optional<Entity> breedableMemory = villager.getBrain().getMemory(MemoryModuleTypes.BREEDABLE_ANIMAL.get());
         if (breedableMemory.isEmpty() || !(breedableMemory.get() instanceof Animal)) {
             return;
@@ -163,12 +162,12 @@ public class FeedAnimal extends Behavior<Villager> {
             targetAnimal.setInLove(null);
 
             level.playSound(null, targetAnimal.blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.NEUTRAL, 0.5F, 1.0F);
-            villager.getFoodData().addExhaustion(WORK_EXHAUSTION);
+            applyWorkExhaustion(villager, WORK_EXHAUSTION);
         }
     }
 
     @Override
-    protected void stop(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
+    protected void onStop(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
         if (claimed && animalId != null) {
             workplace.release(animalId);
         }

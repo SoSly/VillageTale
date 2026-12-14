@@ -8,10 +8,10 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.sosly.villagetale.VillageTale;
@@ -32,10 +32,10 @@ import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
 
-public class IsItemInStorage extends Sensor<Villager> {
+public class IsItemInStorage extends VillagerSensor {
 
     public IsItemInStorage() {
-        super(20);
+        super("is_item_in_storage", 20);
     }
 
     @Override
@@ -48,6 +48,7 @@ public class IsItemInStorage extends Sensor<Villager> {
 
         IWantedItem wantedItem = villager.getBrain().getMemory(MemoryModuleTypes.WANTED_ITEM.get()).orElse(null);
         if (wantedItem == null) {
+            resetObservation();
             return;
         }
 
@@ -131,6 +132,7 @@ public class IsItemInStorage extends Sensor<Villager> {
             villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.FOUND_ITEM.get(), foundItem, 2400L);
             villager.getBrain().eraseMemory(MemoryModuleTypes.ALREADY_SCANNED_STORAGES.get());
 
+            observeNamed(level, villager, "found", BuiltInRegistries.ITEM.get(itemId).getDescriptionId());
             VillageTale.LOGGER.debug("IsItemInStorage found item {} at {} for villager {}",
                 itemId, containerPos, villager.getId());
             return;
@@ -186,6 +188,7 @@ public class IsItemInStorage extends Sensor<Villager> {
             addToCouldNotFindList(level, villager, wantedItem);
             villager.getBrain().eraseMemory(MemoryModuleTypes.ALREADY_SCANNED_STORAGES.get());
 
+            observe(level, villager, "missing");
             VillageTale.LOGGER.debug("IsItemInStorage checked all {} storage zones, could not find item for villager {}",
                 totalStorageZones, villager.getId());
         }

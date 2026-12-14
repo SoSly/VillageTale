@@ -10,7 +10,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -27,9 +26,9 @@ import org.sosly.villagetale.helper.TreeHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
 import org.sosly.villagetale.zone.type.Forest;
 
-public class IsForest extends Sensor<Villager> {
+public class IsForest extends VillagerSensor {
     public IsForest() {
-        super(100);
+        super("is_forest", 100);
     }
 
     @Override
@@ -68,6 +67,7 @@ public class IsForest extends Sensor<Villager> {
         }
 
         Optional<Tree> tree = TreeHelper.findNearestTree(level, villager);
+        observe(level, villager, "chop", tree.isEmpty() ? "no_tree" : "tree_found");
         if (tree.isEmpty()) {
             return;
         }
@@ -113,6 +113,7 @@ public class IsForest extends Sensor<Villager> {
             }
         }
 
+        observe(level, villager, "plant", nearestSpot == null ? "no_planting_spot" : "planting_spot_found");
         if (nearestSpot != null) {
             villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.NEAREST_REPLANTABLE_SPOT.get(), nearestSpot, 600L);
         }

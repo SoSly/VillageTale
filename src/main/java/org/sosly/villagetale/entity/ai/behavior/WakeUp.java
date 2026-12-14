@@ -2,19 +2,18 @@ package org.sosly.villagetale.entity.ai.behavior;
 
 import com.google.common.collect.ImmutableMap;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import org.jetbrains.annotations.NotNull;
 import org.sosly.villagetale.entity.Activities;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 
-public class WakeUp extends Behavior<Villager> {
+public class WakeUp extends VillagerBehavior {
     private static final float DAILY_EXHAUSTION = 24.0f;
     private static final long EXHAUSTION_COOLDOWN = 2000L;
 
     public WakeUp() {
-        super(ImmutableMap.of(
+        super("wake_up", ImmutableMap.of(
                 MemoryModuleTypes.LAST_DAILY_EXHAUSTION.get(), MemoryStatus.REGISTERED
         ));
     }
@@ -33,7 +32,7 @@ public class WakeUp extends Behavior<Villager> {
     }
 
     @Override
-    protected void start(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
+    protected void onStart(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
         villager.getFoodData().addExhaustion(DAILY_EXHAUSTION);
         villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.LAST_DAILY_EXHAUSTION.get(), gameTime, 24000L);
         villager.stopSleeping();

@@ -7,7 +7,6 @@ import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
@@ -22,12 +21,12 @@ import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.VillagesHelper;
 import org.sosly.villagetale.zone.type.Storage;
 
-public class GoToNearestStorage extends Behavior<Villager> {
+public class GoToNearestStorage extends VillagerBehavior {
     private static final int BEHAVIOR_DURATION = 200;
     private BlockPos targetStoragePos;
 
     public GoToNearestStorage() {
-        super(ImmutableMap.of(
+        super("go_to_nearest_storage", ImmutableMap.of(
             MemoryModuleTypes.VILLAGE.get(), MemoryStatus.VALUE_PRESENT,
             MemoryModuleType.WALK_TARGET, MemoryStatus.VALUE_ABSENT
         ), BEHAVIOR_DURATION);
@@ -74,7 +73,7 @@ public class GoToNearestStorage extends Behavior<Villager> {
     }
 
     @Override
-    protected void start(ServerLevel level, Villager villager, long gameTime) {
+    protected void onStart(ServerLevel level, Villager villager, long gameTime) {
         if (this.targetStoragePos == null) {
             return;
         }

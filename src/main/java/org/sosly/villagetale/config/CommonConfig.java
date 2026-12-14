@@ -29,6 +29,11 @@ public class CommonConfig {
         BUILDER.push("Villager Settings");
     }
 
+    private static final int DEFAULT_VILLAGER_EVENT_LOG_CAPACITY = 200;
+    private static final ForgeConfigSpec.IntValue VILLAGER_EVENT_LOG_CAPACITY = BUILDER
+            .comment("Maximum number of recent events kept in each villager's activity log")
+            .defineInRange("villagerEventLogCapacity", DEFAULT_VILLAGER_EVENT_LOG_CAPACITY, 10, Integer.MAX_VALUE);
+
     private static final ForgeConfigSpec.DoubleValue COLLECTION_DISTANCE = BUILDER
             .comment("The range at which villagers can collect items off the ground")
             .defineInRange("collectionDistance", 2.5d, 1, 16);
@@ -64,6 +69,7 @@ public class CommonConfig {
     public static int minVillageDistance;
     public static int pluckCooldownTicks;
     public static double scanRadius;
+    public static int villagerEventLogCapacity = DEFAULT_VILLAGER_EVENT_LOG_CAPACITY;
 
     @SubscribeEvent
     static void onLoad(final ModConfigEvent event) {
@@ -74,5 +80,6 @@ public class CommonConfig {
         minVillageDistance = MIN_VILLAGE_DISTANCE.get();
         pluckCooldownTicks = PLUCK_COOLDOWN_TICKS.get();
         scanRadius = SCAN_RADIUS.get();
+        villagerEventLogCapacity = VILLAGER_EVENT_LOG_CAPACITY.get();
     }
 }

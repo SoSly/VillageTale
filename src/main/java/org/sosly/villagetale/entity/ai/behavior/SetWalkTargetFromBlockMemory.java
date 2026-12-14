@@ -3,7 +3,6 @@ package org.sosly.villagetale.entity.ai.behavior;
 import com.google.common.collect.ImmutableMap;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.behavior.BehaviorControl;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
@@ -15,7 +14,7 @@ import org.sosly.villagetale.entity.Villager;
 
 import java.util.Optional;
 
-public class SetWalkTargetFromBlockMemory extends Behavior<Villager> {
+public class SetWalkTargetFromBlockMemory extends VillagerBehavior {
     private static final int MAX_WALK_ATTEMPTS = 1000;
     private static final int WALK_RADIUS = 15;
     private static final int WALK_HEIGHT = 7;
@@ -34,7 +33,7 @@ public class SetWalkTargetFromBlockMemory extends Behavior<Villager> {
             int tooFarDistance,
             int maxUnreachableTime
     ) {
-        super(ImmutableMap.of(
+        super("set_walk_target_from_block_memory", ImmutableMap.of(
             targetMemoryType, MemoryStatus.VALUE_PRESENT,
             MemoryModuleType.WALK_TARGET, MemoryStatus.VALUE_ABSENT
         ), 20);
@@ -85,7 +84,7 @@ public class SetWalkTargetFromBlockMemory extends Behavior<Villager> {
     }
 
     @Override
-    protected void start(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
+    protected void onStart(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
         GlobalPos targetPos = villager.getBrain().getMemory(targetMemoryType).orElse(null);
         if (targetPos == null) {
             return;

@@ -8,7 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
@@ -26,7 +25,7 @@ import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
 
-public class PutInContainer extends Behavior<Villager> {
+public class PutInContainer extends VillagerBehavior {
     private static final int BEHAVIOR_DURATION = 200;
     private static final int CLAIM_DURATION = 60;
     private static final int SEARCH_DURATION = 40;
@@ -38,7 +37,7 @@ public class PutInContainer extends Behavior<Villager> {
     private IVillageZone claimedZone;
 
     public PutInContainer() {
-        super(ImmutableMap.of(
+        super("put_in_container", ImmutableMap.of(
             MemoryModuleTypes.ITEMS_TO_DEPOSIT.get(), MemoryStatus.VALUE_PRESENT,
             MemoryModuleTypes.VILLAGE.get(), MemoryStatus.VALUE_PRESENT,
             MemoryModuleTypes.BUSY.get(), MemoryStatus.VALUE_ABSENT
@@ -68,7 +67,7 @@ public class PutInContainer extends Behavior<Villager> {
     }
 
     @Override
-    protected void start(@NotNull ServerLevel level, Villager villager, long gameTime) {
+    protected void onStart(@NotNull ServerLevel level, Villager villager, long gameTime) {
         this.atContainer = false;
         this.containerClaimed = false;
         this.searchTicks = 0;
@@ -158,7 +157,7 @@ public class PutInContainer extends Behavior<Villager> {
     }
 
     @Override
-    protected void stop(ServerLevel level, Villager villager, long gameTime) {
+    protected void onStop(ServerLevel level, Villager villager, long gameTime) {
         villager.getBrain().eraseMemory(MemoryModuleTypes.BUSY.get());
         releaseContainer();
         clearMemories(villager);
@@ -237,8 +236,10 @@ public class PutInContainer extends Behavior<Villager> {
             return;
         }
 
+        int countBefore = inventoryItemCount(villager.getInventory());
         Map<ResourceLocation, Integer> remaining = ContainerHelper.tryDepositFromInventory(
             level, this.targetContainer, villager.getInventory(), itemsToDeposit);
+        recordItemsCarried(countBefore - inventoryItemCount(villager.getInventory()));
 
         if (remaining.isEmpty()) {
             villager.getBrain().eraseMemory(MemoryModuleTypes.ITEMS_TO_DEPOSIT.get());

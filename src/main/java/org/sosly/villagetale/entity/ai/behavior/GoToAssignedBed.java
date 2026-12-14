@@ -4,20 +4,19 @@ import com.google.common.collect.ImmutableMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.behavior.BehaviorControl;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
 import org.sosly.villagetale.entity.Villager;
 
-public class GoToAssignedBed extends Behavior<Villager> {
+public class GoToAssignedBed extends VillagerBehavior {
     private static final double ARRIVAL_DISTANCE = 1.0D;
     private static final int WALK_PRECISION = 1;
     private final float speedModifier;
 
     public GoToAssignedBed(float speedModifier) {
-        super(ImmutableMap.of(
+        super("go_to_assigned_bed", ImmutableMap.of(
             MemoryModuleType.HOME, MemoryStatus.VALUE_PRESENT,
             MemoryModuleType.WALK_TARGET, MemoryStatus.VALUE_ABSENT
         ), 200);
@@ -40,7 +39,7 @@ public class GoToAssignedBed extends Behavior<Villager> {
     }
 
     @Override
-    protected void start(ServerLevel level, Villager villager, long gameTime) {
+    protected void onStart(ServerLevel level, Villager villager, long gameTime) {
         GlobalPos homePos = villager.getBrain().getMemory(MemoryModuleType.HOME).orElse(null);
         if (homePos == null) {
             return;
@@ -64,7 +63,7 @@ public class GoToAssignedBed extends Behavior<Villager> {
 
 
     @Override
-    protected void stop(ServerLevel level, Villager villager, long gameTime) {
+    protected void onStop(ServerLevel level, Villager villager, long gameTime) {
         villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
     }
 }

@@ -1,13 +1,19 @@
 package org.sosly.villagetale.event;
 
-import java.util.HashSet;
-import java.util.Set;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -17,13 +23,11 @@ import org.sosly.villagetale.network.packets.clientbound.OpenVillagerConversionS
 
 @Mod.EventBusSubscriber(modid = VillageTale.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class VillagerInteractionHandler {
-    private static final Set<Integer> VILLAGERS_IN_CONVERSATION = new HashSet<>();
+    private static final Map<UUID, Conversation> CONVERSATIONS = new HashMap<>();
 
     @SubscribeEvent
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
-        // CHECKSTYLE:OFF RegexpSingleline - legitimate FQCN due to name collision with org.sosly.villagetale.entity.Villager
-        if (!(event.getTarget() instanceof net.minecraft.world.entity.npc.Villager villager)) {
-        // CHECKSTYLE:ON
+        if (!(event.getTarget() instanceof Villager villager)) {
             return;
         }
 
@@ -35,49 +39,50 @@ public class VillagerInteractionHandler {
             return;
         }
 
-        if (player.level().isClientSide) {
-            return;
-        }
-
         if (player instanceof ServerPlayer serverPlayer) {
-            villager.getNavigation().stop();
-            villager.lookAt(player, 180.0F, 180.0F);
-            VILLAGERS_IN_CONVERSATION.add(villager.getId());
-
-            OpenVillagerConversionScreen.send(serverPlayer, event.getTarget().getId());
+            beginConversation(serverPlayer, villager);
+            OpenVillagerConversionScreen.send(serverPlayer, villager.getId());
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || VILLAGERS_IN_CONVERSATION.isEmpty()) {
+        if (event.phase != TickEvent.Phase.END) {
             return;
         }
 
-        VILLAGERS_IN_CONVERSATION.removeIf(id -> {
-            for (var level : event.getServer().getAllLevels()) {
-                Entity entity = level.getEntity(id);
-                // CHECKSTYLE:OFF RegexpSingleline - legitimate FQCNs due to name collision
-                if (entity instanceof org.sosly.villagetale.entity.Villager vtVillager) {
-                    vtVillager.getNavigation().stop();
-                    return false;
-                }
-                if (entity instanceof net.minecraft.world.entity.npc.Villager villager) {
-                    villager.getNavigation().stop();
-                    return false;
-                }
-                // CHECKSTYLE:ON
+        CONVERSATIONS.entrySet().removeIf(entry -> {
+            ServerPlayer player = event.getServer().getPlayerList().getPlayer(entry.getKey());
+            Conversation conversation = entry.getValue();
+            if (player == null || !player.isAlive() || !conversation.dimension().equals(player.serverLevel().dimension())) {
+                return true;
             }
-            return true;
+
+            Entity entity = player.serverLevel().getEntity(conversation.villagerId());
+            if (!(entity instanceof Mob villager) || !villager.isAlive()) {
+                return true;
+            }
+
+            villager.getNavigation().stop();
+            return false;
         });
     }
 
-    public static void addVillagerToConversation(int villagerId) {
-        VILLAGERS_IN_CONVERSATION.add(villagerId);
+    @SubscribeEvent
+    public static void onPlayerLogout(PlayerLoggedOutEvent event) {
+        CONVERSATIONS.remove(event.getEntity().getUUID());
     }
 
-    public static void releaseVillager(int villagerId) {
-        VILLAGERS_IN_CONVERSATION.remove(villagerId);
+    public static void beginConversation(ServerPlayer player, Mob villager) {
+        villager.getNavigation().stop();
+        villager.lookAt(player, 180.0F, 180.0F);
+        CONVERSATIONS.put(player.getUUID(), new Conversation(player.serverLevel().dimension(), villager.getId()));
     }
+
+    public static void endConversation(ServerPlayer player, int villagerId) {
+        CONVERSATIONS.remove(player.getUUID(), new Conversation(player.serverLevel().dimension(), villagerId));
+    }
+
+    private record Conversation(ResourceKey<Level> dimension, int villagerId) { }
 }

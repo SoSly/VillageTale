@@ -9,7 +9,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.sosly.villagetale.api.IVillageZone;
@@ -19,9 +18,9 @@ import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
 import org.sosly.villagetale.zone.type.Farmland;
 
-public class IsFarmland extends Sensor<Villager> {
+public class IsFarmland extends VillagerSensor {
     public IsFarmland() {
-        super(100);
+        super("is_farmland", 100);
     }
 
     @Override
@@ -52,6 +51,7 @@ public class IsFarmland extends Sensor<Villager> {
             .stream()
             .filter(pos -> Farmland.isHarvestableBlock(level, pos))
             .toList();
+        observe(level, villager, "harvest", harvestable.isEmpty() ? "cannot_harvest" : "can_harvest");
         if (!harvestable.isEmpty()) {
             BlockPos selected = harvestable.get(villager.getRandom().nextInt(harvestable.size()));
             villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.NEAREST_HARVESTABLE_CROP.get(), selected, 600L);
@@ -63,6 +63,7 @@ public class IsFarmland extends Sensor<Villager> {
                 .stream()
                 .filter(pos -> Farmland.isPlantableBlock(level, pos, seeds))
                 .toList();
+            observe(level, villager, "plant", plantable.isEmpty() ? "cannot_plant" : "can_plant");
             if (!plantable.isEmpty()) {
                 BlockPos selected = plantable.get(villager.getRandom().nextInt(plantable.size()));
                 villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.NEAREST_EMPTY_FARMLAND.get(), selected, 600L);
@@ -73,6 +74,7 @@ public class IsFarmland extends Sensor<Villager> {
             .stream()
             .filter(pos -> Farmland.isTillableBlock(level, pos))
             .toList();
+        observe(level, villager, "till", tillable.isEmpty() ? "cannot_till" : "can_till");
         if (!tillable.isEmpty()) {
             BlockPos selected = tillable.get(villager.getRandom().nextInt(tillable.size()));
             villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.NEAREST_TILLABLE_SOIL.get(), selected, 600L);

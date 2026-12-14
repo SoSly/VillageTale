@@ -1,7 +1,9 @@
 package org.sosly.villagetale.gui.pages;
 
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.sosly.villagetale.gui.LedgerScreen;
@@ -9,21 +11,30 @@ import org.sosly.villagetale.gui.LedgerScreen;
 public class VillagerStatsPage extends AbstractLedgerPage {
     private static final ResourceLocation GUI_ICONS_LOCATION = new ResourceLocation("textures/gui/icons.png");
 
-    private final int villagerEntityId;
+    private final List<Component> activityLog;
     private final float health;
     private final int hunger;
     private final int physique;
     private final int endurance;
     private final int intellect;
 
-    public VillagerStatsPage(LedgerScreen screen, int villagerEntityId, UUID villageId, float health, int hunger, int physique, int endurance, int intellect) {
+    public VillagerStatsPage(LedgerScreen screen, UUID villageId, float health, int hunger, int physique, int endurance, int intellect, List<Component> activityLog) {
         super(screen, villageId);
-        this.villagerEntityId = villagerEntityId;
+        this.activityLog = activityLog;
         this.health = health;
         this.hunger = hunger;
         this.physique = physique;
         this.endurance = endurance;
         this.intellect = intellect;
+    }
+
+    @Override
+    public void attach(int uStart, int vStart) {
+        super.attach(uStart, vStart);
+        addRenderableWidget(Button.builder(Component.translatable("villagetale.gui.villager_log.view"),
+            button -> screen.setRightPage(new VillagerLogPage(screen, villageId, activityLog, this)))
+            .bounds(uStart, vStart + 130, LedgerScreen.CONTENT_WIDTH, 20)
+            .build());
     }
 
     @Override

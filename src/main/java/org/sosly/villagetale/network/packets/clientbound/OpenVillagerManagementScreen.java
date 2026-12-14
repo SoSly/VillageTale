@@ -15,7 +15,7 @@ import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkEvent;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.client.ClientDataManager;
-import org.sosly.villagetale.gui.LedgerScreen;
+import org.sosly.villagetale.gui.VillagerManagementScreen;
 import org.sosly.villagetale.gui.pages.VillagerManagementPage;
 import org.sosly.villagetale.gui.pages.VillagerStatsPage;
 import org.sosly.villagetale.network.BasePacket;
@@ -34,8 +34,9 @@ public class OpenVillagerManagementScreen extends BasePacket {
     private final int endurance;
     private final int intellect;
     private final List<ResourceLocation> knownRecipes;
+    private final List<Component> activityLog;
 
-    private OpenVillagerManagementScreen(int villagerEntityId, UUID villageId, UUID homeZoneId, UUID workZoneId, List<ItemStack> inventory, float health, int hunger, int physique, int endurance, int intellect, List<ResourceLocation> knownRecipes) {
+    private OpenVillagerManagementScreen(int villagerEntityId, UUID villageId, UUID homeZoneId, UUID workZoneId, List<ItemStack> inventory, float health, int hunger, int physique, int endurance, int intellect, List<ResourceLocation> knownRecipes, List<Component> activityLog) {
         this.villagerEntityId = villagerEntityId;
         this.villageId = villageId;
         this.homeZoneId = homeZoneId;
@@ -47,10 +48,11 @@ public class OpenVillagerManagementScreen extends BasePacket {
         this.endurance = endurance;
         this.intellect = intellect;
         this.knownRecipes = knownRecipes;
+        this.activityLog = activityLog;
     }
 
-    public static void send(ServerPlayer player, int villagerEntityId, UUID villageId, UUID homeZoneId, UUID workZoneId, List<ItemStack> inventory, float health, int hunger, int physique, int endurance, int intellect, List<ResourceLocation> knownRecipes) {
-        OpenVillagerManagementScreen packet = new OpenVillagerManagementScreen(villagerEntityId, villageId, homeZoneId, workZoneId, inventory, health, hunger, physique, endurance, intellect, knownRecipes);
+    public static void send(ServerPlayer player, int villagerEntityId, UUID villageId, UUID homeZoneId, UUID workZoneId, List<ItemStack> inventory, float health, int hunger, int physique, int endurance, int intellect, List<ResourceLocation> knownRecipes, List<Component> activityLog) {
+        OpenVillagerManagementScreen packet = new OpenVillagerManagementScreen(villagerEntityId, villageId, homeZoneId, workZoneId, inventory, health, hunger, physique, endurance, intellect, knownRecipes, activityLog);
         NetworkHandler.CHANNEL.sendTo(packet, player.connection.connection, NetworkDirection.PLAY_TO_CLIENT);
     }
 
@@ -78,6 +80,7 @@ public class OpenVillagerManagementScreen extends BasePacket {
         for (ResourceLocation recipe : msg.knownRecipes) {
             buffer.writeResourceLocation(recipe);
         }
+        buffer.writeCollection(msg.activityLog, FriendlyByteBuf::writeComponent);
     }
 
     public static OpenVillagerManagementScreen decode(FriendlyByteBuf buffer) {
@@ -103,7 +106,8 @@ public class OpenVillagerManagementScreen extends BasePacket {
             for (int i = 0; i < recipeCount; i++) {
                 knownRecipes.add(buffer.readResourceLocation());
             }
-            msg = new OpenVillagerManagementScreen(villagerEntityId, villageId, homeZoneId, workZoneId, inventory, health, hunger, physique, endurance, intellect, knownRecipes);
+            List<Component> activityLog = buffer.readList(FriendlyByteBuf::readComponent);
+            msg = new OpenVillagerManagementScreen(villagerEntityId, villageId, homeZoneId, workZoneId, inventory, health, hunger, physique, endurance, intellect, knownRecipes, activityLog);
         } catch (IndexOutOfBoundsException | IllegalArgumentException err) {
             VillageTale.LOGGER.error("Exception while reading OpenVillagerManagementScreen: {}", err.toString());
             return null;
@@ -122,9 +126,9 @@ public class OpenVillagerManagementScreen extends BasePacket {
         context.enqueueWork(() -> {
             ClientDataManager.cacheRecipes(msg.villagerEntityId, new HashSet<>(msg.knownRecipes));
             Minecraft mc = Minecraft.getInstance();
-            LedgerScreen screen = new LedgerScreen(Component.translatable("villagetale.gui.villager_management.title"));
-            screen.setLeftPage(new VillagerManagementPage(screen, msg.villagerEntityId, msg.villageId, msg.homeZoneId, msg.workZoneId));
-            screen.setRightPage(new VillagerStatsPage(screen, msg.villagerEntityId, msg.villageId, msg.health, msg.hunger, msg.physique, msg.endurance, msg.intellect));
+            VillagerManagementScreen screen = new VillagerManagementScreen(msg.villagerEntityId);
+            screen.setLeftPage(new VillagerManagementPage(screen, msg.villagerEntityId, msg.villageId, msg.homeZoneId, msg.workZoneId, msg.activityLog));
+            screen.setRightPage(new VillagerStatsPage(screen, msg.villageId, msg.health, msg.hunger, msg.physique, msg.endurance, msg.intellect, msg.activityLog));
             mc.setScreen(screen);
         });
     }

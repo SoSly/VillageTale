@@ -4,7 +4,6 @@ import com.google.common.collect.ImmutableMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.food.FoodProperties;
@@ -17,7 +16,7 @@ import org.sosly.villagetale.network.packets.clientbound.VillagerEquipmentSync;
 
 import java.util.List;
 
-public class EatFood extends Behavior<Villager> {
+public class EatFood extends VillagerBehavior {
     private static final int EATING_DURATION = 32;
     private static final int EATING_THRESHOLD = 18;
 
@@ -25,7 +24,7 @@ public class EatFood extends Behavior<Villager> {
     private int eatingTime;
 
     public EatFood() {
-        super(ImmutableMap.of(
+        super("eat_food", ImmutableMap.of(
             MemoryModuleTypes.CAN_EAT.get(), MemoryStatus.VALUE_PRESENT,
             MemoryModuleTypes.BUSY.get(), MemoryStatus.VALUE_ABSENT
         ), EATING_DURATION);
@@ -54,7 +53,7 @@ public class EatFood extends Behavior<Villager> {
     }
 
     @Override
-    protected void start(ServerLevel level, Villager villager, long gameTime) {
+    protected void onStart(ServerLevel level, Villager villager, long gameTime) {
         this.eatingTime = 0;
         ItemStack foodCopy = this.foodToEat.copy();
         villager.setItemInHand(InteractionHand.MAIN_HAND, foodCopy);
@@ -78,7 +77,7 @@ public class EatFood extends Behavior<Villager> {
     }
 
     @Override
-    protected void stop(ServerLevel level, Villager villager, long gameTime) {
+    protected void onStop(ServerLevel level, Villager villager, long gameTime) {
         villager.stopUsingItem();
         villager.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         VillagerEquipmentSync.sendToNearbyPlayers(villager, InteractionHand.MAIN_HAND, ItemStack.EMPTY);

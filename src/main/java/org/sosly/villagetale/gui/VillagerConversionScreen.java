@@ -7,9 +7,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-import org.sosly.villagetale.event.VillagerInteractionHandler;
 import org.sosly.villagetale.helper.I18nHelper;
 import org.sosly.villagetale.network.packets.serverbound.ConvertVillager;
+import org.sosly.villagetale.network.packets.serverbound.EndVillagerConversation;
 
 @OnlyIn(Dist.CLIENT)
 public class VillagerConversionScreen extends Screen {
@@ -28,9 +28,11 @@ public class VillagerConversionScreen extends Screen {
     }
 
     @Override
-    public void onClose() {
-        VillagerInteractionHandler.releaseVillager(villagerEntityId);
-        super.onClose();
+    public void removed() {
+        super.removed();
+        if (minecraft != null && minecraft.getConnection() != null) {
+            EndVillagerConversation.send(villagerEntityId);
+        }
     }
 
     @Override

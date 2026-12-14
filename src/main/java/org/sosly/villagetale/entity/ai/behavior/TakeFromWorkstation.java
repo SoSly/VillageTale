@@ -7,7 +7,6 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
@@ -28,7 +27,7 @@ import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.ContainerHelper;
 import org.sosly.villagetale.helper.InventoryHelper;
 
-public class TakeFromWorkstation extends Behavior<Villager> {
+public class TakeFromWorkstation extends VillagerBehavior {
     private static final int BEHAVIOR_DURATION = 100;
     private static final int CLAIM_DURATION = 60;
     private static final int SEARCH_DURATION = 40;
@@ -40,7 +39,7 @@ public class TakeFromWorkstation extends Behavior<Villager> {
     private IVillageZone claimedZone;
 
     public TakeFromWorkstation() {
-        super(ImmutableMap.of(
+        super("take_from_workstation", ImmutableMap.of(
             MemoryModuleTypes.WORKSTATION_OUTPUT_READY.get(), MemoryStatus.VALUE_PRESENT,
             MemoryModuleTypes.NEAREST_WORKSTATION.get(), MemoryStatus.VALUE_PRESENT,
             MemoryModuleTypes.BUSY.get(), MemoryStatus.VALUE_ABSENT
@@ -59,7 +58,7 @@ public class TakeFromWorkstation extends Behavior<Villager> {
     }
 
     @Override
-    protected void start(ServerLevel level, Villager villager, long gameTime) {
+    protected void onStart(ServerLevel level, Villager villager, long gameTime) {
         this.atWorkstation = false;
         this.workstationClaimed = false;
         this.searchTicks = 0;
@@ -128,7 +127,7 @@ public class TakeFromWorkstation extends Behavior<Villager> {
     }
 
     @Override
-    protected void stop(ServerLevel level, Villager villager, long gameTime) {
+    protected void onStop(ServerLevel level, Villager villager, long gameTime) {
         villager.getBrain().eraseMemory(MemoryModuleTypes.BUSY.get());
         releaseWorkstation();
         clearMemories(villager);
@@ -178,9 +177,11 @@ public class TakeFromWorkstation extends Behavior<Villager> {
                 continue;
             }
 
+            int countBefore = inventoryItemCount(inventory);
             if (!InventoryHelper.tryAddToInventory(inventory, extractedItem)) {
                 villager.spawnAtLocation(extractedItem);
             }
+            recordItemsCarried(inventoryItemCount(inventory) - countBefore);
 
             VillageTale.LOGGER.debug("TakeFromWorkstation extracted {} x{} from slot {} for villager {}",
                 extractedItem.getItem(), extractedItem.getCount(), slot, villager.getId());

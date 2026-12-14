@@ -8,7 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
@@ -19,16 +18,17 @@ import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.VillagesHelper;
 
-public class HasBed extends Sensor<Villager> {
+public class HasBed extends VillagerSensor {
     private static final int CLAIM_DURATION = 24000;
 
     public HasBed() {
-        super(200);
+        super("has_bed_in_home_zone", 200);
     }
 
     @Override
     protected void doTick(ServerLevel level, Villager villager) {
         if (villager.getBrain().hasMemoryValue(MemoryModuleType.HOME)) {
+            observe(level, villager, "claimed");
             return;
         }
 
@@ -46,6 +46,7 @@ public class HasBed extends Sensor<Villager> {
 
         List<BlockPos> availableBeds = zone.getAvailableClaims(level.getGameTime(), Optional.of(HasBed::isBedHead));
         if (availableBeds.isEmpty()) {
+            observe(level, villager, "unavailable");
             return;
         }
 
@@ -59,6 +60,7 @@ public class HasBed extends Sensor<Villager> {
         }
 
         villager.getBrain().setMemoryWithExpiry(MemoryModuleType.HOME, GlobalPos.of(level.dimension(), nearest), 24000L);
+        observe(level, villager, "claimed");
         VillageTale.LOGGER.info("Villager {} claimed bed at {} in home zone {}",
                 villager.getUUID(), nearest, zone.getName());
     }

@@ -6,7 +6,6 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.ai.sensing.Sensor;
 import org.jetbrains.annotations.NotNull;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.IVillageZone;
@@ -14,11 +13,11 @@ import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.VillagesHelper;
 
-public class AreZoneMemoriesValid extends Sensor<Villager> {
+public class AreZoneMemoriesValid extends VillagerSensor {
     private static final int SCAN_RATE = 200;
 
     public AreZoneMemoriesValid() {
-        super(SCAN_RATE);
+        super("are_zone_memories_valid", SCAN_RATE);
     }
 
     @Override
@@ -47,12 +46,14 @@ public class AreZoneMemoriesValid extends Sensor<Villager> {
 
         IVillageZone workZone = VillagesHelper.getZoneById(level, villageId, workZoneId);
         if (workZone != null) {
+            observe(level, villager, "work", "work_valid");
             return;
         }
 
         VillageTale.LOGGER.info("Clearing invalid work zone memory {} for villager {}",
                 workZoneId, villager.getUUID());
         villager.getBrain().eraseMemory(MemoryModuleTypes.WORK_ZONE.get());
+        observe(level, villager, "work", "work_changed");
     }
 
     private void validateHomeZone(ServerLevel level, Villager villager, UUID villageId) {
@@ -63,6 +64,7 @@ public class AreZoneMemoriesValid extends Sensor<Villager> {
 
         IVillageZone homeZone = VillagesHelper.getZoneById(level, villageId, homeZoneId);
         if (homeZone != null) {
+            observe(level, villager, "home", "home_valid");
             return;
         }
 
@@ -70,6 +72,7 @@ public class AreZoneMemoriesValid extends Sensor<Villager> {
                 homeZoneId, villager.getUUID());
         villager.getBrain().eraseMemory(MemoryModuleTypes.HOME_ZONE.get());
         villager.getBrain().eraseMemory(MemoryModuleType.HOME);
+        observe(level, villager, "home", "home_changed");
     }
 
     @Override

@@ -6,7 +6,6 @@ import java.util.Set;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.ai.sensing.Sensor;
 import org.jetbrains.annotations.NotNull;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.IVillageZone;
@@ -16,9 +15,9 @@ import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.VillagesHelper;
 import org.sosly.villagetale.profession.professions.Commoner;
 
-public class HasWorkZone extends Sensor<Villager> {
+public class HasWorkZone extends VillagerSensor {
     public HasWorkZone() {
-        super(200);
+        super("has_work_zone", 200);
     }
 
     @Override
@@ -28,6 +27,7 @@ public class HasWorkZone extends Sensor<Villager> {
         }
 
         if (villager.getBrain().hasMemoryValue(MemoryModuleTypes.WORK_ZONE.get())) {
+            observe(level, villager, "assigned");
             return;
         }
 
@@ -47,6 +47,7 @@ public class HasWorkZone extends Sensor<Villager> {
             .findFirst();
 
         if (zone.isEmpty()) {
+            observe(level, villager, "missing");
             return;
         }
 
@@ -56,6 +57,7 @@ public class HasWorkZone extends Sensor<Villager> {
         GlobalPos workPos = GlobalPos.of(level.dimension(), workZone.getStartPosition());
         villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.WORK_POS.get(), workPos, 200);
 
+        observe(level, villager, "assigned");
         VillageTale.LOGGER.debug("HasWorkZone: " + villager + " at " + workPos);
     }
 

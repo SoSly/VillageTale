@@ -7,7 +7,6 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
@@ -28,7 +27,7 @@ import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.ContainerHelper;
 import org.sosly.villagetale.helper.InventoryHelper;
 
-public class GetFromContainer extends Behavior<Villager> {
+public class GetFromContainer extends VillagerBehavior {
     private static final int BEHAVIOR_DURATION = 100;
     private static final int CLAIM_DURATION = 60;
     private static final int SEARCH_DURATION = 40;
@@ -40,7 +39,7 @@ public class GetFromContainer extends Behavior<Villager> {
     private IVillageZone claimedZone;
 
     public GetFromContainer() {
-        super(ImmutableMap.of(
+        super("get_from_container", ImmutableMap.of(
             MemoryModuleTypes.FOUND_ITEM.get(), MemoryStatus.VALUE_PRESENT,
             MemoryModuleTypes.WANTED_ITEM.get(), MemoryStatus.VALUE_PRESENT,
             MemoryModuleTypes.VILLAGE.get(), MemoryStatus.VALUE_PRESENT,
@@ -65,7 +64,7 @@ public class GetFromContainer extends Behavior<Villager> {
     }
 
     @Override
-    protected void start(ServerLevel level, Villager villager, long gameTime) {
+    protected void onStart(ServerLevel level, Villager villager, long gameTime) {
         this.atContainer = false;
         this.containerClaimed = false;
         this.searchTicks = 0;
@@ -135,7 +134,7 @@ public class GetFromContainer extends Behavior<Villager> {
     }
 
     @Override
-    protected void stop(ServerLevel level, Villager villager, long gameTime) {
+    protected void onStop(ServerLevel level, Villager villager, long gameTime) {
         villager.getBrain().eraseMemory(MemoryModuleTypes.BUSY.get());
         releaseContainer();
         clearMemories(villager);
@@ -184,7 +183,10 @@ public class GetFromContainer extends Behavior<Villager> {
             return;
         }
 
-        if (!InventoryHelper.tryAddToInventory(inventory, extractedItem)) {
+        int countBefore = inventoryItemCount(inventory);
+        boolean added = InventoryHelper.tryAddToInventory(inventory, extractedItem);
+        recordItemsCarried(inventoryItemCount(inventory) - countBefore);
+        if (!added) {
             VillageTale.LOGGER.debug("GetFromContainer aborting - couldn't add items to inventory for villager {}", villager.getId());
             return;
         }

@@ -9,7 +9,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.Chicken;
 import net.minecraft.world.entity.animal.Cow;
@@ -27,10 +26,10 @@ import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.VillagesHelper;
 import org.sosly.villagetale.zone.type.Pen;
 
-public class WhichAnimalsNeedTending extends Sensor<Villager> {
+public class WhichAnimalsNeedTending extends VillagerSensor {
 
     public WhichAnimalsNeedTending() {
-        super(200);
+        super("which_animals_need_tending", 200);
     }
 
     @Override
@@ -102,6 +101,11 @@ public class WhichAnimalsNeedTending extends Sensor<Villager> {
                 VillageTale.LOGGER.debug("Found breedable animal: " + animal);
             }
         }
+
+        observe(level, villager, "pluck", villager.getBrain().hasMemoryValue(MemoryModuleTypes.PLUCKABLE_ANIMAL.get()) ? "can_pluck" : "cannot_pluck");
+        observe(level, villager, "milk", villager.getBrain().hasMemoryValue(MemoryModuleTypes.MILKABLE_ANIMAL.get()) ? "can_milk" : "cannot_milk");
+        observe(level, villager, "shear", villager.getBrain().hasMemoryValue(MemoryModuleTypes.SHEARABLE_ANIMAL.get()) ? "can_shear" : "cannot_shear");
+        observe(level, villager, "breed", villager.getBrain().hasMemoryValue(MemoryModuleTypes.BREEDABLE_ANIMAL.get()) ? "can_breed" : "cannot_breed");
     }
 
     private boolean isPluckable(Chicken chicken, long currentTime) {

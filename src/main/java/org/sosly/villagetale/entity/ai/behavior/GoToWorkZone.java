@@ -2,7 +2,6 @@ package org.sosly.villagetale.entity.ai.behavior;
 
 import com.google.common.collect.ImmutableMap;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
@@ -13,11 +12,11 @@ import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.VillagesHelper;
 
-public class GoToWorkZone extends Behavior<Villager> {
+public class GoToWorkZone extends VillagerBehavior {
     private static final int BEHAVIOR_DURATION = 200;
 
     public GoToWorkZone() {
-        super(ImmutableMap.of(
+        super("go_to_work_zone", ImmutableMap.of(
                 MemoryModuleTypes.VILLAGE.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.WORK_ZONE.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleType.WALK_TARGET, MemoryStatus.VALUE_ABSENT
@@ -35,7 +34,7 @@ public class GoToWorkZone extends Behavior<Villager> {
     }
 
     @Override
-    protected void start(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
+    protected void onStart(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
         IVillageZone zone = VillagesHelper.getWorkplaceZone(level, villager);
         if (zone == null) {
             return;

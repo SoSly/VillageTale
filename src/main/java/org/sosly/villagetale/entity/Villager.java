@@ -64,6 +64,7 @@ import org.sosly.villagetale.capability.Capabilities;
 import org.sosly.villagetale.data.LivingEntityFoodData;
 import org.sosly.villagetale.data.RecipeKnowledge;
 import org.sosly.villagetale.data.VillageInfo;
+import org.sosly.villagetale.data.VillagerEventLog;
 import org.sosly.villagetale.data.VillagerStats;
 import org.sosly.villagetale.entity.ai.SensorTypes;
 import org.sosly.villagetale.entity.ai.goals.VillagerGoalPackages;
@@ -82,6 +83,7 @@ public class Villager extends PathfinderMob implements InventoryCarrier {
     private final SimpleContainer inventory;
     private final RecipeKnowledge recipeKnowledge;
     private final VillagerStats stats;
+    private final VillagerEventLog eventLog = new VillagerEventLog();
     private ImmutableList<MemoryModuleType<?>> memoryTypes;
 
     private ImmutableList<SensorType<? extends Sensor<? super Villager>>> sensorTypes;
@@ -242,6 +244,10 @@ public class Villager extends PathfinderMob implements InventoryCarrier {
 
     public RecipeKnowledge getRecipeKnowledge() {
         return this.recipeKnowledge;
+    }
+
+    public VillagerEventLog getEventLog() {
+        return eventLog;
     }
 
     public VillagerStats getStats() {

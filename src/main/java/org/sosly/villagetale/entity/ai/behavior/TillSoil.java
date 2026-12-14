@@ -8,7 +8,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
@@ -27,7 +26,7 @@ import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
 import org.sosly.villagetale.network.packets.clientbound.VillagerEquipmentSync;
 
-public class TillSoil extends Behavior<Villager> {
+public class TillSoil extends VillagerBehavior {
     private static final int TILLING_DURATION = 40;
     private static final int BEHAVIOR_DURATION = 100;
     private static final float WORK_EXHAUSTION = 0.8f;
@@ -40,7 +39,7 @@ public class TillSoil extends Behavior<Villager> {
     IVillageZone workplace;
 
     public TillSoil() {
-        super(ImmutableMap.of(
+        super("till_soil", ImmutableMap.of(
                 MemoryModuleTypes.WORK_ZONE.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.NEAREST_TILLABLE_SOIL.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.BUSY.get(), MemoryStatus.VALUE_ABSENT
@@ -69,7 +68,7 @@ public class TillSoil extends Behavior<Villager> {
     }
 
     @Override
-    protected void start(@NotNull ServerLevel level, Villager villager, long gameTime) {
+    protected void onStart(@NotNull ServerLevel level, Villager villager, long gameTime) {
         pos = villager.getBrain().getMemory(MemoryModuleTypes.NEAREST_TILLABLE_SOIL.get()).orElse(null);
         if (pos == null) {
             return;
@@ -92,7 +91,7 @@ public class TillSoil extends Behavior<Villager> {
     }
 
     @Override
-    protected void stop(@NotNull ServerLevel level, Villager villager, long gameTime) {
+    protected void onStop(@NotNull ServerLevel level, Villager villager, long gameTime) {
         villager.getBrain().eraseMemory(MemoryModuleTypes.BUSY.get());
         villager.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         VillagerEquipmentSync.sendToNearbyPlayers(villager, InteractionHand.MAIN_HAND, ItemStack.EMPTY);
@@ -141,7 +140,7 @@ public class TillSoil extends Behavior<Villager> {
         if (tilledState != null) {
             level.setBlock(pos, tilledState, 3);
             level.playSound(null, pos, SoundEvents.HOE_TILL, SoundSource.BLOCKS, 1.0F, 1.0F);
-            villager.getFoodData().addExhaustion(WORK_EXHAUSTION);
+            applyWorkExhaustion(villager, WORK_EXHAUSTION);
         }
 
         tool.setDamageValue(tool.getDamageValue() + 1);

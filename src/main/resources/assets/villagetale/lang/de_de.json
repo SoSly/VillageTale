@@ -194,5 +194,8 @@
 
   "villagetale.gui.recipe.configure_recipes": "Dörfler-Rezepte",
 
+  "villagetale.gui.villager_log.view": "Tagebuch ansehen",
+  "villagetale.gui.villager_log.title": "Tagebuch",
+  "villagetale.gui.villager_log.empty": "Ich habe noch nichts zu berichten.",
   "villagetale.gui.back": "Zurück"
 }

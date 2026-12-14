@@ -7,7 +7,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
@@ -29,7 +28,7 @@ import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
 import org.sosly.villagetale.network.packets.clientbound.VillagerEquipmentSync;
 
-public class CatchFish extends Behavior<Villager> {
+public class CatchFish extends VillagerBehavior {
     private static final int MINIMUM_DURATION = 200;
     private static final int MAXIMUM_DURATION = 400;
     private static final int BEHAVIOR_DURATION = 600;
@@ -45,7 +44,7 @@ public class CatchFish extends Behavior<Villager> {
     private FishingBobber bobber;
 
     public CatchFish() {
-        super(ImmutableMap.of(
+        super("catch_fish", ImmutableMap.of(
                 MemoryModuleTypes.WORK_ZONE.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.NEAREST_FISHING_SPOT.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.BUSY.get(), MemoryStatus.VALUE_ABSENT
@@ -87,7 +86,7 @@ public class CatchFish extends Behavior<Villager> {
     }
 
     @Override
-    protected void start(@NotNull ServerLevel level, Villager villager, long gameTime) {
+    protected void onStart(@NotNull ServerLevel level, Villager villager, long gameTime) {
         int range = MAXIMUM_DURATION - MINIMUM_DURATION;
         this.fishDuration = MINIMUM_DURATION + level.random.nextInt(range);
         this.finished = false;
@@ -103,7 +102,7 @@ public class CatchFish extends Behavior<Villager> {
     }
 
     @Override
-    protected void stop(@NotNull ServerLevel level, Villager villager, long gameTime) {
+    protected void onStop(@NotNull ServerLevel level, Villager villager, long gameTime) {
         villager.getBrain().eraseMemory(MemoryModuleTypes.BUSY.get());
         villager.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         VillagerEquipmentSync.sendToNearbyPlayers(villager, InteractionHand.MAIN_HAND, ItemStack.EMPTY);
@@ -169,7 +168,7 @@ public class CatchFish extends Behavior<Villager> {
         villager.setFishingPos(null);
         generateFishingLoot(level, villager);
 
-        villager.getFoodData().addExhaustion(WORK_EXHAUSTION);
+        applyWorkExhaustion(villager, WORK_EXHAUSTION);
         rod.setDamageValue(rod.getDamageValue() + 1);
         if (rod.getDamageValue() >= rod.getMaxDamage()) {
             rod.shrink(1);

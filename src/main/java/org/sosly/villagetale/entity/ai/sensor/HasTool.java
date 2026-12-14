@@ -6,17 +6,16 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.item.ItemStack;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.IWantedItem;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 
-public class HasTool extends Sensor<Villager> {
+public class HasTool extends VillagerSensor {
 
     public HasTool() {
-        super(200);
+        super("has_tool", 200);
     }
 
     @Override
@@ -28,6 +27,7 @@ public class HasTool extends Sensor<Villager> {
         }
 
         List<IWantedItem> missingTools = findMissingTools(villager, requiredTools);
+        observe(level, villager, missingTools.isEmpty() ? "ready" : "missing");
         boolean hasExistingWant = villager.getBrain().hasMemoryValue(MemoryModuleTypes.WANTED_ITEM.get());
 
         if (!missingTools.isEmpty() && !hasExistingWant) {

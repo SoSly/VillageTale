@@ -14,7 +14,6 @@ import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.client.ClientDataManager;
 import org.sosly.villagetale.client.VillageDataManager;
 import org.sosly.villagetale.entity.Villager;
-import org.sosly.villagetale.event.VillagerInteractionHandler;
 import org.sosly.villagetale.gui.LedgerScreen;
 import org.sosly.villagetale.gui.components.LedgerIconButton;
 import org.sosly.villagetale.network.packets.serverbound.UpdateVillagerAssignment;
@@ -25,6 +24,7 @@ public class VillagerManagementPage extends AbstractLedgerPage {
     private final int villagerEntityId;
     private final UUID initialHomeZoneId;
     private final UUID initialWorkZoneId;
+    private final List<Component> activityLog;
 
     private List<ResourceLocation> professions;
     private int currentProfessionIndex;
@@ -46,11 +46,12 @@ public class VillagerManagementPage extends AbstractLedgerPage {
     private int selectionStartWidth = 3;
     private int maxLineLength = 19;
 
-    public VillagerManagementPage(LedgerScreen screen, int villagerEntityId, UUID villageId, UUID homeZoneId, UUID workZoneId) {
+    public VillagerManagementPage(LedgerScreen screen, int villagerEntityId, UUID villageId, UUID homeZoneId, UUID workZoneId, List<Component> activityLog) {
         super(screen, villageId);
         this.villagerEntityId = villagerEntityId;
         this.initialHomeZoneId = homeZoneId;
         this.initialWorkZoneId = workZoneId;
+        this.activityLog = activityLog;
         this.professions = new ArrayList<>();
         this.homeZones = new ArrayList<>();
         this.workZones = new ArrayList<>();
@@ -103,7 +104,6 @@ public class VillagerManagementPage extends AbstractLedgerPage {
     @Override
     public void detach() {
         super.detach();
-        VillagerInteractionHandler.releaseVillager(villagerEntityId);
         this.professions = null;
         this.homeZones = null;
         this.workZones = null;
@@ -453,6 +453,6 @@ public class VillagerManagementPage extends AbstractLedgerPage {
     }
 
     private void openRecipeConfig() {
-        screen.setRightPage(new RecipeConfigurationPage(screen, villageId, villagerEntityId));
+        screen.setRightPage(new RecipeConfigurationPage(screen, villageId, villagerEntityId, activityLog));
     }
 }

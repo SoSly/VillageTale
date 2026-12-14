@@ -5,7 +5,6 @@ import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import org.sosly.villagetale.api.IWantedItem;
@@ -15,12 +14,12 @@ import org.sosly.villagetale.data.WantedItem;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 
-public class HasFuel extends Sensor<Villager> {
+public class HasFuel extends VillagerSensor {
     private static final int MINIMUM_FUEL = 0;
     private static final int TARGET_FUEL = 3;
 
     public HasFuel() {
-        super(200);
+        super("has_fuel", 200);
     }
 
     @Override
@@ -37,6 +36,7 @@ public class HasFuel extends Sensor<Villager> {
         }
 
         int currentFuel = countFuel(villager, fuelMatcher);
+        observe(level, villager, currentFuel > MINIMUM_FUEL ? "stocked" : "low");
         if (currentFuel > MINIMUM_FUEL) {
             return;
         }

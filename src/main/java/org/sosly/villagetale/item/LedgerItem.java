@@ -22,7 +22,9 @@ import org.jetbrains.annotations.Nullable;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.api.capability.IVillagesCapability;
 import org.sosly.villagetale.capability.Capabilities;
+import org.sosly.villagetale.config.CommonConfig;
 import org.sosly.villagetale.data.VillageInfo;
+import org.sosly.villagetale.data.VillagerActivityText;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.event.VillagerInteractionHandler;
@@ -110,9 +112,7 @@ public class LedgerItem extends Item {
         // CHECKSTYLE:OFF RegexpSingleline - legitimate FQCN due to name collision with org.sosly.villagetale.entity.Villager
         if (target instanceof net.minecraft.world.entity.npc.Villager vanillaVillager) {
         // CHECKSTYLE:ON
-            vanillaVillager.getNavigation().stop();
-            vanillaVillager.lookAt(player, 180.0F, 180.0F);
-            VillagerInteractionHandler.addVillagerToConversation(target.getId());
+            VillagerInteractionHandler.beginConversation(serverPlayer, vanillaVillager);
             OpenVillagerConversionScreen.send(serverPlayer, target.getId());
             return InteractionResult.CONSUME;
         }
@@ -120,10 +120,6 @@ public class LedgerItem extends Item {
         if (!(target instanceof Villager villager)) {
             return InteractionResult.PASS;
         }
-
-        villager.getNavigation().stop();
-        villager.lookAt(player, 180.0F, 180.0F);
-        VillagerInteractionHandler.addVillagerToConversation(target.getId());
 
         if (villager.getVillage().isEmpty()) {
             return InteractionResult.FAIL;
@@ -178,9 +174,13 @@ public class LedgerItem extends Item {
         int intellect = villager.getStats().getIntellect();
 
         List<ResourceLocation> knownRecipes = new ArrayList<>(villager.getRecipeKnowledge().known());
+        List<Component> activityLog = villager.getEventLog().newestFirst(CommonConfig.villagerEventLogCapacity).stream()
+            .map(VillagerActivityText::format)
+            .toList();
 
+        VillagerInteractionHandler.beginConversation(serverPlayer, villager);
         SyncVillageCapability.send(serverPlayer, villageCapability, serverLevel.getServer());
-        OpenVillagerManagementScreen.send(serverPlayer, target.getId(), villager.getVillage().get(), homeZoneId, workZoneId, inventory, health, hunger, physique, endurance, intellect, knownRecipes);
+        OpenVillagerManagementScreen.send(serverPlayer, target.getId(), villager.getVillage().get(), homeZoneId, workZoneId, inventory, health, hunger, physique, endurance, intellect, knownRecipes, activityLog);
         return InteractionResult.CONSUME;
     }
 

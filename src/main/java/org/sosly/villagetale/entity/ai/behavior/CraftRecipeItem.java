@@ -12,7 +12,6 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
@@ -35,7 +34,7 @@ import org.sosly.villagetale.helper.ContainerHelper;
 import org.sosly.villagetale.helper.VillagerHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
 
-public class CraftRecipeItem extends Behavior<Villager> {
+public class CraftRecipeItem extends VillagerBehavior {
     private static final int BEHAVIOR_DURATION = 200;
     private static final int CRAFTING_DURATION = 60;
     private boolean claimed;
@@ -46,7 +45,7 @@ public class CraftRecipeItem extends Behavior<Villager> {
     private int craftingTicks;
 
     public CraftRecipeItem() {
-        super(ImmutableMap.of(
+        super("craft_recipe_item", ImmutableMap.of(
                 MemoryModuleTypes.WORK_ZONE.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.NEAREST_WORKSTATION.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.CURRENT_RECIPE.get(), MemoryStatus.VALUE_PRESENT,
@@ -91,7 +90,7 @@ public class CraftRecipeItem extends Behavior<Villager> {
     }
 
     @Override
-    protected void start(@NotNull ServerLevel level, Villager villager, long gameTime) {
+    protected void onStart(@NotNull ServerLevel level, Villager villager, long gameTime) {
         claimed = workplace.claim(workstation, villager.getUUID(), BEHAVIOR_DURATION, gameTime);
         if (!claimed) {
             return;
@@ -108,7 +107,7 @@ public class CraftRecipeItem extends Behavior<Villager> {
     }
 
     @Override
-    protected void stop(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
+    protected void onStop(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
         villager.getBrain().eraseMemory(MemoryModuleTypes.BUSY.get());
         villager.getBrain().eraseMemory(MemoryModuleTypes.NEAREST_WORKSTATION.get());
         villager.getBrain().eraseMemory(MemoryModuleTypes.CURRENT_RECIPE.get());

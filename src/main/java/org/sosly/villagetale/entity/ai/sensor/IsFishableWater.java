@@ -8,7 +8,6 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
@@ -26,9 +25,9 @@ import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
 import org.sosly.villagetale.zone.type.Dock;
 
-public class IsFishableWater extends Sensor<Villager> {
+public class IsFishableWater extends VillagerSensor {
     public IsFishableWater() {
-        super(300);
+        super("is_fishable_water", 300);
     }
 
     @Override
@@ -99,6 +98,7 @@ public class IsFishableWater extends Sensor<Villager> {
             }
         }
 
+        observe(level, villager, fishable.isEmpty() ? "unavailable" : "ready");
         if (fishable.isEmpty()) {
             return;
         }
