@@ -12,6 +12,7 @@ import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.event.VillagerActivityEvent;
 
 abstract class VillagerBehavior extends Behavior<Villager> {
+    private static final float ITEM_TRANSFER_EXHAUSTION = 0.1F;
     private final String identifier;
     private int itemsCarried;
     private float hungerGained;
@@ -77,8 +78,13 @@ abstract class VillagerBehavior extends Behavior<Villager> {
         hungerGained += villager.getFoodData().getExhaustionLevel() - previous;
     }
 
-    protected final void recordItemsCarried(int count) {
-        itemsCarried += Math.max(0, count);
+    protected final void recordItemTransfer(Villager villager, int count) {
+        if (count <= 0) {
+            return;
+        }
+
+        itemsCarried += count;
+        applyWorkExhaustion(villager, ITEM_TRANSFER_EXHAUSTION);
     }
 
     protected final int inventoryItemCount(Container inventory) {

@@ -165,12 +165,14 @@ public class TakeFromWorkstation extends VillagerBehavior {
             return;
         }
 
+        int totalTaken = 0;
         for (int slot : outputSlots) {
             int taken = ContainerHelper.takeFromSlot(level, this.targetWorkstation, slot, villager.getInventory());
-            recordItemsCarried(taken);
+            totalTaken += taken;
             VillageTale.LOGGER.debug("TakeFromWorkstation extracted {} items from slot {} for villager {}",
                 taken, slot, villager.getId());
         }
+        recordItemTransfer(villager, totalTaken);
     }
 
     private IVillageZone findZoneContaining(ServerLevel level, UUID villageId, BlockPos pos) {

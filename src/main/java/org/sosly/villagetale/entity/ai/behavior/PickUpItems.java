@@ -112,7 +112,7 @@ public class PickUpItems extends VillagerBehavior {
         }
 
         villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
-        recordItemsCarried(villager.collectItem(targetItem));
+        recordItemTransfer(villager, villager.collectItem(targetItem));
         targetItem = null;
     }
 

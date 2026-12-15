@@ -173,7 +173,7 @@ public class GetFromContainer extends VillagerBehavior {
 
         int taken = ContainerHelper.takeMatchingItem(level, this.targetContainer, wantedItem.getMatcher(),
             wantedItem.getAmount(), villager.getInventory());
-        recordItemsCarried(taken);
+        recordItemTransfer(villager, taken);
         VillageTale.LOGGER.debug("GetFromContainer extracted {} items for villager {}", taken, villager.getId());
 
     }

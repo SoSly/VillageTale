@@ -214,7 +214,7 @@ public class RefuelWorkstation extends VillagerBehavior {
                     stack.getItem(), actuallyPlaced, fuelSlot, villager.getId());
             }
         }
-        recordItemsCarried(placed);
+        recordItemTransfer(villager, placed);
     }
 
     private boolean hasFuel(Villager villager, ItemOrTagMatcher fuelMatcher) {

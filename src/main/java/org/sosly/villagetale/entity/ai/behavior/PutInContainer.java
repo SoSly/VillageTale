@@ -239,7 +239,7 @@ public class PutInContainer extends VillagerBehavior {
         int countBefore = inventoryItemCount(villager.getInventory());
         Map<ResourceLocation, Integer> remaining = ContainerHelper.tryDepositFromInventory(
             level, this.targetContainer, villager.getInventory(), itemsToDeposit);
-        recordItemsCarried(countBefore - inventoryItemCount(villager.getInventory()));
+        recordItemTransfer(villager, countBefore - inventoryItemCount(villager.getInventory()));
 
         if (remaining.isEmpty()) {
             villager.getBrain().eraseMemory(MemoryModuleTypes.ITEMS_TO_DEPOSIT.get());

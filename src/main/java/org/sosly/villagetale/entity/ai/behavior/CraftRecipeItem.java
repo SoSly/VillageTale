@@ -10,8 +10,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.Container;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
@@ -37,6 +38,8 @@ import org.sosly.villagetale.helper.VillagesHelper;
 public class CraftRecipeItem extends VillagerBehavior {
     private static final int BEHAVIOR_DURATION = 200;
     private static final int CRAFTING_DURATION = 60;
+    private static final float DIRECT_CRAFTING_EXHAUSTION = 0.3F;
+    private static final float WORKSTATION_LOADING_EXHAUSTION = 0.2F;
     private boolean claimed;
     private Recipe<?> recipe;
     private BlockPos workstation;
@@ -202,6 +205,7 @@ public class CraftRecipeItem extends VillagerBehavior {
         }
 
         int maxSlots = Math.min(inputSlots.length, nonEmptyIngredients.size());
+        boolean loaded = false;
         for (int i = 0; i < maxSlots; i++) {
             Ingredient ingredient = nonEmptyIngredients.get(i);
             int slot = inputSlots[i];
@@ -217,7 +221,12 @@ public class CraftRecipeItem extends VillagerBehavior {
             int placed = ContainerHelper.placeItemInSlot(level, workstation, slot, toPlace);
             if (placed > 0) {
                 ingredientStack.shrink(placed);
+                loaded = true;
             }
+        }
+
+        if (loaded) {
+            applyWorkExhaustion(villager, WORKSTATION_LOADING_EXHAUSTION);
         }
 
         workplace.release(workstation);
@@ -230,6 +239,7 @@ public class CraftRecipeItem extends VillagerBehavior {
         FakePlayer fakePlayer = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "[VillageTale]"));
         fakePlayer.setPos(villager.getX(), villager.getY(), villager.getZ());
 
+        boolean loaded = false;
         for (Ingredient ingredient : recipe.getIngredients()) {
             if (ingredient.isEmpty()) {
                 continue;
@@ -243,7 +253,7 @@ public class CraftRecipeItem extends VillagerBehavior {
             fakePlayer.setItemInHand(InteractionHand.MAIN_HAND, ingredientStack.copy());
 
             BlockState state = level.getBlockState(workstation);
-            state.use(level, fakePlayer, InteractionHand.MAIN_HAND,
+            InteractionResult result = state.use(level, fakePlayer, InteractionHand.MAIN_HAND,
                 level.clip(new ClipContext(
                     fakePlayer.getEyePosition(),
                     workstation.getCenter(),
@@ -252,7 +262,12 @@ public class CraftRecipeItem extends VillagerBehavior {
                     fakePlayer
                 )));
 
+            loaded |= result.consumesAction();
             ingredientStack.shrink(1);
+        }
+
+        if (loaded) {
+            applyWorkExhaustion(villager, WORKSTATION_LOADING_EXHAUSTION);
         }
 
         workplace.release(workstation);
@@ -333,5 +348,6 @@ public class CraftRecipeItem extends VillagerBehavior {
         }
 
         villager.storeWorkOutput(result);
+        applyWorkExhaustion(villager, DIRECT_CRAFTING_EXHAUSTION);
     }
 }
