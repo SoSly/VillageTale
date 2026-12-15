@@ -151,7 +151,7 @@ public class LedgerItem extends Item {
         UUID workZoneId = villager.getBrain().getMemory(MemoryModuleTypes.WORK_ZONE.get()).orElse(null);
 
         List<ItemStack> inventory = new ArrayList<>();
-        for (int i = 0; i < villager.getInventory().getContainerSize(); i++) {
+        for (int i = 0; i < villager.getInventory().getGeneralSlotCount(); i++) {
             inventory.add(villager.getInventory().getItem(i));
         }
 

@@ -18,7 +18,6 @@ import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
-import org.sosly.villagetale.network.packets.clientbound.VillagerEquipmentSync;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -101,8 +100,7 @@ public class FeedAnimal extends VillagerBehavior {
         }
 
         villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.BUSY.get(), true, BEHAVIOR_DURATION);
-        villager.setItemInHand(InteractionHand.MAIN_HAND, foodItem.copy());
-        VillagerEquipmentSync.sendToNearbyPlayers(villager, InteractionHand.MAIN_HAND, foodItem.copy());
+        villager.equipWorkItem(foodItem);
         villager.getBrain().setMemory(MemoryModuleType.WALK_TARGET,
             new WalkTarget(targetAnimal.blockPosition(), 0.5f, 2));
     }
@@ -121,8 +119,7 @@ public class FeedAnimal extends VillagerBehavior {
             return false;
         }
 
-        ItemStack currentFood = findFoodForAnimal(villager, targetAnimal);
-        if (currentFood.isEmpty()) {
+        if (!targetAnimal.isFood(villager.getMainHandItem())) {
             return false;
         }
 
@@ -153,8 +150,8 @@ public class FeedAnimal extends VillagerBehavior {
         }
 
         if (feedingTicks == FEED_DURATION) {
-            ItemStack food = findFoodForAnimal(villager, targetAnimal);
-            if (food.isEmpty()) {
+            ItemStack food = villager.getMainHandItem();
+            if (!targetAnimal.isFood(food)) {
                 return;
             }
 
@@ -178,8 +175,6 @@ public class FeedAnimal extends VillagerBehavior {
         feedingTicks = 0;
         foodItem = ItemStack.EMPTY;
 
-        villager.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        VillagerEquipmentSync.sendToNearbyPlayers(villager, InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         villager.getBrain().eraseMemory(MemoryModuleTypes.BUSY.get());
         villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
         villager.getBrain().eraseMemory(MemoryModuleTypes.BREEDABLE_ANIMAL.get());

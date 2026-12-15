@@ -3,7 +3,7 @@ package org.sosly.villagetale.helper;
 import com.mojang.datafixers.util.Pair;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -124,7 +124,7 @@ public enum ItemMatcher {
             }
 
             List<IWantedItem> wantedItems = new ArrayList<>();
-            SimpleContainer inventory = villager.getInventory();
+            Container inventory = villager.getInventory();
 
             for (Pair<Ingredient, Integer> pair : ingredientMap.values()) {
                 Ingredient ingredient = pair.getFirst();
@@ -140,7 +140,7 @@ public enum ItemMatcher {
             return wantedItems;
         }
 
-        private int countIngredientInInventory(SimpleContainer inventory, Ingredient ingredient) {
+        private int countIngredientInInventory(Container inventory, Ingredient ingredient) {
             int count = 0;
             for (int i = 0; i < inventory.getContainerSize(); i++) {
                 ItemStack stack = inventory.getItem(i);

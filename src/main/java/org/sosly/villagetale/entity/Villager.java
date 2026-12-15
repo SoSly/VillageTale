@@ -5,7 +5,9 @@ import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Dynamic;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -25,10 +27,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
-import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.Pose;
@@ -43,9 +46,9 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.npc.InventoryCarrier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.schedule.Activity;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -61,6 +64,7 @@ import org.sosly.villagetale.api.IProfession;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.api.capability.IVillagesCapability;
 import org.sosly.villagetale.capability.Capabilities;
+import org.sosly.villagetale.config.CommonConfig;
 import org.sosly.villagetale.data.LivingEntityFoodData;
 import org.sosly.villagetale.data.RecipeKnowledge;
 import org.sosly.villagetale.data.VillageInfo;
@@ -71,18 +75,18 @@ import org.sosly.villagetale.data.VillagerStats;
 import org.sosly.villagetale.entity.ai.SensorTypes;
 import org.sosly.villagetale.entity.ai.goals.VillagerGoalPackages;
 import org.sosly.villagetale.entity.ai.navigation.VillagerGroundPathNavigation;
-import org.sosly.villagetale.helper.InventoryHelper;
+import org.sosly.villagetale.network.packets.clientbound.VillagerEquipmentSync;
 import org.sosly.villagetale.network.packets.clientbound.VillagerProfessionSync;
 import org.sosly.villagetale.profession.ProfessionRegistry;
 import org.sosly.villagetale.profession.professions.Commoner;
-import net.minecraft.world.entity.EquipmentSlot;
 
-public class Villager extends PathfinderMob implements InventoryCarrier {
+public class Villager extends PathfinderMob {
     private static final EntityDataAccessor<Byte> DATA_VILLAGER_ARM_POSE = SynchedEntityData.defineId(Villager.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Optional<BlockPos>> DATA_FISHING_POS = SynchedEntityData.defineId(Villager.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
 
     private final LivingEntityFoodData foodData;
-    private final SimpleContainer inventory;
+    private final VillagerInventory inventory;
+    private final List<ItemStack> pendingInventoryDrops = new ArrayList<>();
     private final RecipeKnowledge recipeKnowledge;
     private final VillagerStats stats;
     private final VillagerStatProgression statProgression = new VillagerStatProgression();
@@ -106,9 +110,11 @@ public class Villager extends PathfinderMob implements InventoryCarrier {
     public Villager(EntityType<? extends Villager> entityType, Level level) {
         super(entityType, level);
         this.foodData = new LivingEntityFoodData();
-        this.inventory = new SimpleContainer(5);
         this.recipeKnowledge = new RecipeKnowledge();
         this.stats = new VillagerStats();
+        this.inventory = new VillagerInventory(this::getMainHandItem, stack -> this.setItemSlot(EquipmentSlot.MAINHAND, stack));
+        this.inventory.resize(this.stats.getPhysique(), CommonConfig.inventoryScale, this.pendingInventoryDrops::add);
+        this.setGuaranteedDrop(EquipmentSlot.MAINHAND);
         ((GroundPathNavigation) this.getNavigation()).setCanOpenDoors(true);
         this.getNavigation().setCanFloat(true);
         this.setCanPickUpLoot(true);
@@ -212,6 +218,24 @@ public class Villager extends PathfinderMob implements InventoryCarrier {
     }
 
     @Override
+    public void tick() {
+        if (!this.level().isClientSide()) {
+            this.resizeInventory();
+            this.dropPendingInventoryItems();
+        }
+        super.tick();
+    }
+
+    private void resizeInventory() {
+        this.inventory.resize(this.stats.getPhysique(), CommonConfig.inventoryScale, this.pendingInventoryDrops::add);
+    }
+
+    private void dropPendingInventoryItems() {
+        this.pendingInventoryDrops.forEach(this::spawnAtLocation);
+        this.pendingInventoryDrops.clear();
+    }
+
+    @Override
     protected void customServerAiStep() {
         this.level().getProfiler().push("villageTaleVillagerBrain");
         if (!this.getBrain().isActive(Activity.CORE)) {
@@ -265,18 +289,16 @@ public class Villager extends PathfinderMob implements InventoryCarrier {
     public void addAdditionalSaveData(@NotNull CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         this.foodData.addAdditionalSaveData(tag);
-        ListTag inventoryListTag = new ListTag();
-        for (int i = 0; i < this.inventory.getContainerSize(); i++) {
-            ItemStack itemStack = this.inventory.getItem(i);
-            if (!itemStack.isEmpty()) {
-                CompoundTag itemTag = new CompoundTag();
-                itemTag.putByte("Slot", (byte) i);
-                itemStack.save(itemTag);
-                inventoryListTag.add(itemTag);
-            }
+        ListTag generalSlots = this.inventory.saveGeneralSlots();
+        if (!generalSlots.isEmpty()) {
+            tag.put("Inventory", generalSlots);
         }
-        if (!inventoryListTag.isEmpty()) {
-            tag.put("Inventory", inventoryListTag);
+        if (!this.pendingInventoryDrops.isEmpty()) {
+            ListTag overflow = new ListTag();
+            for (ItemStack stack : this.pendingInventoryDrops) {
+                overflow.add(stack.save(new CompoundTag()));
+            }
+            tag.put("InventoryOverflow", overflow);
         }
 
         Optional<UUID> villageId = this.brain.getMemory(MemoryModuleTypes.VILLAGE.get());
@@ -313,22 +335,6 @@ public class Villager extends PathfinderMob implements InventoryCarrier {
     public void readAdditionalSaveData(@NotNull CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         this.foodData.readAdditionalSaveData(tag);
-        if (tag.contains("Inventory", Tag.TAG_LIST)) {
-            ListTag inventoryListTag = tag.getList("Inventory", Tag.TAG_COMPOUND);
-            for (int i = 0; i < inventoryListTag.size(); i++) {
-                CompoundTag itemTag = inventoryListTag.getCompound(i);
-                byte slot = itemTag.getByte("Slot");
-                if (slot >= 0 && slot < this.inventory.getContainerSize()) {
-                    ItemStack itemStack = ItemStack.of(itemTag);
-                    this.inventory.setItem(slot, itemStack);
-                }
-            }
-        } else if (tag.contains("InventoryItem")) {
-            CompoundTag itemTag = tag.getCompound("InventoryItem");
-            ItemStack inventoryItem = ItemStack.of(itemTag);
-            this.inventory.setItem(0, inventoryItem);
-        }
-
         if (tag.contains("VillageId")) {
             UUID villageId = UUID.fromString(tag.getString("VillageId"));
             this.brain.setMemory(MemoryModuleTypes.VILLAGE.get(), villageId);
@@ -361,16 +367,26 @@ public class Villager extends PathfinderMob implements InventoryCarrier {
             this.recipeKnowledge.deserializeInto(tag.getCompound("forge:recipe_knowledge"));
         }
 
-        if (tag.contains("Stats")) {
-            this.stats.deserializeNBT(tag.getCompound("Stats"), this.random);
-        } else {
-            this.stats.deserializeNBT(new CompoundTag(), this.random);
-        }
+        this.stats.deserializeNBT(tag.getCompound("Stats"), this.random);
         this.statProgression.deserializeNBT(tag.getCompound("StatProgression"));
+        this.loadInventory(tag);
 
         if (this.level() instanceof ServerLevel serverLevel) {
             this.refreshBrain(serverLevel);
             VillagerProfessionSync.sendToNearbyPlayers(this);
+        }
+    }
+
+    private void loadInventory(CompoundTag tag) {
+        this.pendingInventoryDrops.clear();
+        this.inventory.loadGeneralSlots(tag.getList("Inventory", Tag.TAG_COMPOUND),
+            this.stats.getPhysique(), CommonConfig.inventoryScale, this.pendingInventoryDrops::add);
+        ListTag overflow = tag.getList("InventoryOverflow", Tag.TAG_COMPOUND);
+        for (int i = 0; i < overflow.size(); i++) {
+            ItemStack stack = ItemStack.of(overflow.getCompound(i));
+            if (!stack.isEmpty()) {
+                this.pendingInventoryDrops.add(stack);
+            }
         }
     }
 
@@ -420,6 +436,7 @@ public class Villager extends PathfinderMob implements InventoryCarrier {
         if (!wasSleeping && this.isSleeping() && this.level() instanceof ServerLevel serverLevel) {
             this.statProgression.evaluate(serverLevel.getDayTime(), this.stats, this.random)
                     .ifPresent(gain -> VillagerStatGainFeedback.show(serverLevel, this, gain));
+            this.resizeInventory();
         }
     }
 
@@ -535,7 +552,6 @@ public class Villager extends PathfinderMob implements InventoryCarrier {
         this.brain.eraseMemory(MemoryModuleTypes.HOME_ZONE.get());
         this.brain.eraseMemory(MemoryModuleTypes.WORK_ZONE.get());
         this.brain.eraseMemory(MemoryModuleTypes.WORK_POS.get());
-            this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
 
         this.brain.setMemory(MemoryModuleTypes.VILLAGE.get(), villageId);
         VillageTale.LOGGER.info("Villager {} assigned to village {}", this.getUUID(), villageId);
@@ -552,7 +568,6 @@ public class Villager extends PathfinderMob implements InventoryCarrier {
         this.brain.eraseMemory(MemoryModuleTypes.HOME_ZONE.get());
         this.brain.eraseMemory(MemoryModuleTypes.WORK_ZONE.get());
         this.brain.eraseMemory(MemoryModuleTypes.WORK_POS.get());
-            this.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
 
         if (!(this.level() instanceof ServerLevel serverLevel)) {
             return;
@@ -598,25 +613,71 @@ public class Villager extends PathfinderMob implements InventoryCarrier {
     }
 
     @Override
-    public SimpleContainer getInventory() {
+    public @NotNull ItemStack eat(@NotNull Level level, @NotNull ItemStack stack) {
+        FoodProperties food = stack.getFoodProperties(this);
+        if (!level.isClientSide() && food != null) {
+            this.foodData.eat(food.getNutrition(), food.getSaturationModifier());
+        }
+        return super.eat(level, stack);
+    }
+
+    public VillagerInventory getInventory() {
         return this.inventory;
+    }
+
+    public boolean equipWorkItem(ItemStack stack) {
+        ItemStack held = this.getMainHandItem();
+        if (!this.inventory.equip(stack)) {
+            return false;
+        }
+        if (held != stack) {
+            VillagerEquipmentSync.sendToNearbyPlayers(this, InteractionHand.MAIN_HAND, stack);
+        }
+        return true;
+    }
+
+    public void storeWorkOutput(ItemStack stack) {
+        this.spawnAtLocation(this.inventory.addItem(stack));
     }
 
     @Override
     public boolean wantsToPickUp(ItemStack stack) {
-        return InventoryHelper.canAddToInventory(this.inventory, stack);
+        return this.inventory.canAddItem(stack);
     }
 
+    @Override
+    protected void pickUpItem(@NotNull ItemEntity itemEntity) {
+        this.collectItem(itemEntity);
+    }
+
+    public int collectItem(ItemEntity itemEntity) {
+        if (itemEntity.isRemoved() || itemEntity.hasPickUpDelay()) {
+            return 0;
+        }
+        ItemStack stack = itemEntity.getItem();
+        ItemStack remaining = this.inventory.addItem(stack);
+        int count = stack.getCount() - remaining.getCount();
+        if (count <= 0) {
+            return 0;
+        }
+        this.onItemPickup(itemEntity);
+        this.take(itemEntity, count);
+        if (remaining.isEmpty()) {
+            itemEntity.discard();
+        } else {
+            itemEntity.setItem(remaining);
+        }
+        return count;
+    }
 
     @Override
     protected void dropCustomDeathLoot(@NotNull DamageSource damageSource, int looting, boolean recentlyHit) {
         super.dropCustomDeathLoot(damageSource, looting, recentlyHit);
-
-        for (int i = 0; i < this.inventory.getContainerSize(); i++) {
-            ItemStack inventoryItem = this.inventory.getItem(i);
-            if (!inventoryItem.isEmpty()) {
-                ItemEntity itemEntity = new ItemEntity(this.level(), this.getX(), this.getY(), this.getZ(), inventoryItem);
-                this.level().addFreshEntity(itemEntity);
+        this.dropPendingInventoryItems();
+        for (int i = 0; i < this.inventory.getGeneralSlotCount(); i++) {
+            ItemStack stack = this.inventory.removeItemNoUpdate(i);
+            if (!stack.isEmpty()) {
+                this.spawnAtLocation(stack);
             }
         }
     }

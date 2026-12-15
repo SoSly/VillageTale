@@ -27,7 +27,6 @@ import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
 
 import java.util.Optional;
-import org.sosly.villagetale.network.packets.clientbound.VillagerEquipmentSync;
 
 import java.util.UUID;
 
@@ -115,8 +114,7 @@ public class MilkAnimal extends VillagerBehavior {
         }
 
         villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.BUSY.get(), true, BEHAVIOR_DURATION);
-        villager.setItemInHand(InteractionHand.MAIN_HAND, bucket);
-        VillagerEquipmentSync.sendToNearbyPlayers(villager, InteractionHand.MAIN_HAND, bucket);
+        villager.equipWorkItem(bucket);
         villager.getBrain().setMemory(MemoryModuleType.WALK_TARGET,
             new WalkTarget(targetAnimal.blockPosition(), 0.5f, 2));
     }
@@ -131,7 +129,7 @@ public class MilkAnimal extends VillagerBehavior {
             return false;
         }
 
-        if (InventoryHelper.getItem(villager, stack -> stack.is(Items.BUCKET)).isEmpty()) {
+        if (!villager.getMainHandItem().is(Items.BUCKET)) {
             return false;
         }
 
@@ -162,18 +160,14 @@ public class MilkAnimal extends VillagerBehavior {
         }
 
         if (milkingTicks == MILK_DURATION) {
-            ItemStack bucket = InventoryHelper.getItem(villager, stack -> stack.is(Items.BUCKET));
-            if (bucket.isEmpty()) {
+            ItemStack bucket = villager.getMainHandItem();
+            if (!bucket.is(Items.BUCKET)) {
                 return;
             }
 
             bucket.shrink(1);
             ItemStack milkBucket = new ItemStack(Items.MILK_BUCKET);
-            if (!villager.getInventory().canAddItem(milkBucket)) {
-                villager.spawnAtLocation(milkBucket);
-            } else {
-                villager.getInventory().addItem(milkBucket);
-            }
+            villager.storeWorkOutput(milkBucket);
 
             CompoundTag tag = targetAnimal.getPersistentData();
             tag.putLong(NBTTags.MILK_COOLDOWN, gameTime);
@@ -194,8 +188,6 @@ public class MilkAnimal extends VillagerBehavior {
         animalId = null;
         milkingTicks = 0;
 
-        villager.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        VillagerEquipmentSync.sendToNearbyPlayers(villager, InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         villager.getBrain().eraseMemory(MemoryModuleTypes.BUSY.get());
         villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
         villager.getBrain().eraseMemory(MemoryModuleTypes.MILKABLE_ANIMAL.get());

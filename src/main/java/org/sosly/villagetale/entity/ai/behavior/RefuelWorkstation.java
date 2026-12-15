@@ -6,7 +6,7 @@ import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
@@ -188,7 +188,7 @@ public class RefuelWorkstation extends VillagerBehavior {
             return;
         }
 
-        SimpleContainer inventory = villager.getInventory();
+        Container inventory = villager.getInventory();
         int placed = 0;
 
         for (int i = 0; i < inventory.getContainerSize() && placed < MAX_FUEL_TO_PLACE; i++) {

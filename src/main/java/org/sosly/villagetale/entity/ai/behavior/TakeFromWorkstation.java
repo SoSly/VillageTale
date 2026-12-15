@@ -6,11 +6,9 @@ import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -25,7 +23,6 @@ import org.sosly.villagetale.data.VillageInfo;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.ContainerHelper;
-import org.sosly.villagetale.helper.InventoryHelper;
 
 public class TakeFromWorkstation extends VillagerBehavior {
     private static final int BEHAVIOR_DURATION = 100;
@@ -168,28 +165,11 @@ public class TakeFromWorkstation extends VillagerBehavior {
             return;
         }
 
-        SimpleContainer inventory = villager.getInventory();
-        boolean extractedAny = false;
-
         for (int slot : outputSlots) {
-            ItemStack extractedItem = ContainerHelper.extractFromSlot(level, this.targetWorkstation, slot);
-            if (extractedItem.isEmpty()) {
-                continue;
-            }
-
-            int countBefore = inventoryItemCount(inventory);
-            if (!InventoryHelper.tryAddToInventory(inventory, extractedItem)) {
-                villager.spawnAtLocation(extractedItem);
-            }
-            recordItemsCarried(inventoryItemCount(inventory) - countBefore);
-
-            VillageTale.LOGGER.debug("TakeFromWorkstation extracted {} x{} from slot {} for villager {}",
-                extractedItem.getItem(), extractedItem.getCount(), slot, villager.getId());
-            extractedAny = true;
-        }
-
-        if (!extractedAny) {
-            VillageTale.LOGGER.debug("TakeFromWorkstation found no items to extract for villager {}", villager.getId());
+            int taken = ContainerHelper.takeFromSlot(level, this.targetWorkstation, slot, villager.getInventory());
+            recordItemsCarried(taken);
+            VillageTale.LOGGER.debug("TakeFromWorkstation extracted {} items from slot {} for villager {}",
+                taken, slot, villager.getId());
         }
     }
 

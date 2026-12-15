@@ -23,7 +23,6 @@ import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.entity.ai.goal.FollowWhenLeashed;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
-import org.sosly.villagetale.network.packets.clientbound.VillagerEquipmentSync;
 
 public class BringAnimalToButchery extends VillagerBehavior {
     private static final int BEHAVIOR_DURATION = 1200;
@@ -115,8 +114,7 @@ public class BringAnimalToButchery extends VillagerBehavior {
         }
 
         villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.BUSY.get(), true, BEHAVIOR_DURATION);
-        villager.setItemInHand(InteractionHand.MAIN_HAND, lead.copy());
-        VillagerEquipmentSync.sendToNearbyPlayers(villager, InteractionHand.MAIN_HAND, lead.copy());
+        villager.equipWorkItem(lead);
 
         villager.getBrain().setMemory(MemoryModuleType.WALK_TARGET,
                 new WalkTarget(targetAnimal.blockPosition(), 0.5f, 0));
@@ -174,8 +172,8 @@ public class BringAnimalToButchery extends VillagerBehavior {
         if (phaseTicks == 10) {
             villager.swing(InteractionHand.MAIN_HAND);
 
-            ItemStack lead = InventoryHelper.getItem(villager, stack -> stack.is(Items.LEAD));
-            if (lead.isEmpty()) {
+            ItemStack lead = findLead(villager);
+            if (!villager.equipWorkItem(lead)) {
                 return;
             }
 
@@ -197,11 +195,16 @@ public class BringAnimalToButchery extends VillagerBehavior {
         }
     }
 
+    private ItemStack findLead(Villager villager) {
+        ItemStack held = villager.getMainHandItem();
+        return held.is(Items.LEAD) ? held : InventoryHelper.getItem(villager, stack -> stack.is(Items.LEAD));
+    }
+
     private void tickLeading(ServerLevel level, Villager villager) {
         if (!hasLeadAttached || targetAnimal.getLeashHolder() != villager) {
             if (villager.distanceToSqr(targetAnimal) <= LEASH_ATTACH_DISTANCE * LEASH_ATTACH_DISTANCE) {
-                ItemStack lead = InventoryHelper.getItem(villager, stack -> stack.is(Items.LEAD));
-                if (!lead.isEmpty()) {
+                ItemStack lead = findLead(villager);
+                if (villager.equipWorkItem(lead)) {
                     targetAnimal.setLeashedTo(villager, true);
                     hasLeadAttached = true;
                     lead.shrink(1);
@@ -248,11 +251,7 @@ public class BringAnimalToButchery extends VillagerBehavior {
                 }
 
                 ItemStack leadDrop = new ItemStack(Items.LEAD);
-                if (!villager.getInventory().canAddItem(leadDrop)) {
-                    villager.spawnAtLocation(leadDrop);
-                } else {
-                    villager.getInventory().addItem(leadDrop);
-                }
+                villager.storeWorkOutput(leadDrop);
 
                 level.playSound(null, targetAnimal.blockPosition(),
                         SoundEvents.LEASH_KNOT_BREAK, SoundSource.NEUTRAL, 0.5F, 1.0F);
@@ -291,11 +290,7 @@ public class BringAnimalToButchery extends VillagerBehavior {
             }
 
             ItemStack leadDrop = new ItemStack(Items.LEAD);
-            if (!villager.getInventory().canAddItem(leadDrop)) {
-                villager.spawnAtLocation(leadDrop);
-            } else {
-                villager.getInventory().addItem(leadDrop);
-            }
+            villager.storeWorkOutput(leadDrop);
         }
 
         if (claimed && animalId != null) {
@@ -311,8 +306,6 @@ public class BringAnimalToButchery extends VillagerBehavior {
         followGoal = null;
         butcheryCenter = null;
 
-        villager.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        VillagerEquipmentSync.sendToNearbyPlayers(villager, InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         villager.getBrain().eraseMemory(MemoryModuleTypes.BUSY.get());
         villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
     }

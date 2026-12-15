@@ -9,14 +9,12 @@ import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.npc.InventoryCarrier;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.config.CommonConfig;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
-import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
 
 public class PickUpItems extends VillagerBehavior {
@@ -54,11 +52,11 @@ public class PickUpItems extends VillagerBehavior {
         List<ItemEntity> allItems = level.getEntitiesOfClass(ItemEntity.class, searchBox);
         
         List<ItemEntity> items = allItems.stream()
-            .filter(item -> !item.isRemoved() && item.isAlive()
+            .filter(item -> !item.isRemoved() && item.isAlive() && !item.hasPickUpDelay()
                 && Math.abs(item.blockPosition().getY() - baseY) <= maxYDifference
                 && (zone.containsPosition(item.blockPosition()) || 
                     zone.containsPosition(item.blockPosition(), 1))  // Check with 1 block buffer
-                && InventoryHelper.canAddToInventory(villager.getInventory(), item.getItem()))
+                && villager.wantsToPickUp(item.getItem()))
             .toList();
 
         if (items.isEmpty()) {
@@ -114,9 +112,7 @@ public class PickUpItems extends VillagerBehavior {
         }
 
         villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
-        int countBefore = inventoryItemCount(villager.getInventory());
-        InventoryCarrier.pickUpItem(villager, villager, targetItem);
-        recordItemsCarried(inventoryItemCount(villager.getInventory()) - countBefore);
+        recordItemsCarried(villager.collectItem(targetItem));
         targetItem = null;
     }
 

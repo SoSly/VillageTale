@@ -150,11 +150,7 @@ public class PluckAnimal extends VillagerBehavior {
             }
 
             for (ItemStack featherStack : feathers) {
-                if (!villager.getInventory().canAddItem(featherStack)) {
-                    villager.spawnAtLocation(featherStack);
-                } else {
-                    villager.getInventory().addItem(featherStack);
-                }
+                villager.storeWorkOutput(featherStack);
             }
 
             CompoundTag tag = targetAnimal.getPersistentData();

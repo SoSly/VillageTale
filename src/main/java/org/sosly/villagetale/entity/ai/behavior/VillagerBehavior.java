@@ -3,7 +3,7 @@ package org.sosly.villagetale.entity.ai.behavior;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
@@ -81,7 +81,7 @@ abstract class VillagerBehavior extends Behavior<Villager> {
         itemsCarried += Math.max(0, count);
     }
 
-    protected final int inventoryItemCount(SimpleContainer inventory) {
+    protected final int inventoryItemCount(Container inventory) {
         int count = 0;
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             count += inventory.getItem(slot).getCount();

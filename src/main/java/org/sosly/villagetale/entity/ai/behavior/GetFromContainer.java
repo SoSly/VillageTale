@@ -6,11 +6,9 @@ import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.sosly.villagetale.VillageTale;
@@ -25,7 +23,6 @@ import org.sosly.villagetale.data.VillageInfo;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.ContainerHelper;
-import org.sosly.villagetale.helper.InventoryHelper;
 
 public class GetFromContainer extends VillagerBehavior {
     private static final int BEHAVIOR_DURATION = 100;
@@ -174,25 +171,10 @@ public class GetFromContainer extends VillagerBehavior {
             return;
         }
 
-        SimpleContainer inventory = villager.getInventory();
-        int maxToExtract = wantedItem.getAmount();
-
-        ItemStack extractedItem = ContainerHelper.extractItemFromContainer(level, this.targetContainer, wantedItem.getMatcher(), maxToExtract);
-        if (extractedItem.isEmpty()) {
-            VillageTale.LOGGER.debug("GetFromContainer stopping - no matching items for villager {}", villager.getId());
-            return;
-        }
-
-        int countBefore = inventoryItemCount(inventory);
-        boolean added = InventoryHelper.tryAddToInventory(inventory, extractedItem);
-        recordItemsCarried(inventoryItemCount(inventory) - countBefore);
-        if (!added) {
-            VillageTale.LOGGER.debug("GetFromContainer aborting - couldn't add items to inventory for villager {}", villager.getId());
-            return;
-        }
-
-        VillageTale.LOGGER.debug("GetFromContainer extracted {} x{} for villager {}",
-            extractedItem.getItem(), extractedItem.getCount(), villager.getId());
+        int taken = ContainerHelper.takeMatchingItem(level, this.targetContainer, wantedItem.getMatcher(),
+            wantedItem.getAmount(), villager.getInventory());
+        recordItemsCarried(taken);
+        VillageTale.LOGGER.debug("GetFromContainer extracted {} items for villager {}", taken, villager.getId());
 
     }
 

@@ -11,7 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
@@ -81,7 +81,7 @@ public class CraftRecipeItem extends VillagerBehavior {
         this.workplace = zone;
         this.craftingMethod = RecipeManager.getInstance().getCraftingMethod(recipe);
 
-        SimpleContainer inventory = villager.getInventory();
+        Container inventory = villager.getInventory();
         if (!hasAllIngredients(inventory)) {
             return false;
         }
@@ -181,7 +181,7 @@ public class CraftRecipeItem extends VillagerBehavior {
 
     private void handleContainerCrafting(ServerLevel level, Villager villager) {
         IRecipeManager recipeManager = RecipeManager.getInstance();
-        SimpleContainer inventory = villager.getInventory();
+        Container inventory = villager.getInventory();
 
         int[] inputSlots = recipeManager.getInputSlots(recipe);
         if (inputSlots.length == 0) {
@@ -225,7 +225,7 @@ public class CraftRecipeItem extends VillagerBehavior {
     }
 
     private void handleInteractionCrafting(ServerLevel level, Villager villager) {
-        SimpleContainer inventory = villager.getInventory();
+        Container inventory = villager.getInventory();
 
         FakePlayer fakePlayer = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "[VillageTale]"));
         fakePlayer.setPos(villager.getX(), villager.getY(), villager.getZ());
@@ -260,17 +260,17 @@ public class CraftRecipeItem extends VillagerBehavior {
     }
 
     private void craftItemFake(@NotNull ServerLevel level, @NotNull Villager villager) {
-        SimpleContainer inventory = villager.getInventory();
+        Container inventory = villager.getInventory();
 
         if (!hasAllIngredients(inventory)) {
             return;
         }
 
         consumeIngredients(inventory);
-        produceResult(level, villager, inventory);
+        produceResult(level, villager);
     }
 
-    private ItemStack findIngredientInInventory(SimpleContainer inventory, Ingredient ingredient) {
+    private ItemStack findIngredientInInventory(Container inventory, Ingredient ingredient) {
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             ItemStack stack = inventory.getItem(i);
             if (!stack.isEmpty() && ingredient.test(stack)) {
@@ -280,7 +280,7 @@ public class CraftRecipeItem extends VillagerBehavior {
         return ItemStack.EMPTY;
     }
 
-    private boolean hasAllIngredients(SimpleContainer inventory) {
+    private boolean hasAllIngredients(Container inventory) {
         for (Ingredient ingredient : recipe.getIngredients()) {
             if (ingredient.isEmpty()) {
                 continue;
@@ -293,7 +293,7 @@ public class CraftRecipeItem extends VillagerBehavior {
         return true;
     }
 
-    private boolean hasIngredient(SimpleContainer inventory, Ingredient ingredient) {
+    private boolean hasIngredient(Container inventory, Ingredient ingredient) {
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             ItemStack stack = inventory.getItem(i);
             if (!stack.isEmpty() && ingredient.test(stack)) {
@@ -303,7 +303,7 @@ public class CraftRecipeItem extends VillagerBehavior {
         return false;
     }
 
-    private void consumeIngredients(SimpleContainer inventory) {
+    private void consumeIngredients(Container inventory) {
         for (Ingredient ingredient : recipe.getIngredients()) {
             if (ingredient.isEmpty()) {
                 continue;
@@ -313,7 +313,7 @@ public class CraftRecipeItem extends VillagerBehavior {
         }
     }
 
-    private void consumeIngredient(SimpleContainer inventory, Ingredient ingredient) {
+    private void consumeIngredient(Container inventory, Ingredient ingredient) {
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             ItemStack stack = inventory.getItem(i);
             if (stack.isEmpty() || !ingredient.test(stack)) {
@@ -326,18 +326,12 @@ public class CraftRecipeItem extends VillagerBehavior {
         }
     }
 
-    private void produceResult(ServerLevel level, Villager villager, SimpleContainer inventory) {
+    private void produceResult(ServerLevel level, Villager villager) {
         ItemStack result = recipe.getResultItem(level.registryAccess());
         if (result.isEmpty()) {
             return;
         }
 
-        ItemStack toAdd = result.copy();
-        if (!inventory.canAddItem(toAdd)) {
-            villager.spawnAtLocation(toAdd);
-            return;
-        }
-
-        inventory.addItem(toAdd);
+        villager.storeWorkOutput(result);
     }
 }

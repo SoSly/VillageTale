@@ -53,7 +53,8 @@ public class HasItemsToDeposit extends VillagerSensor {
 
     private boolean shouldTriggerDeposit(Villager villager) {
         int usedSlots = countUsedSlots(villager);
-        boolean nearlyFull = usedSlots >= NEARLY_FULL_THRESHOLD;
+        int depositThreshold = Math.min(NEARLY_FULL_THRESHOLD, villager.getInventory().getContainerSize());
+        boolean nearlyFull = usedSlots >= depositThreshold;
 
         boolean hasLargeQuantityOfNonEssentials = hasLargeQuantityOfNonEssentials(villager);
 

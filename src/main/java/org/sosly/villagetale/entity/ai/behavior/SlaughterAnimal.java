@@ -20,7 +20,6 @@ import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
-import org.sosly.villagetale.network.packets.clientbound.VillagerEquipmentSync;
 
 public class SlaughterAnimal extends VillagerBehavior {
     private static final int SLAUGHTER_DURATION = 60;
@@ -98,8 +97,7 @@ public class SlaughterAnimal extends VillagerBehavior {
         }
 
         villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.BUSY.get(), true, BEHAVIOR_DURATION);
-        villager.setItemInHand(InteractionHand.MAIN_HAND, axe);
-        VillagerEquipmentSync.sendToNearbyPlayers(villager, InteractionHand.MAIN_HAND, axe);
+        villager.equipWorkItem(axe);
         villager.getBrain().setMemory(MemoryModuleType.WALK_TARGET,
                 new WalkTarget(targetAnimal.blockPosition(), 0.5f, 2));
     }
@@ -114,7 +112,7 @@ public class SlaughterAnimal extends VillagerBehavior {
             return false;
         }
 
-        if (InventoryHelper.getItem(villager, stack -> stack.getItem() instanceof AxeItem).isEmpty()) {
+        if (!(villager.getMainHandItem().getItem() instanceof AxeItem)) {
             return false;
         }
 
@@ -145,8 +143,8 @@ public class SlaughterAnimal extends VillagerBehavior {
         }
 
         if (slaughteringTicks == SLAUGHTER_DURATION) {
-            ItemStack axe = InventoryHelper.getItem(villager, stack -> stack.getItem() instanceof AxeItem);
-            if (axe.isEmpty()) {
+            ItemStack axe = villager.getMainHandItem();
+            if (!(axe.getItem() instanceof AxeItem)) {
                 return;
             }
 
@@ -170,8 +168,6 @@ public class SlaughterAnimal extends VillagerBehavior {
         animalId = null;
         slaughteringTicks = 0;
 
-        villager.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        VillagerEquipmentSync.sendToNearbyPlayers(villager, InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         villager.getBrain().eraseMemory(MemoryModuleTypes.BUSY.get());
         villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
         villager.getBrain().eraseMemory(MemoryModuleTypes.SLAUGHTERABLE_ENTITY.get());

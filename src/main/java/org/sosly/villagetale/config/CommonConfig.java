@@ -34,6 +34,11 @@ public class CommonConfig {
             .comment("Maximum number of recent events kept in each villager's activity log")
             .defineInRange("villagerEventLogCapacity", DEFAULT_VILLAGER_EVENT_LOG_CAPACITY, 10, Integer.MAX_VALUE);
 
+    private static final int DEFAULT_INVENTORY_SCALE = 3;
+    private static final ForgeConfigSpec.IntValue INVENTORY_SCALE = BUILDER
+            .comment("Physique points per additional general inventory slot")
+            .defineInRange("inventoryScale", DEFAULT_INVENTORY_SCALE, 1, Integer.MAX_VALUE);
+
     private static final double DEFAULT_PHYSIQUE_GAIN_WEIGHT = 0.5;
     private static final double DEFAULT_INTELLECT_GAIN_WEIGHT = 1.0;
     private static final double DEFAULT_ENDURANCE_GAIN_WEIGHT = 4.0;
@@ -88,6 +93,7 @@ public class CommonConfig {
     public static int pluckCooldownTicks;
     public static double scanRadius;
     public static int villagerEventLogCapacity = DEFAULT_VILLAGER_EVENT_LOG_CAPACITY;
+    public static volatile int inventoryScale = DEFAULT_INVENTORY_SCALE;
     public static double physiqueGainWeight = DEFAULT_PHYSIQUE_GAIN_WEIGHT;
     public static double intellectGainWeight = DEFAULT_INTELLECT_GAIN_WEIGHT;
     public static double enduranceGainWeight = DEFAULT_ENDURANCE_GAIN_WEIGHT;
@@ -103,6 +109,7 @@ public class CommonConfig {
         pluckCooldownTicks = PLUCK_COOLDOWN_TICKS.get();
         scanRadius = SCAN_RADIUS.get();
         villagerEventLogCapacity = VILLAGER_EVENT_LOG_CAPACITY.get();
+        inventoryScale = INVENTORY_SCALE.get();
         physiqueGainWeight = PHYSIQUE_GAIN_WEIGHT.get();
         intellectGainWeight = INTELLECT_GAIN_WEIGHT.get();
         enduranceGainWeight = ENDURANCE_GAIN_WEIGHT.get();

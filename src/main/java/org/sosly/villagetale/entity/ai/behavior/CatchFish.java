@@ -6,7 +6,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
@@ -26,7 +25,6 @@ import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
-import org.sosly.villagetale.network.packets.clientbound.VillagerEquipmentSync;
 
 public class CatchFish extends VillagerBehavior {
     private static final int MINIMUM_DURATION = 200;
@@ -92,8 +90,7 @@ public class CatchFish extends VillagerBehavior {
         this.finished = false;
 
         villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.BUSY.get(), true, BEHAVIOR_DURATION);
-        villager.setItemInHand(InteractionHand.MAIN_HAND, rod);
-        VillagerEquipmentSync.sendToNearbyPlayers(villager, InteractionHand.MAIN_HAND, rod);
+        villager.equipWorkItem(rod);
 
         if (!villager.blockPosition().closerThan(this.standingSpot, 2)) {
             villager.getBrain().setMemoryWithExpiry(MemoryModuleType.WALK_TARGET,
@@ -104,8 +101,6 @@ public class CatchFish extends VillagerBehavior {
     @Override
     protected void onStop(@NotNull ServerLevel level, Villager villager, long gameTime) {
         villager.getBrain().eraseMemory(MemoryModuleTypes.BUSY.get());
-        villager.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        VillagerEquipmentSync.sendToNearbyPlayers(villager, InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         villager.getBrain().eraseMemory(MemoryModuleTypes.NEAREST_FISHING_SPOT.get());
         villager.setFishingPos(null);
 
@@ -190,9 +185,7 @@ public class CatchFish extends VillagerBehavior {
 
         List<ItemStack> loot = lootTable.getRandomItems(lootParams);
         for (ItemStack stack : loot) {
-            if (!InventoryHelper.tryAddToInventory(villager.getInventory(), stack)) {
-                villager.spawnAtLocation(stack);
-            }
+            villager.storeWorkOutput(stack);
         }
 
         level.playSound(null, villager.blockPosition(), SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.NEUTRAL, 1.0F, 0.4F / (level.random.nextFloat() * 0.4F + 0.8F));

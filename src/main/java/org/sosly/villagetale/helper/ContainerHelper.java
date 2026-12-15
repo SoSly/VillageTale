@@ -9,7 +9,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.ChestBlock;
@@ -18,6 +17,7 @@ import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import com.mojang.authlib.GameProfile;
 import net.minecraftforge.common.util.FakePlayer;
+import org.sosly.villagetale.entity.VillagerInventory;
 
 public class ContainerHelper {
 
@@ -69,24 +69,23 @@ public class ContainerHelper {
         }
     }
 
-    public static ItemStack extractItemFromContainer(ServerLevel level, BlockPos containerPos, Predicate<ItemStack> itemMatcher, int maxAmount) {
+    public static int takeMatchingItem(ServerLevel level, BlockPos containerPos, Predicate<ItemStack> itemMatcher,
+                                       int maxAmount, VillagerInventory inventory) {
         Container container = getContainer(level, containerPos);
         if (container == null) {
-            return ItemStack.EMPTY;
+            return 0;
         }
 
         for (int i = 0; i < container.getContainerSize(); i++) {
             ItemStack stack = container.getItem(i);
-            if (itemMatcher.test(stack)) {
-                ItemStack extracted = stack.copy();
-                int toExtract = Math.min(stack.getCount(), maxAmount);
-                extracted.setCount(toExtract);
-                stack.shrink(toExtract);
-                container.setChanged();
-                return extracted;
+            if (!stack.isEmpty() && itemMatcher.test(stack)) {
+                int taken = transferToVillager(container, i, maxAmount, inventory);
+                if (taken > 0) {
+                    return taken;
+                }
             }
         }
-        return ItemStack.EMPTY;
+        return 0;
     }
 
     public static ItemStack extractItemFromContainer(ServerLevel level, BlockPos containerPos, ItemStack targetItem) {
@@ -230,7 +229,7 @@ public class ContainerHelper {
     public static Map<ResourceLocation, Integer> tryDepositFromInventory(
             ServerLevel level,
             BlockPos containerPos,
-            SimpleContainer inventory,
+            Container inventory,
             Map<ResourceLocation, Integer> itemsToDeposit) {
         
         if (itemsToDeposit == null || itemsToDeposit.isEmpty()) {
@@ -304,25 +303,26 @@ public class ContainerHelper {
         return toPlace;
     }
 
-    public static ItemStack extractFromSlot(ServerLevel level, BlockPos containerPos, int slot) {
+    public static int takeFromSlot(ServerLevel level, BlockPos containerPos, int slot, VillagerInventory inventory) {
         Container container = getContainer(level, containerPos);
-        if (container == null) {
-            return ItemStack.EMPTY;
+        if (container == null || slot < 0 || slot >= container.getContainerSize()) {
+            return 0;
+        }
+        return transferToVillager(container, slot, Integer.MAX_VALUE, inventory);
+    }
+
+    private static int transferToVillager(Container source, int slot, int maxAmount, VillagerInventory inventory) {
+        ItemStack stack = source.getItem(slot);
+        if (stack.isEmpty() || maxAmount <= 0 || !inventory.canAddItem(stack)) {
+            return 0;
         }
 
-        if (slot < 0 || slot >= container.getContainerSize()) {
-            return ItemStack.EMPTY;
-        }
-
-        ItemStack stack = container.getItem(slot);
-        if (stack.isEmpty()) {
-            return ItemStack.EMPTY;
-        }
-
-        ItemStack extracted = stack.copy();
-        container.setItem(slot, ItemStack.EMPTY);
-        container.setChanged();
-        return extracted;
+        int amount = Math.min(stack.getCount(), maxAmount);
+        ItemStack remaining = inventory.addItem(stack.copyWithCount(amount));
+        int transferred = amount - remaining.getCount();
+        source.removeItem(slot, transferred);
+        source.setChanged();
+        return transferred;
     }
 
     public static boolean hasItemInSlot(ServerLevel level, BlockPos containerPos, int slot) {

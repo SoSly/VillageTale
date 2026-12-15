@@ -20,7 +20,6 @@ import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
-import org.sosly.villagetale.network.packets.clientbound.VillagerEquipmentSync;
 
 public class HarvestCrop extends VillagerBehavior {
     private static final int HARVEST_DURATION = 40;
@@ -76,8 +75,7 @@ public class HarvestCrop extends VillagerBehavior {
         }
 
         villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.BUSY.get(), true, BEHAVIOR_DURATION);
-        villager.setItemInHand(InteractionHand.MAIN_HAND, tool);
-        VillagerEquipmentSync.sendToNearbyPlayers(villager, InteractionHand.MAIN_HAND, tool);
+        villager.equipWorkItem(tool);
 
         if (villager.blockPosition().closerThan(pos, CommonConfig.interactionDistance)) {
             return;
@@ -90,8 +88,6 @@ public class HarvestCrop extends VillagerBehavior {
     @Override
     protected void onStop(@NotNull ServerLevel level, Villager villager, long gameTime) {
         villager.getBrain().eraseMemory(MemoryModuleTypes.BUSY.get());
-        villager.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        VillagerEquipmentSync.sendToNearbyPlayers(villager, InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         villager.getBrain().eraseMemory(MemoryModuleTypes.NEAREST_HARVESTABLE_CROP.get());
 
         this.pos = null;
