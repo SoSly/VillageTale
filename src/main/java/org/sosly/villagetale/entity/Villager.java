@@ -115,8 +115,8 @@ public class Villager extends PathfinderMob {
 
     public Villager(EntityType<? extends Villager> entityType, Level level) {
         super(entityType, level);
-        this.foodData = new LivingEntityFoodData();
         this.stats = new VillagerStats();
+        this.foodData = new LivingEntityFoodData(this.stats);
         this.recipeKnowledge = new RecipeKnowledge(this.stats);
         this.lastRecipeCapacity = this.recipeKnowledge.getRecipeCapacity();
         this.updateMaxHealth();

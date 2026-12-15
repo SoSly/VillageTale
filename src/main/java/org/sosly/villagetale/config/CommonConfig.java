@@ -1,10 +1,12 @@
 package org.sosly.villagetale.config;
 
+import java.util.Objects;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.config.ModConfigEvent;
 import org.sosly.villagetale.VillageTale;
+import org.sosly.villagetale.data.VillagerStats;
 
 @Mod.EventBusSubscriber(modid = VillageTale.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class CommonConfig {
@@ -43,6 +45,17 @@ public class CommonConfig {
     private static final ForgeConfigSpec.IntValue RECIPE_CAPACITY_MULTIPLIER = BUILDER
             .comment("Number of recipes a villager can learn per Intellect point")
             .defineInRange("recipeCapacityMultiplier", DEFAULT_RECIPE_CAPACITY_MULTIPLIER, 1, Integer.MAX_VALUE);
+
+    private static final double DEFAULT_ENDURANCE_EXHAUSTION_MULTIPLIER = 1.0;
+    private static final double DEFAULT_ENDURANCE_REDUCTION_RATE = 0.03;
+
+    private static final ForgeConfigSpec.ConfigValue<Object> ENDURANCE_EXHAUSTION_MULTIPLIER = BUILDER
+            .comment("Base villager exhaustion multiplier before Endurance reduction",
+                    "Must be finite, nonnegative, and at least max Endurance times enduranceReductionRate")
+            .define("enduranceExhaustionMultiplier", DEFAULT_ENDURANCE_EXHAUSTION_MULTIPLIER, Objects::nonNull);
+    private static final ForgeConfigSpec.ConfigValue<Object> ENDURANCE_REDUCTION_RATE = BUILDER
+            .comment("Amount subtracted from the exhaustion multiplier per point of Endurance; must be finite and nonnegative")
+            .define("enduranceReductionRate", DEFAULT_ENDURANCE_REDUCTION_RATE, Objects::nonNull);
 
     private static final double DEFAULT_PHYSIQUE_GAIN_WEIGHT = 0.5;
     private static final double DEFAULT_INTELLECT_GAIN_WEIGHT = 1.0;
@@ -104,6 +117,12 @@ public class CommonConfig {
     public static double intellectGainWeight = DEFAULT_INTELLECT_GAIN_WEIGHT;
     public static double enduranceGainWeight = DEFAULT_ENDURANCE_GAIN_WEIGHT;
     public static int statGainDifficulty = DEFAULT_STAT_GAIN_DIFFICULTY;
+    private static volatile EnduranceExhaustion enduranceExhaustion = new EnduranceExhaustion(
+            DEFAULT_ENDURANCE_EXHAUSTION_MULTIPLIER, DEFAULT_ENDURANCE_REDUCTION_RATE);
+
+    public static double exhaustionMultiplierFor(int endurance) {
+        return enduranceExhaustion.multiplierFor(endurance);
+    }
 
     @SubscribeEvent
     static void onLoad(final ModConfigEvent event) {
@@ -121,5 +140,34 @@ public class CommonConfig {
         intellectGainWeight = INTELLECT_GAIN_WEIGHT.get();
         enduranceGainWeight = ENDURANCE_GAIN_WEIGHT.get();
         statGainDifficulty = STAT_GAIN_DIFFICULTY.get();
+        loadEnduranceExhaustion();
+    }
+
+    private static void loadEnduranceExhaustion() {
+        Object multiplier = ENDURANCE_EXHAUSTION_MULTIPLIER.get();
+        Object rate = ENDURANCE_REDUCTION_RATE.get();
+        if (multiplier instanceof Number base && rate instanceof Number reduction) {
+            EnduranceExhaustion settings = new EnduranceExhaustion(base.doubleValue(), reduction.doubleValue());
+            if (settings.isValid()) {
+                enduranceExhaustion = settings;
+                return;
+            }
+        }
+
+        VillageTale.LOGGER.error("Rejected enduranceExhaustionMultiplier={} and enduranceReductionRate={}: "
+                + "both must be finite nonnegative numbers, and the multiplier must be at least {} times the rate. "
+                + "Keeping the last valid settings.", multiplier, rate, VillagerStats.MAX_STAT_VALUE);
+    }
+
+    private record EnduranceExhaustion(double multiplier, double rate) {
+        private boolean isValid() {
+            return Double.isFinite(multiplier) && multiplier >= 0.0
+                    && Double.isFinite(rate) && rate >= 0.0
+                    && multiplierFor(VillagerStats.MAX_STAT_VALUE) >= 0.0;
+        }
+
+        private double multiplierFor(int endurance) {
+            return multiplier - endurance * rate;
+        }
     }
 }

@@ -1,16 +1,44 @@
 package org.sosly.villagetale.data;
 
+import net.minecraft.nbt.CompoundTag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class LivingEntityFoodDataTest {
+    private VillagerStats stats;
     private LivingEntityFoodData foodData;
 
     @BeforeEach
     void setUp() {
-        foodData = new LivingEntityFoodData();
+        stats = new VillagerStats();
+        foodData = new LivingEntityFoodData(stats);
+    }
+
+    @Test
+    void exhaustionGainUsesCurrentEndurance() {
+        foodData.addExhaustion(24.0F);
+        assertEquals(23.28F, foodData.getExhaustionLevel());
+
+        foodData.setExhaustion(0.0F);
+        stats.setEndurance(20);
+        foodData.addExhaustion(24.0F);
+        assertEquals(9.6F, foodData.getExhaustionLevel());
+    }
+
+    @Test
+    void exhaustionReloadsWithoutScalingAgain() {
+        stats.setEndurance(20);
+        foodData.addExhaustion(10.0F);
+        CompoundTag tag = new CompoundTag();
+        foodData.addAdditionalSaveData(tag);
+
+        LivingEntityFoodData reloaded = new LivingEntityFoodData(stats);
+        reloaded.readAdditionalSaveData(tag);
+        assertEquals(4.0F, reloaded.getExhaustionLevel());
+        reloaded.addExhaustion(10.0F);
+        assertEquals(8.0F, reloaded.getExhaustionLevel());
     }
 
     @Test

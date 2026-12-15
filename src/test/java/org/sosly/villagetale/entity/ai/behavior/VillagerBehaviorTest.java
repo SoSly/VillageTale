@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.sosly.villagetale.data.LivingEntityFoodData;
 import org.sosly.villagetale.data.VillagerActivity;
 import org.sosly.villagetale.data.VillagerEventLog;
+import org.sosly.villagetale.data.VillagerStats;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.event.VillagerActivityEvent;
 import org.sosly.villagetale.event.VillagerEventLogHandler;
@@ -33,7 +34,9 @@ class VillagerBehaviorTest {
     void publishesLifecycleWithPerRunWorkMetadata() {
         Villager villager = mock(Villager.class);
         VillagerEventLog log = new VillagerEventLog();
-        LivingEntityFoodData food = new LivingEntityFoodData();
+        VillagerStats stats = new VillagerStats();
+        stats.setEndurance(20);
+        LivingEntityFoodData food = new LivingEntityFoodData(stats);
         when(villager.getUUID()).thenReturn(UUID.randomUUID());
         when(villager.getEventLog()).thenReturn(log);
         when(villager.getFoodData()).thenReturn(food);
@@ -57,8 +60,8 @@ class VillagerBehaviorTest {
         assertEquals(List.of(6L, 5L, 4L, 1L), snapshot.stream().map(VillagerActivity::timestamp).toList());
         assertEquals(VillagerActivity.Type.BEHAVIOR_START, snapshot.get(3).type());
         assertEquals(VillagerActivity.Type.BEHAVIOR_STOP, snapshot.get(2).type());
-        assertEquals(Map.of(VillagerActivity.ITEMS_CARRIED, 5, VillagerActivity.HUNGER_GAINED, 0.5F), snapshot.get(2).data());
+        assertEquals(Map.of(VillagerActivity.ITEMS_CARRIED, 5, VillagerActivity.HUNGER_GAINED, 0.2F), snapshot.get(2).data());
         assertEquals(Map.of(), snapshot.get(0).data());
-        assertEquals(0.5F, food.getExhaustionLevel());
+        assertEquals(0.2F, food.getExhaustionLevel());
     }
 }

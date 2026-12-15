@@ -5,9 +5,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 
 public class VillagerStats {
+    public static final int MAX_STAT_VALUE = 20;
     private static final int MIN_STAT_VALUE = 1;
     private static final int MAX_STARTING_STAT_VALUE = 4;
-    private static final int MAX_STAT_VALUE = 20;
 
     private int physique;
     private int endurance;

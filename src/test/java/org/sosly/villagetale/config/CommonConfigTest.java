@@ -1,0 +1,57 @@
+package org.sosly.villagetale.config;
+
+import com.electronwill.nightconfig.core.CommentedConfig;
+import java.util.List;
+import net.minecraftforge.common.ForgeConfigSpec;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class CommonConfigTest {
+    private static final ForgeConfigSpec SPEC = CommonConfig.build();
+    private static final List<String> MULTIPLIER_PATH = List.of("Village Tale Config", "Villager Settings", "enduranceExhaustionMultiplier");
+    private static final List<String> RATE_PATH = List.of("Village Tale Config", "Villager Settings", "enduranceReductionRate");
+
+    @AfterEach
+    void restoreDefaults() {
+        load(1.0, 0.03);
+        SPEC.setConfig(null);
+    }
+
+    @Test
+    void keepsDefaultsWhenTheFirstPairIsInvalid() {
+        load(0.5, 0.03);
+        assertEquals(0.97, CommonConfig.exhaustionMultiplierFor(1));
+        assertEquals(0.4, CommonConfig.exhaustionMultiplierFor(20));
+    }
+
+    @Test
+    void reloadKeepsTheEntireLastValidPairUntilBothValuesAreValid() {
+        load(2, 0.05);
+        assertEquals(1.95, CommonConfig.exhaustionMultiplierFor(1));
+        assertEquals(1.0, CommonConfig.exhaustionMultiplierFor(20));
+
+        load(3.0, 0.25);
+        load(Double.NaN, 0.05);
+        load(3.0, Double.POSITIVE_INFINITY);
+        load(-1.0, 0.0);
+        load(3.0, -0.1);
+        load("three", 0.0);
+        assertEquals(1.95, CommonConfig.exhaustionMultiplierFor(1));
+        assertEquals(1.0, CommonConfig.exhaustionMultiplierFor(20));
+
+        load(0.5, 0.025);
+        assertEquals(0.475, CommonConfig.exhaustionMultiplierFor(1));
+        assertEquals(0.0, CommonConfig.exhaustionMultiplierFor(20));
+    }
+
+    private static void load(Object multiplier, Object rate) {
+        CommentedConfig config = CommentedConfig.inMemory();
+        SPEC.correct(config);
+        config.set(MULTIPLIER_PATH, multiplier);
+        config.set(RATE_PATH, rate);
+        SPEC.setConfig(config);
+        CommonConfig.onLoad(null);
+    }
+}

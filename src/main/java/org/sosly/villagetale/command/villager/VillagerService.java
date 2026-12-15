@@ -217,7 +217,7 @@ public class VillagerService {
     }
 
     public static Result addExhaustion(Villager villager, float amount) {
-        villager.getFoodData().addExhaustion(amount);
+        villager.getFoodData().addUnscaledExhaustion(amount);
         return Result.success(Component.translatable(
                 String.format("%s.command.villager.exhaustion_added", VillageTale.MOD_ID), amount, 1));
     }
@@ -227,7 +227,7 @@ public class VillagerService {
 
         for (Entity entity : entities) {
             if (entity instanceof Villager villager) {
-                villager.getFoodData().addExhaustion(amount);
+                villager.getFoodData().addUnscaledExhaustion(amount);
                 exhaustedCount++;
             }
         }
