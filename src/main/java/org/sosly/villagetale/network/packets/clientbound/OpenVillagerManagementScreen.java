@@ -33,10 +33,11 @@ public class OpenVillagerManagementScreen extends BasePacket {
     private final int physique;
     private final int endurance;
     private final int intellect;
+    private final long recipeCapacity;
     private final List<ResourceLocation> knownRecipes;
     private final List<Component> activityLog;
 
-    private OpenVillagerManagementScreen(int villagerEntityId, UUID villageId, UUID homeZoneId, UUID workZoneId, List<ItemStack> inventory, float health, int hunger, int physique, int endurance, int intellect, List<ResourceLocation> knownRecipes, List<Component> activityLog) {
+    private OpenVillagerManagementScreen(int villagerEntityId, UUID villageId, UUID homeZoneId, UUID workZoneId, List<ItemStack> inventory, float health, int hunger, int physique, int endurance, int intellect, long recipeCapacity, List<ResourceLocation> knownRecipes, List<Component> activityLog) {
         this.villagerEntityId = villagerEntityId;
         this.villageId = villageId;
         this.homeZoneId = homeZoneId;
@@ -47,12 +48,13 @@ public class OpenVillagerManagementScreen extends BasePacket {
         this.physique = physique;
         this.endurance = endurance;
         this.intellect = intellect;
+        this.recipeCapacity = recipeCapacity;
         this.knownRecipes = knownRecipes;
         this.activityLog = activityLog;
     }
 
-    public static void send(ServerPlayer player, int villagerEntityId, UUID villageId, UUID homeZoneId, UUID workZoneId, List<ItemStack> inventory, float health, int hunger, int physique, int endurance, int intellect, List<ResourceLocation> knownRecipes, List<Component> activityLog) {
-        OpenVillagerManagementScreen packet = new OpenVillagerManagementScreen(villagerEntityId, villageId, homeZoneId, workZoneId, inventory, health, hunger, physique, endurance, intellect, knownRecipes, activityLog);
+    public static void send(ServerPlayer player, int villagerEntityId, UUID villageId, UUID homeZoneId, UUID workZoneId, List<ItemStack> inventory, float health, int hunger, int physique, int endurance, int intellect, long recipeCapacity, List<ResourceLocation> knownRecipes, List<Component> activityLog) {
+        OpenVillagerManagementScreen packet = new OpenVillagerManagementScreen(villagerEntityId, villageId, homeZoneId, workZoneId, inventory, health, hunger, physique, endurance, intellect, recipeCapacity, knownRecipes, activityLog);
         NetworkHandler.CHANNEL.sendTo(packet, player.connection.connection, NetworkDirection.PLAY_TO_CLIENT);
     }
 
@@ -76,6 +78,7 @@ public class OpenVillagerManagementScreen extends BasePacket {
         buffer.writeInt(msg.physique);
         buffer.writeInt(msg.endurance);
         buffer.writeInt(msg.intellect);
+        buffer.writeVarLong(msg.recipeCapacity);
         buffer.writeInt(msg.knownRecipes.size());
         for (ResourceLocation recipe : msg.knownRecipes) {
             buffer.writeResourceLocation(recipe);
@@ -101,13 +104,14 @@ public class OpenVillagerManagementScreen extends BasePacket {
             int physique = buffer.readInt();
             int endurance = buffer.readInt();
             int intellect = buffer.readInt();
+            long recipeCapacity = buffer.readVarLong();
             int recipeCount = buffer.readInt();
             List<ResourceLocation> knownRecipes = new ArrayList<>();
             for (int i = 0; i < recipeCount; i++) {
                 knownRecipes.add(buffer.readResourceLocation());
             }
             List<Component> activityLog = buffer.readList(FriendlyByteBuf::readComponent);
-            msg = new OpenVillagerManagementScreen(villagerEntityId, villageId, homeZoneId, workZoneId, inventory, health, hunger, physique, endurance, intellect, knownRecipes, activityLog);
+            msg = new OpenVillagerManagementScreen(villagerEntityId, villageId, homeZoneId, workZoneId, inventory, health, hunger, physique, endurance, intellect, recipeCapacity, knownRecipes, activityLog);
         } catch (IndexOutOfBoundsException | IllegalArgumentException err) {
             VillageTale.LOGGER.error("Exception while reading OpenVillagerManagementScreen: {}", err.toString());
             return null;
@@ -124,7 +128,7 @@ public class OpenVillagerManagementScreen extends BasePacket {
         }
 
         context.enqueueWork(() -> {
-            ClientDataManager.cacheRecipes(msg.villagerEntityId, new HashSet<>(msg.knownRecipes));
+            ClientDataManager.cacheRecipes(msg.villagerEntityId, msg.recipeCapacity, new HashSet<>(msg.knownRecipes));
             Minecraft mc = Minecraft.getInstance();
             VillagerManagementScreen screen = new VillagerManagementScreen(msg.villagerEntityId);
             screen.setLeftPage(new VillagerManagementPage(screen, msg.villagerEntityId, msg.villageId, msg.homeZoneId, msg.workZoneId, msg.activityLog));

@@ -204,6 +204,7 @@
   "villagetale.gui.villager_management.inventory": "Inventory:",
 
   "villagetale.gui.recipe.configure_recipes": "Villager Recipes",
+  "villagetale.gui.recipe.capacity": "%s/%s recipes known",
 
   "villagetale.gui.villager_log.view": "View Log",
   "villagetale.gui.villager_log.title": "Activity Log",

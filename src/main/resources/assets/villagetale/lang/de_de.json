@@ -193,6 +193,7 @@
   "villagetale.gui.villager_management.inventory": "Inventar:",
 
   "villagetale.gui.recipe.configure_recipes": "Dörfler-Rezepte",
+  "villagetale.gui.recipe.capacity": "%s/%s bekannte Rezepte",
 
   "villagetale.gui.villager_log.view": "Tagebuch ansehen",
   "villagetale.gui.villager_log.title": "Tagebuch",

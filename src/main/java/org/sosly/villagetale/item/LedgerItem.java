@@ -180,7 +180,7 @@ public class LedgerItem extends Item {
 
         VillagerInteractionHandler.beginConversation(serverPlayer, villager);
         SyncVillageCapability.send(serverPlayer, villageCapability, serverLevel.getServer());
-        OpenVillagerManagementScreen.send(serverPlayer, target.getId(), villager.getVillage().get(), homeZoneId, workZoneId, inventory, health, hunger, physique, endurance, intellect, knownRecipes, activityLog);
+        OpenVillagerManagementScreen.send(serverPlayer, target.getId(), villager.getVillage().get(), homeZoneId, workZoneId, inventory, health, hunger, physique, endurance, intellect, villager.getRecipeKnowledge().getRecipeCapacity(), knownRecipes, activityLog);
         return InteractionResult.CONSUME;
     }
 

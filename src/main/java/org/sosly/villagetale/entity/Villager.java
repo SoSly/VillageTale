@@ -78,6 +78,7 @@ import org.sosly.villagetale.entity.ai.goals.VillagerGoalPackages;
 import org.sosly.villagetale.entity.ai.navigation.VillagerGroundPathNavigation;
 import org.sosly.villagetale.network.packets.clientbound.VillagerEquipmentSync;
 import org.sosly.villagetale.network.packets.clientbound.VillagerProfessionSync;
+import org.sosly.villagetale.network.packets.clientbound.VillagerRecipesSync;
 import org.sosly.villagetale.profession.ProfessionRegistry;
 import org.sosly.villagetale.profession.professions.Commoner;
 
@@ -92,6 +93,7 @@ public class Villager extends PathfinderMob {
     private final VillagerInventory inventory;
     private final List<ItemStack> pendingInventoryDrops = new ArrayList<>();
     private final RecipeKnowledge recipeKnowledge;
+    private long lastRecipeCapacity;
     private final VillagerStats stats;
     private final VillagerStatProgression statProgression = new VillagerStatProgression();
     private final VillagerEventLog eventLog = new VillagerEventLog();
@@ -114,8 +116,9 @@ public class Villager extends PathfinderMob {
     public Villager(EntityType<? extends Villager> entityType, Level level) {
         super(entityType, level);
         this.foodData = new LivingEntityFoodData();
-        this.recipeKnowledge = new RecipeKnowledge();
         this.stats = new VillagerStats();
+        this.recipeKnowledge = new RecipeKnowledge(this.stats);
+        this.lastRecipeCapacity = this.recipeKnowledge.getRecipeCapacity();
         this.updateMaxHealth();
         this.setHealth(this.getMaxHealth());
         this.inventory = new VillagerInventory(this::getMainHandItem, stack -> this.setItemSlot(EquipmentSlot.MAINHAND, stack));
@@ -229,10 +232,22 @@ public class Villager extends PathfinderMob {
     @Override
     public void tick() {
         if (!this.level().isClientSide()) {
+            this.refreshRecipeCapacity();
             this.resizeInventory();
             this.dropPendingInventoryItems();
         }
         super.tick();
+    }
+
+    private void refreshRecipeCapacity() {
+        long capacity = this.recipeKnowledge.getRecipeCapacity();
+        if (capacity == this.lastRecipeCapacity) {
+            return;
+        }
+
+        this.lastRecipeCapacity = capacity;
+        this.recipeKnowledge.pruneToCapacity(this.random);
+        VillagerRecipesSync.sendToNearbyPlayers(this);
     }
 
     private void resizeInventory() {
@@ -382,6 +397,8 @@ public class Villager extends PathfinderMob {
         this.loadInventory(tag);
 
         if (this.level() instanceof ServerLevel serverLevel) {
+            this.lastRecipeCapacity = this.recipeKnowledge.getRecipeCapacity();
+            this.recipeKnowledge.pruneToCapacity(this.random);
             this.refreshBrain(serverLevel);
             VillagerProfessionSync.sendToNearbyPlayers(this);
         }

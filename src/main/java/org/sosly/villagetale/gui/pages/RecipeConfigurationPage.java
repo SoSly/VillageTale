@@ -1,11 +1,9 @@
 package org.sosly.villagetale.gui.pages;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -15,6 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import org.sosly.villagetale.api.IProfession;
 import org.sosly.villagetale.client.ClientDataManager;
+import org.sosly.villagetale.client.ClientDataManager.RecipeState;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.gui.LedgerScreen;
 import org.sosly.villagetale.gui.components.CompactCheckbox;
@@ -23,33 +22,27 @@ import org.sosly.villagetale.network.packets.serverbound.UpdateVillagerRecipes;
 import org.sosly.villagetale.profession.ProfessionRegistry;
 
 public class RecipeConfigurationPage extends AbstractLedgerPage {
-    private static final int LIST_TOP = 24;
+    private static final int LIST_TOP = 36;
     private static final int LIST_BOTTOM = 145;
 
     private final int villagerEntityId;
     private final List<Component> activityLog;
     private RecipeList recipeList;
     private LedgerIconButton backButton;
-    private Set<ResourceLocation> selectedRecipes;
+    private RecipeState recipeState;
 
     public RecipeConfigurationPage(LedgerScreen screen, UUID villageId, int villagerEntityId, List<Component> activityLog) {
         super(screen, villageId);
         this.villagerEntityId = villagerEntityId;
         this.activityLog = activityLog;
-        this.selectedRecipes = new HashSet<>();
     }
 
     @Override
     public void attach(int uStart, int vStart) {
         super.attach(uStart, vStart);
 
-        Set<ResourceLocation> cachedRecipes = ClientDataManager.getCachedRecipes(villagerEntityId);
-        if (cachedRecipes != null) {
-            selectedRecipes.addAll(cachedRecipes);
-        }
-
-        Villager villager = getVillager();
-        if (villager == null) {
+        this.recipeState = ClientDataManager.getCachedRecipeState(villagerEntityId);
+        if (this.recipeState == null || getVillager() == null) {
             return;
         }
 
@@ -67,15 +60,16 @@ public class RecipeConfigurationPage extends AbstractLedgerPage {
         Minecraft mc = screen.getMinecraft();
         if (mc != null && mc.level != null) {
             mc.level.getRecipeManager().getRecipes().forEach(recipe -> {
-                if (profession.getLearnableItems().matches(recipe.getResultItem(mc.level.registryAccess()))) {
-                    ResourceLocation recipeId = recipe.getId();
-                    Component displayName = recipe.getResultItem(mc.level.registryAccess()).getHoverName();
-                    String recipeType = recipe.getType().toString();
-                    String friendlyTypeName = getRecipeTypeName(recipeType);
-
-                    recipesByType.computeIfAbsent(friendlyTypeName, k -> new ArrayList<>())
-                        .add(new RecipeEntry(recipeId, displayName, friendlyTypeName));
+                ResourceLocation recipeId = recipe.getId();
+                boolean learnable = profession.getLearnableItems().matches(recipe.getResultItem(mc.level.registryAccess()));
+                if (!learnable && !this.recipeState.recipes().contains(recipeId)) {
+                    return;
                 }
+
+                Component displayName = recipe.getResultItem(mc.level.registryAccess()).getHoverName();
+                String friendlyTypeName = getRecipeTypeName(recipe.getType().toString());
+                recipesByType.computeIfAbsent(friendlyTypeName, k -> new ArrayList<>())
+                    .add(new RecipeEntry(recipeId, displayName, learnable));
             });
         }
 
@@ -114,7 +108,7 @@ public class RecipeConfigurationPage extends AbstractLedgerPage {
         super.detach();
         this.recipeList = null;
         this.backButton = null;
-        this.selectedRecipes.clear();
+        this.recipeState = null;
     }
 
     private void closeRecipes() {
@@ -134,13 +128,15 @@ public class RecipeConfigurationPage extends AbstractLedgerPage {
         Component title = Component.translatable("villagetale.gui.recipe.configure_recipes");
         guiGraphics.drawString(font, title, uStart, vStart + 16, 0, false);
 
-        if (this.recipeList != null) {
+        this.recipeState = ClientDataManager.getCachedRecipeState(villagerEntityId);
+        if (this.recipeState != null) {
+            Component count = Component.translatable("villagetale.gui.recipe.capacity", this.recipeState.recipes().size(), this.recipeState.capacity());
+            guiGraphics.drawString(font, count, uStart, vStart + 27, 0, false);
+        }
+
+        if (this.recipeList != null && this.recipeState != null) {
             this.recipeList.render(guiGraphics, mouseX, mouseY, partialTick);
         }
-    }
-
-    private void sendRecipeUpdate() {
-        UpdateVillagerRecipes.send(villagerEntityId, new HashSet<>(selectedRecipes));
     }
 
     private Villager getVillager() {
@@ -199,7 +195,7 @@ public class RecipeConfigurationPage extends AbstractLedgerPage {
         return result.toString();
     }
 
-    private record RecipeEntry(ResourceLocation id, Component displayName, String recipeType) {}
+    private record RecipeEntry(ResourceLocation id, Component displayName, boolean learnable) {}
 
     private class RecipeList extends ObjectSelectionList<RecipeList.Entry> {
 
@@ -250,12 +246,11 @@ public class RecipeConfigurationPage extends AbstractLedgerPage {
                     0,
                     LedgerScreen.CONTENT_WIDTH - 10,
                     recipeEntry.displayName,
-                    selectedRecipes.contains(recipeEntry.id)
+                    recipeState.recipes().contains(recipeEntry.id)
                 ) {
                     @Override
                     public void onPress() {
-                        super.onPress();
-                        onCheckboxChanged(this.selected());
+                        UpdateVillagerRecipes.send(villagerEntityId, recipeEntry.id, !this.selected());
                     }
                 };
             }
@@ -282,6 +277,10 @@ public class RecipeConfigurationPage extends AbstractLedgerPage {
                 if (headerText != null) {
                     guiGraphics.drawString(font, headerText, left, top, 0x3F3F3F, false);
                 } else if (checkbox != null) {
+                    boolean known = recipeState.recipes().contains(recipeEntry.id);
+                    boolean atCapacity = recipeState.recipes().size() >= recipeState.capacity();
+                    this.checkbox.setSelected(known);
+                    this.checkbox.active = known || (recipeEntry.learnable && !atCapacity);
                     this.checkbox.setX(left);
                     this.checkbox.setY(top);
                     this.checkbox.render(guiGraphics, mouseX, mouseY, partialTick);
@@ -310,14 +309,6 @@ public class RecipeConfigurationPage extends AbstractLedgerPage {
                 return recipeEntry.displayName;
             }
 
-            private void onCheckboxChanged(boolean checked) {
-                if (checked) {
-                    selectedRecipes.add(recipeEntry.id);
-                } else {
-                    selectedRecipes.remove(recipeEntry.id);
-                }
-                sendRecipeUpdate();
-            }
         }
     }
 }

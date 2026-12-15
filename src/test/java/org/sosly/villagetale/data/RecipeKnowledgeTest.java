@@ -1,23 +1,111 @@
 package org.sosly.villagetale.data;
 
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeManager;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.sosly.villagetale.config.CommonConfig;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class RecipeKnowledgeTest {
     private RecipeKnowledge knowledge;
+    private VillagerStats stats;
+    private int originalMultiplier;
+
+    @BeforeAll
+    static void bootstrap() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
 
     @BeforeEach
     void setUp() {
-        knowledge = new RecipeKnowledge();
+        originalMultiplier = CommonConfig.recipeCapacityMultiplier;
+        stats = new VillagerStats();
+        knowledge = new RecipeKnowledge(stats);
+    }
+
+    @AfterEach
+    void restoreMultiplier() {
+        CommonConfig.recipeCapacityMultiplier = originalMultiplier;
+    }
+
+    @Test
+    void testCapacityUsesCurrentIntellectAndMultiplier() {
+        stats.setIntellect(4);
+        assertEquals(4L, knowledge.getRecipeCapacity());
+
+        CommonConfig.recipeCapacityMultiplier = 3;
+        assertEquals(12L, knowledge.getRecipeCapacity());
+
+        stats.setIntellect(20);
+        CommonConfig.recipeCapacityMultiplier = Integer.MAX_VALUE;
+        assertEquals(20L * Integer.MAX_VALUE, knowledge.getRecipeCapacity());
+    }
+
+    @Test
+    void testLearningAtCapacityAndAfterForgetting() {
+        ResourceLocation first = new ResourceLocation("minecraft", "iron_sword");
+        ResourceLocation second = new ResourceLocation("minecraft", "diamond_pickaxe");
+        ServerLevel level = mock(ServerLevel.class);
+        RecipeManager manager = mock(RecipeManager.class);
+        Recipe<?> recipe = mock(Recipe.class);
+        CommonConfig.recipeCapacityMultiplier = 1;
+        when(level.getRecipeManager()).thenReturn(manager);
+        doReturn(Optional.of(recipe)).when(manager).byKey(first);
+        doReturn(Optional.of(recipe)).when(manager).byKey(second);
+
+        assertTrue(knowledge.learn(level, first));
+        assertFalse(knowledge.learn(level, second));
+        assertTrue(knowledge.forget(first));
+        assertTrue(knowledge.learn(level, second));
+    }
+
+    @Test
+    void testLoweringCapacityPrunesOnlyTheExcess() {
+        List<ResourceLocation> recipes = List.of(
+            new ResourceLocation("minecraft", "iron_sword"),
+            new ResourceLocation("minecraft", "diamond_pickaxe"),
+            new ResourceLocation("villagetale", "custom_recipe")
+        );
+        CompoundTag tag = new CompoundTag();
+        ListTag recipeList = new ListTag();
+        recipes.forEach(recipe -> recipeList.add(StringTag.valueOf(recipe.toString())));
+        tag.put("recipes", recipeList);
+        knowledge.deserializeInto(tag);
+
+        CommonConfig.recipeCapacityMultiplier = 3;
+        RandomSource random = RandomSource.create(173L);
+        knowledge.pruneToCapacity(random);
+        assertEquals(3, knowledge.known().size());
+
+        CommonConfig.recipeCapacityMultiplier = 2;
+        knowledge.pruneToCapacity(random);
+        assertEquals(2, knowledge.known().size());
+        assertTrue(recipes.containsAll(knowledge.known()));
+
+        RecipeKnowledge reloaded = RecipeKnowledge.deserializeNBT(knowledge.serializeNBT(), stats);
+        reloaded.pruneToCapacity(random);
+        assertEquals(knowledge.known(), reloaded.known());
     }
 
     @Test
@@ -128,7 +216,7 @@ class RecipeKnowledgeTest {
         recipeList.add(StringTag.valueOf("minecraft:diamond_pickaxe"));
         tag.put("recipes", recipeList);
 
-        RecipeKnowledge deserialized = RecipeKnowledge.deserializeNBT(tag);
+        RecipeKnowledge deserialized = RecipeKnowledge.deserializeNBT(tag, stats);
 
         assertEquals(2, deserialized.known().size());
         assertTrue(deserialized.known().contains(new ResourceLocation("minecraft", "iron_sword")));

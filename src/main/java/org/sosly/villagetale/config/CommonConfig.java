@@ -39,6 +39,11 @@ public class CommonConfig {
             .comment("Physique points per additional general inventory slot")
             .defineInRange("inventoryScale", DEFAULT_INVENTORY_SCALE, 1, Integer.MAX_VALUE);
 
+    private static final int DEFAULT_RECIPE_CAPACITY_MULTIPLIER = 1;
+    private static final ForgeConfigSpec.IntValue RECIPE_CAPACITY_MULTIPLIER = BUILDER
+            .comment("Number of recipes a villager can learn per Intellect point")
+            .defineInRange("recipeCapacityMultiplier", DEFAULT_RECIPE_CAPACITY_MULTIPLIER, 1, Integer.MAX_VALUE);
+
     private static final double DEFAULT_PHYSIQUE_GAIN_WEIGHT = 0.5;
     private static final double DEFAULT_INTELLECT_GAIN_WEIGHT = 1.0;
     private static final double DEFAULT_ENDURANCE_GAIN_WEIGHT = 4.0;
@@ -94,6 +99,7 @@ public class CommonConfig {
     public static double scanRadius;
     public static int villagerEventLogCapacity = DEFAULT_VILLAGER_EVENT_LOG_CAPACITY;
     public static volatile int inventoryScale = DEFAULT_INVENTORY_SCALE;
+    public static volatile int recipeCapacityMultiplier = DEFAULT_RECIPE_CAPACITY_MULTIPLIER;
     public static double physiqueGainWeight = DEFAULT_PHYSIQUE_GAIN_WEIGHT;
     public static double intellectGainWeight = DEFAULT_INTELLECT_GAIN_WEIGHT;
     public static double enduranceGainWeight = DEFAULT_ENDURANCE_GAIN_WEIGHT;
@@ -110,6 +116,7 @@ public class CommonConfig {
         scanRadius = SCAN_RADIUS.get();
         villagerEventLogCapacity = VILLAGER_EVENT_LOG_CAPACITY.get();
         inventoryScale = INVENTORY_SCALE.get();
+        recipeCapacityMultiplier = RECIPE_CAPACITY_MULTIPLIER.get();
         physiqueGainWeight = PHYSIQUE_GAIN_WEIGHT.get();
         intellectGainWeight = INTELLECT_GAIN_WEIGHT.get();
         enduranceGainWeight = ENDURANCE_GAIN_WEIGHT.get();

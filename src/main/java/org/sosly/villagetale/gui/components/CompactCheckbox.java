@@ -18,6 +18,7 @@ public class CompactCheckbox extends AbstractButton {
     private static final ResourceLocation TEXTURE = new ResourceLocation("textures/gui/checkbox.png");
     private static final int CHECKBOX_SIZE = 8;
     private static final int TEXT_COLOR = 0x3F3F3F;
+    private static final int DISABLED_TEXT_COLOR = 0x7F7F7F;
     private boolean selected;
 
     public CompactCheckbox(int x, int y, int width, Component message, boolean selected) {
@@ -32,6 +33,10 @@ public class CompactCheckbox extends AbstractButton {
 
     public boolean selected() {
         return this.selected;
+    }
+
+    public void setSelected(boolean selected) {
+        this.selected = selected;
     }
 
     @Override
@@ -52,7 +57,7 @@ public class CompactCheckbox extends AbstractButton {
         RenderSystem.enableDepthTest();
         Font font = minecraft.font;
 
-        guiGraphics.setColor(1.0F, 1.0F, 1.0F, this.alpha);
+        guiGraphics.setColor(1.0F, 1.0F, 1.0F, this.active ? this.alpha : this.alpha * 0.5F);
         RenderSystem.enableBlend();
 
         guiGraphics.pose().pushPose();
@@ -78,6 +83,7 @@ public class CompactCheckbox extends AbstractButton {
 
         int textX = this.getX() + CHECKBOX_SIZE + 4;
         int textY = this.getY() + (CHECKBOX_SIZE - 8) / 2;
-        guiGraphics.drawString(font, this.getMessage(), textX, textY, TEXT_COLOR | Mth.ceil(this.alpha * 255.0F) << 24, false);
+        int color = this.active ? TEXT_COLOR : DISABLED_TEXT_COLOR;
+        guiGraphics.drawString(font, this.getMessage(), textX, textY, color | Mth.ceil(this.alpha * 255.0F) << 24, false);
     }
 }

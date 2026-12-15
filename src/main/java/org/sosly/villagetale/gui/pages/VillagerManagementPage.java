@@ -2,7 +2,6 @@ package org.sosly.villagetale.gui.pages;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -12,6 +11,7 @@ import org.sosly.villagetale.api.IProfession;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.client.ClientDataManager;
+import org.sosly.villagetale.client.ClientDataManager.RecipeState;
 import org.sosly.villagetale.client.VillageDataManager;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.gui.LedgerScreen;
@@ -258,8 +258,8 @@ public class VillagerManagementPage extends AbstractLedgerPage {
             guiGraphics.drawString(font, Component.translatable("villagetale.gui.villager_management.recipes"), uStart, currentY, 0, false);
             currentY += LINE_HEIGHT;
 
-            Set<ResourceLocation> recipes = ClientDataManager.getCachedRecipes(villagerEntityId);
-            int recipeCount = recipes != null ? recipes.size() : 0;
+            RecipeState recipeState = ClientDataManager.getCachedRecipeState(villagerEntityId);
+            int recipeCount = recipeState != null ? recipeState.recipes().size() : 0;
             String recipeText = "Recipes: " + recipeCount;
             guiGraphics.drawString(font, Component.literal(recipeText), uStart, currentY, 0, false);
         }
