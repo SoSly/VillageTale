@@ -71,6 +71,7 @@ import org.sosly.villagetale.data.VillageInfo;
 import org.sosly.villagetale.data.VillagerActivityTotals;
 import org.sosly.villagetale.data.VillagerEventLog;
 import org.sosly.villagetale.data.VillagerStatProgression;
+import org.sosly.villagetale.data.VillagerStatProgression.Gain;
 import org.sosly.villagetale.data.VillagerStats;
 import org.sosly.villagetale.entity.ai.SensorTypes;
 import org.sosly.villagetale.entity.ai.goals.VillagerGoalPackages;
@@ -81,6 +82,9 @@ import org.sosly.villagetale.profession.ProfessionRegistry;
 import org.sosly.villagetale.profession.professions.Commoner;
 
 public class Villager extends PathfinderMob {
+    private static final double BASE_MAX_HEALTH = 20.0D;
+    private static final float HEALTH_PER_ENDURANCE = 1.0F;
+
     private static final EntityDataAccessor<Byte> DATA_VILLAGER_ARM_POSE = SynchedEntityData.defineId(Villager.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Optional<BlockPos>> DATA_FISHING_POS = SynchedEntityData.defineId(Villager.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
 
@@ -112,6 +116,8 @@ public class Villager extends PathfinderMob {
         this.foodData = new LivingEntityFoodData();
         this.recipeKnowledge = new RecipeKnowledge();
         this.stats = new VillagerStats();
+        this.updateMaxHealth();
+        this.setHealth(this.getMaxHealth());
         this.inventory = new VillagerInventory(this::getMainHandItem, stack -> this.setItemSlot(EquipmentSlot.MAINHAND, stack));
         this.inventory.resize(this.stats.getPhysique(), CommonConfig.inventoryScale, this.pendingInventoryDrops::add);
         this.setGuaranteedDrop(EquipmentSlot.MAINHAND);
@@ -138,9 +144,12 @@ public class Villager extends PathfinderMob {
         return PathfinderMob.createMobAttributes()
             .add(Attributes.MOVEMENT_SPEED, 0.5D)
             .add(Attributes.FOLLOW_RANGE, 48.0D)
-            .add(Attributes.MAX_HEALTH, 20.0D);
+            .add(Attributes.MAX_HEALTH, BASE_MAX_HEALTH);
     }
 
+    private void updateMaxHealth() {
+        this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(BASE_MAX_HEALTH + this.stats.getEndurance() * HEALTH_PER_ENDURANCE);
+    }
 
     @Override
     protected Brain.@NotNull Provider<Villager> brainProvider() {
@@ -368,6 +377,7 @@ public class Villager extends PathfinderMob {
         }
 
         this.stats.deserializeNBT(tag.getCompound("Stats"), this.random);
+        this.updateMaxHealth();
         this.statProgression.deserializeNBT(tag.getCompound("StatProgression"));
         this.loadInventory(tag);
 
@@ -435,9 +445,17 @@ public class Villager extends PathfinderMob {
         this.brain.eraseMemory(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE);
         if (!wasSleeping && this.isSleeping() && this.level() instanceof ServerLevel serverLevel) {
             this.statProgression.evaluate(serverLevel.getDayTime(), this.stats, this.random)
-                    .ifPresent(gain -> VillagerStatGainFeedback.show(serverLevel, this, gain));
+                    .ifPresent(gain -> this.applyStatGain(serverLevel, gain));
             this.resizeInventory();
         }
+    }
+
+    private void applyStatGain(ServerLevel level, Gain gain) {
+        if (gain == Gain.ENDURANCE) {
+            this.updateMaxHealth();
+            this.setHealth(this.getHealth() + HEALTH_PER_ENDURANCE);
+        }
+        VillagerStatGainFeedback.show(level, this, gain);
     }
 
     @Override
