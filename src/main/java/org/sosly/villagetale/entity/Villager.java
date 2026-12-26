@@ -74,6 +74,7 @@ import org.sosly.villagetale.data.VillagerStatProgression;
 import org.sosly.villagetale.data.VillagerStatProgression.Gain;
 import org.sosly.villagetale.data.VillagerStats;
 import org.sosly.villagetale.entity.ai.SensorTypes;
+import org.sosly.villagetale.entity.ai.behavior.TakeBreak;
 import org.sosly.villagetale.entity.ai.goals.VillagerGoalPackages;
 import org.sosly.villagetale.entity.ai.navigation.VillagerGroundPathNavigation;
 import org.sosly.villagetale.network.packets.clientbound.VillagerEquipmentSync;
@@ -225,6 +226,7 @@ public class Villager extends PathfinderMob {
 
     private ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Villager>>> getCombinedWorkPackage() {
         ImmutableList.Builder<Pair<Integer, ? extends BehaviorControl<? super Villager>>> builder = ImmutableList.builder();
+        builder.add(Pair.of(1, new TakeBreak(0.3F)));
         if (!(this.getProfession() instanceof Miner)) {
             builder.addAll(VillagerGoalPackages.getWorkPackage(0.3F));
         }
@@ -269,6 +271,7 @@ public class Villager extends PathfinderMob {
             this.registerBrainGoals(this.getBrain());
         }
         this.getBrain().tick((ServerLevel) this.level(), this);
+        TakeBreak.updateSession(this.getBrain(), this.level().getGameTime());
         this.level().getProfiler().pop();
         this.foodData.tick(this);
         super.customServerAiStep();
@@ -779,6 +782,8 @@ public class Villager extends PathfinderMob {
                 MemoryModuleType.NEAREST_HOSTILE,
                 MemoryModuleType.LAST_SLEPT,
                 MemoryModuleType.LAST_WOKEN,
+                MemoryModuleTypes.LAST_BREAK.get(),
+                MemoryModuleTypes.BREAK_END.get(),
                 MemoryModuleTypes.LAST_DAILY_EXHAUSTION.get(),
                 MemoryModuleTypes.CAN_EAT.get(),
                 MemoryModuleTypes.IS_HUNGRY.get(),

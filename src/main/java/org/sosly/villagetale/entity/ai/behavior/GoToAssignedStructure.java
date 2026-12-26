@@ -35,6 +35,15 @@ public class GoToAssignedStructure extends VillagerBehavior {
     @Override
     protected boolean checkExtraStartConditions(ServerLevel level, Villager villager) {
         var brain = villager.getBrain();
+        if (TakeBreak.isDue(villager, level.getGameTime())) {
+            IVillageZone entrance = VillagesHelper.getWorkplaceZone(level, villager);
+            if (entrance == null || TakeBreak.atEntrance(villager.blockPosition(), entrance.getStartPosition())) {
+                return false;
+            }
+            IVillageCapability village = VillagesHelper.getVillageCapability(level, villager.getVillage().orElseThrow());
+            destination = returnWaypoint(level, village.getZones(), entrance, villager.getOnPos().above());
+            return true;
+        }
         boolean supplies = brain.hasMemoryValue(MemoryModuleTypes.WANTED_ITEM.get())
                 || brain.hasMemoryValue(MemoryModuleTypes.ITEMS_TO_DEPOSIT.get());
         BlockPos target = brain.getMemory(MemoryModuleTypes.WHICH_BLOCK_TO_BUILD.get()).orElse(null);
@@ -55,24 +64,46 @@ public class GoToAssignedStructure extends VillagerBehavior {
         return destination != null && !destination.equals(feet);
     }
 
-    static BlockPos waypoint(BlockGetter level, List<IVillageZone> zones, IVillageZone target, BlockPos feet, BlockPos approach) {
-        // A deep mine exceeds the navigation search radius. Follow the saved parent links one room at a time.
-        Map<UUID, IVillageZone> rooms = new HashMap<>();
-        UUID entrance = ((Mineshaft) target.getType()).entrance();
+    static BlockPos returnWaypoint(BlockGetter level, List<IVillageZone> zones, IVillageZone entrance, BlockPos feet) {
+        IVillageZone here = roomAt(zones, entrance.getUUID(), feet);
+        if (here != null) {
+            return outside(here, (Mineshaft) here.getType());
+        }
+        BlockPos origin = entrance.getStartPosition();
+        return level.getBlockState(origin).isAir() ? origin : origin.above();
+    }
+
+    private static IVillageZone roomAt(List<IVillageZone> zones, UUID entrance, BlockPos feet) {
         IVillageZone here = null;
         for (IVillageZone zone : zones) {
-            if (zone.getType() instanceof Mineshaft shaft && shaft.entrance().equals(entrance)) {
-                rooms.put(zone.getUUID(), zone);
-                if (zone.containsPosition(feet) || (here == null && zone.containsPosition(feet.below()))) {
-                    here = zone;
-                }
+            if (!(zone.getType() instanceof Mineshaft shaft) || !shaft.entrance().equals(entrance)) {
+                continue;
+            }
+            if (zone.containsPosition(feet)) {
+                return zone;
+            }
+            if (here == null && zone.containsPosition(feet.below())) {
+                here = zone;
             }
         }
+        return here;
+    }
+
+    static BlockPos waypoint(BlockGetter level, List<IVillageZone> zones, IVillageZone target, BlockPos feet, BlockPos approach) {
+        // A deep mine exceeds the navigation search radius. Follow the saved parent links one room at a time.
+        UUID entrance = ((Mineshaft) target.getType()).entrance();
+        IVillageZone here = roomAt(zones, entrance, feet);
         if (approach == null) {
             return here == null ? null : outside(here, (Mineshaft) here.getType());
         }
         if (here == target || feet.equals(approach)) {
             return approach;
+        }
+        Map<UUID, IVillageZone> rooms = new HashMap<>();
+        for (IVillageZone zone : zones) {
+            if (zone.getType() instanceof Mineshaft shaft && shaft.entrance().equals(entrance)) {
+                rooms.put(zone.getUUID(), zone);
+            }
         }
         UUID from = here == null ? entrance : here.getUUID();
         for (IVillageZone next = target; next != null;) {

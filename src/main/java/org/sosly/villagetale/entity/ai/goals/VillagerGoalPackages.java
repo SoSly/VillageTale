@@ -2,6 +2,7 @@ package org.sosly.villagetale.entity.ai.goals;
 
 import com.google.common.collect.ImmutableList;
 import com.mojang.datafixers.util.Pair;
+import java.util.Map;
 import net.minecraft.world.entity.ai.behavior.BehaviorControl;
 import net.minecraft.world.entity.ai.behavior.DoNothing;
 import net.minecraft.world.entity.ai.behavior.InteractWithDoor;
@@ -18,6 +19,7 @@ import net.minecraft.world.entity.ai.behavior.UpdateActivityFromSchedule;
 import net.minecraft.world.entity.ai.behavior.VillageBoundRandomStroll;
 import net.minecraft.world.entity.ai.behavior.VillagerCalmDown;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.entity.ai.behavior.CloseOpenedGates;
@@ -89,7 +91,7 @@ public class VillagerGoalPackages {
         return ImmutableList.of(
                 Pair.of(5, new GoToNearestStorage()),
                 Pair.of(10, SetWalkTargetFromBlockMemory.create(MemoryModuleTypes.WORK_POS.get(), speedModifier, 3, 100, 1200)),
-                Pair.of(15, new RunOne<>(ImmutableList.of(
+                Pair.of(15, new RunOne<>(Map.of(MemoryModuleTypes.BREAK_END.get(), MemoryStatus.VALUE_ABSENT), ImmutableList.of(
                         Pair.of(ZoneBoundRandomStroll.create(speedModifier), 2),
                         Pair.of(SetWalkTargetFromLookTarget.create(speedModifier, 3), 2),
                         Pair.of(new DoNothing(30, 60), 1)

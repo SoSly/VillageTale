@@ -60,6 +60,12 @@ public class MemoryModuleTypes {
         MEMORY_MODULE_TYPES.register("is_starving",
                 () -> new MemoryModuleType<>(Optional.of(Codec.BOOL)));
 
+    public static final RegistryObject<MemoryModuleType<Long>> LAST_BREAK =
+        MEMORY_MODULE_TYPES.register("last_break", () -> new MemoryModuleType<>(Optional.of(Codec.LONG)));
+
+    public static final RegistryObject<MemoryModuleType<Long>> BREAK_END =
+        MEMORY_MODULE_TYPES.register("break_end", () -> new MemoryModuleType<>(Optional.of(Codec.LONG)));
+
     public static final RegistryObject<MemoryModuleType<Long>> LAST_DAILY_EXHAUSTION =
         MEMORY_MODULE_TYPES.register("last_daily_exhaustion",
                 () -> new MemoryModuleType<>(Optional.of(Codec.LONG)));

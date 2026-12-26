@@ -303,6 +303,8 @@
   "villagetale.event.behavior_stop.villager_panic_trigger": "I’ll catch my breath.",
   "villagetale.event.behavior_start.wake_up": "I’d better get up.",
   "villagetale.event.behavior_stop.wake_up": "I’m up and about.",
+  "villagetale.event.behavior_start.take_break": "Time for a short break.",
+  "villagetale.event.behavior_stop.take_break": "My break’s over.",
   "villagetale.event.behavior_start.zone_bound_random_stroll": "I’ll take a little walk around here.",
   "villagetale.event.behavior_stop.zone_bound_random_stroll": "I know which way I’ll walk.",
   "villagetale.event.observation.are_zone_memories_valid": "%s",

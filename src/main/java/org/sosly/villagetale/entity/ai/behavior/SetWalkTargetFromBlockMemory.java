@@ -10,6 +10,7 @@ import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
+import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 
 import java.util.Optional;
@@ -35,6 +36,7 @@ public class SetWalkTargetFromBlockMemory extends VillagerBehavior {
     ) {
         super("set_walk_target_from_block_memory", ImmutableMap.of(
             targetMemoryType, MemoryStatus.VALUE_PRESENT,
+            MemoryModuleTypes.BREAK_END.get(), MemoryStatus.VALUE_ABSENT,
             MemoryModuleType.WALK_TARGET, MemoryStatus.VALUE_ABSENT
         ), 20);
         

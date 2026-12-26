@@ -7,6 +7,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CommonConfigTest {
     private static final ForgeConfigSpec SPEC = CommonConfig.build();
@@ -49,6 +50,31 @@ class CommonConfigTest {
         load(1.0, 0.03);
         assertEquals(39, CommonConfig.itemHandlingDurationFor(1));
         assertEquals(20, CommonConfig.itemHandlingDurationFor(20));
+    }
+
+    @Test
+    void scalesBreakIntervalsWithDiminishingReturnsAndReloadsAllFourSettings() {
+        load(1.0, 0.03);
+        assertEquals(600.0, CommonConfig.breakIntervalFor(1));
+        assertEquals(2364.0, CommonConfig.breakIntervalFor(5), 0.0001);
+        assertEquals(300, CommonConfig.breakDuration);
+        double previousGain = Double.MAX_VALUE;
+        for (int endurance = 2; endurance <= 20; endurance++) {
+            double gain = CommonConfig.breakIntervalFor(endurance) - CommonConfig.breakIntervalFor(endurance - 1);
+            assertTrue(gain > 0 && gain < previousGain);
+            previousGain = gain;
+        }
+
+        CommentedConfig config = CommentedConfig.inMemory();
+        SPEC.correct(config);
+        config.set(List.of("Village Tale Config", "Villager Settings", "baseBreakInterval"), 100);
+        config.set(List.of("Village Tale Config", "Villager Settings", "breakBaseMultiplier"), 1.5);
+        config.set(List.of("Village Tale Config", "Villager Settings", "breakScalingFactor"), 0.25);
+        config.set(List.of("Village Tale Config", "Villager Settings", "breakDuration"), 17);
+        SPEC.setConfig(config);
+        CommonConfig.onLoad(null);
+        assertEquals(200.0, CommonConfig.breakIntervalFor(5));
+        assertEquals(17, CommonConfig.breakDuration);
     }
 
     @Test

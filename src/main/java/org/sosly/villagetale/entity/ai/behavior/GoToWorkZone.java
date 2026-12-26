@@ -19,6 +19,7 @@ public class GoToWorkZone extends VillagerBehavior {
         super("go_to_work_zone", ImmutableMap.of(
                 MemoryModuleTypes.VILLAGE.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.WORK_ZONE.get(), MemoryStatus.VALUE_PRESENT,
+                MemoryModuleTypes.BREAK_END.get(), MemoryStatus.VALUE_ABSENT,
                 MemoryModuleType.WALK_TARGET, MemoryStatus.VALUE_ABSENT
         ), BEHAVIOR_DURATION);
     }

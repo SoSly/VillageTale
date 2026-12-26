@@ -83,6 +83,25 @@ class MineNavigationTest {
     }
 
     @Test
+    void breakRouteLeavesEachChamberThenReturnsToTheEntranceEvenWithoutAnActiveTask() {
+        IVillageZone origin = mock(IVillageZone.class);
+        when(origin.getUUID()).thenReturn(entrance);
+        when(origin.getStartPosition()).thenReturn(new BlockPos(6, 5, 1));
+        List<IVillageZone> zones = List.of(east, first, lower);
+        BlockPos task = new BlockPos(20, -4, 7);
+        BlockPos lowerExit = GoToAssignedStructure.returnWaypoint(level, zones, origin, task);
+        assertEquals(new BlockPos(15, -4, 7), lowerExit);
+        BlockPos upperExit = GoToAssignedStructure.returnWaypoint(level, zones, origin, lowerExit);
+        assertEquals(new BlockPos(14, 1, 7), upperExit);
+        BlockPos surface = GoToAssignedStructure.returnWaypoint(level, zones, origin, upperExit);
+        assertEquals(new BlockPos(7, 6, 1), surface);
+        when(level.getBlockState(origin.getStartPosition())).thenReturn(Blocks.OAK_STAIRS.defaultBlockState());
+        assertEquals(origin.getStartPosition().above(), GoToAssignedStructure.returnWaypoint(level, zones, origin, surface));
+        when(level.getBlockState(origin.getStartPosition())).thenReturn(Blocks.AIR.defaultBlockState());
+        assertEquals(origin.getStartPosition(), GoToAssignedStructure.returnWaypoint(level, zones, origin, surface));
+    }
+
+    @Test
     void backtracksToCommonParentInsteadOfWalkingThroughStone() {
         IVillageZone west = room(BlockPos.ZERO.below(5).west(16), lower.getUUID(), 3, Direction.WEST, false);
         List<IVillageZone> zones = List.of(first, east, lower, west);

@@ -28,6 +28,7 @@ public class GoToNearestPen extends VillagerBehavior {
     public GoToNearestPen() {
         super("go_to_nearest_pen", ImmutableMap.of(
             MemoryModuleTypes.VILLAGE.get(), MemoryStatus.VALUE_PRESENT,
+            MemoryModuleTypes.BREAK_END.get(), MemoryStatus.VALUE_ABSENT,
             MemoryModuleType.WALK_TARGET, MemoryStatus.VALUE_ABSENT
         ), BEHAVIOR_DURATION);
     }

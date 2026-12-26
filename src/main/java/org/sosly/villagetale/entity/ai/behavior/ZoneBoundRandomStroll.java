@@ -2,7 +2,6 @@ package org.sosly.villagetale.entity.ai.behavior;
 
 import com.google.common.collect.ImmutableMap;
 import java.util.Optional;
-import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
@@ -45,43 +44,27 @@ public class ZoneBoundRandomStroll extends VillagerBehavior {
 
     @Override
     protected boolean checkExtraStartConditions(ServerLevel level, Villager villager) {
-        Optional<UUID> villageId = villager.getVillage();
-        Optional<UUID> workZoneId = villager.getBrain().getMemory(MemoryModuleTypes.WORK_ZONE.get());
-
-        if (villageId.isEmpty() || workZoneId.isEmpty()) {
-            return false;
-        }
-
-        IVillageZone zone = VillagesHelper.getZoneById(level, villageId.get(), workZoneId.get());
-        if (zone == null) {
-            return false;
-        }
-
-        return zone.containsPosition(villager.blockPosition());
+        IVillageZone zone = VillagesHelper.getWorkplaceZone(level, villager);
+        return zone != null && zone.containsPosition(villager.blockPosition());
     }
 
     @Override
     protected void onStart(ServerLevel level, Villager villager, long gameTime) {
-        UUID villageId = villager.getVillage().get();
-        UUID workZoneId = villager.getBrain().getMemory(MemoryModuleTypes.WORK_ZONE.get()).get();
-
-        IVillageZone zone = VillagesHelper.getZoneById(level, villageId, workZoneId);
-        if (zone == null) {
-            return;
+        IVillageZone zone = VillagesHelper.getWorkplaceZone(level, villager);
+        if (zone != null) {
+            stroll(villager, zone);
         }
+    }
 
+    WalkTarget stroll(Villager villager, IVillageZone zone) {
         Optional<BlockPos> targetPos = findValidStrollPosition(villager, zone);
-
-        if (targetPos.isPresent()) {
-            villager.getBrain().setMemoryWithExpiry(MemoryModuleType.WALK_TARGET,
-                new WalkTarget(targetPos.get(), this.speedModifier, 0), 200L);
-        } else {
-            BlockPos startPos = zone.getStartPosition();
-            if (!villager.blockPosition().equals(startPos)) {
-                villager.getBrain().setMemoryWithExpiry(MemoryModuleType.WALK_TARGET,
-                    new WalkTarget(startPos, this.speedModifier, 2), 200L);
-            }
+        BlockPos destination = targetPos.orElseGet(zone::getStartPosition);
+        if (targetPos.isEmpty() && villager.blockPosition().equals(destination)) {
+            return null;
         }
+        WalkTarget target = new WalkTarget(destination, speedModifier, targetPos.isPresent() ? 0 : 2);
+        villager.getBrain().setMemoryWithExpiry(MemoryModuleType.WALK_TARGET, target, BEHAVIOR_DURATION);
+        return target;
     }
 
     private Optional<BlockPos> findValidStrollPosition(Villager villager, IVillageZone zone) {

@@ -93,6 +93,23 @@ public class CommonConfig {
             .comment("Amount subtracted from the exhaustion multiplier per point of Endurance; must be finite and nonnegative")
             .define("enduranceReductionRate", DEFAULT_ENDURANCE_REDUCTION_RATE, Objects::nonNull);
 
+    private static final int DEFAULT_BASE_BREAK_INTERVAL = 600;
+    private static final double DEFAULT_BREAK_BASE_MULTIPLIER = 1.0;
+    private static final double DEFAULT_BREAK_SCALING_FACTOR = 1.47;
+    private static final int DEFAULT_BREAK_DURATION = 300;
+    private static final ForgeConfigSpec.IntValue BASE_BREAK_INTERVAL = BUILDER
+            .comment("Base ticks between work breaks before Endurance scaling")
+            .defineInRange("baseBreakInterval", DEFAULT_BASE_BREAK_INTERVAL, 1, Integer.MAX_VALUE);
+    private static final ForgeConfigSpec.DoubleValue BREAK_BASE_MULTIPLIER = BUILDER
+            .comment("Break interval multiplier at Endurance 1")
+            .defineInRange("breakBaseMultiplier", DEFAULT_BREAK_BASE_MULTIPLIER, 0.0, Double.MAX_VALUE);
+    private static final ForgeConfigSpec.DoubleValue BREAK_SCALING_FACTOR = BUILDER
+            .comment("Extra break interval multiplier per square root of Endurance above 1")
+            .defineInRange("breakScalingFactor", DEFAULT_BREAK_SCALING_FACTOR, 0.0, Double.MAX_VALUE);
+    private static final ForgeConfigSpec.IntValue BREAK_DURATION = BUILDER
+            .comment("Ticks spent on each work break, excluding travel back to the mine entrance")
+            .defineInRange("breakDuration", DEFAULT_BREAK_DURATION, 1, Integer.MAX_VALUE);
+
     private static final double DEFAULT_PHYSIQUE_GAIN_WEIGHT = 0.5;
     private static final double DEFAULT_INTELLECT_GAIN_WEIGHT = 1.0;
     private static final double DEFAULT_ENDURANCE_GAIN_WEIGHT = 4.0;
@@ -157,6 +174,10 @@ public class CommonConfig {
     public static volatile int treeDifficultyMultiplier = DEFAULT_TREE_DIFFICULTY_MULTIPLIER;
     public static volatile int baseActionDuration = DEFAULT_BASE_ACTION_DURATION;
     public static volatile int physiqueSpeedRate = DEFAULT_PHYSIQUE_SPEED_RATE;
+    public static volatile int baseBreakInterval = DEFAULT_BASE_BREAK_INTERVAL;
+    public static volatile double breakBaseMultiplier = DEFAULT_BREAK_BASE_MULTIPLIER;
+    public static volatile double breakScalingFactor = DEFAULT_BREAK_SCALING_FACTOR;
+    public static volatile int breakDuration = DEFAULT_BREAK_DURATION;
     public static double physiqueGainWeight = DEFAULT_PHYSIQUE_GAIN_WEIGHT;
     public static double intellectGainWeight = DEFAULT_INTELLECT_GAIN_WEIGHT;
     public static double enduranceGainWeight = DEFAULT_ENDURANCE_GAIN_WEIGHT;
@@ -167,6 +188,10 @@ public class CommonConfig {
     public static int itemHandlingDurationFor(int intellect) {
         long reduction = (long) intellect * intellectSpeedRate;
         return (int) Math.max(MIN_ITEM_HANDLING_DURATION, baseItemHandlingDuration - reduction);
+    }
+
+    public static double breakIntervalFor(int endurance) {
+        return baseBreakInterval * (breakBaseMultiplier + Math.sqrt(endurance - 1) * breakScalingFactor);
     }
 
     public static double exhaustionMultiplierFor(int endurance) {
@@ -193,6 +218,10 @@ public class CommonConfig {
         treeDifficultyMultiplier = TREE_DIFFICULTY_MULTIPLIER.get();
         baseActionDuration = BASE_ACTION_DURATION.get();
         physiqueSpeedRate = PHYSIQUE_SPEED_RATE.get();
+        baseBreakInterval = BASE_BREAK_INTERVAL.get();
+        breakBaseMultiplier = BREAK_BASE_MULTIPLIER.get();
+        breakScalingFactor = BREAK_SCALING_FACTOR.get();
+        breakDuration = BREAK_DURATION.get();
         physiqueGainWeight = PHYSIQUE_GAIN_WEIGHT.get();
         intellectGainWeight = INTELLECT_GAIN_WEIGHT.get();
         enduranceGainWeight = ENDURANCE_GAIN_WEIGHT.get();
