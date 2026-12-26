@@ -22,6 +22,7 @@ import org.sosly.villagetale.zone.type.Foundry;
 import org.sosly.villagetale.zone.type.Home;
 import org.sosly.villagetale.zone.type.Kitchen;
 import org.sosly.villagetale.zone.type.Pen;
+import org.sosly.villagetale.zone.type.Smithy;
 import org.sosly.villagetale.zone.type.Storage;
 import org.sosly.villagetale.zone.type.Tannery;
 import org.sosly.villagetale.zone.type.TownHall;
@@ -78,6 +79,7 @@ public class ZoneRegistry {
         event.register(Home.ID, new Home());
         event.register(Kitchen.ID, new Kitchen());
         event.register(Pen.ID, new Pen());
+        event.register(Smithy.ID, new Smithy());
         event.register(Storage.ID, new Storage());
         event.register(Tannery.ID, new Tannery());
         event.register(TownHall.ID, new TownHall());

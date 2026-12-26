@@ -8,10 +8,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.level.block.Block;
 import org.jetbrains.annotations.NotNull;
 import org.sosly.villagetale.api.IVillageZone;
-import org.sosly.villagetale.data.RecipeManager;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.VillagerHelper;
@@ -29,12 +27,6 @@ public class WhereShouldICraft extends VillagerSensor {
             return;
         }
 
-        Block craftingStation = RecipeManager.getInstance()
-                .getCraftingBlock(recipe).orElse(null);
-        if (craftingStation == null) {
-            return;
-        }
-
         IVillageZone zone = VillagesHelper.getWorkplaceZone(level, villager);
         if (zone == null) {
             return;
@@ -45,7 +37,7 @@ public class WhereShouldICraft extends VillagerSensor {
         }
 
         List<BlockPos> stations = zone.getAvailableClaims(level.getGameTime(),
-                Optional.of(state -> state.getBlock().equals(craftingStation)));
+                Optional.of(villager.getProfession().getWorkstationFilter(recipe)));
         if (stations.isEmpty()) {
             observe(level, villager, "unavailable");
             return;

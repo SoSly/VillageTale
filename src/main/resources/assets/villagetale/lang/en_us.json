@@ -94,6 +94,7 @@
 
   "itemGroup.villagetale": "VillageTale",
   "entity.villagetale.villager": "Villager",
+  "profession.villagetale.blacksmith": "Blacksmith",
   "profession.villagetale.butcher": "Butcher",
   "profession.villagetale.carpenter": "Carpenter",
   "profession.villagetale.commoner": "Commoner",
@@ -114,6 +115,7 @@
   "villagetale.zone.pen": "Pen",
   "villagetale.zone_setting.breeding_limit": "Breeding Limit",
   "villagetale.zone_setting.culling_limit": "Culling Limit",
+  "villagetale.zone.smithy": "Smithy",
   "villagetale.zone.storage": "Storage",
   "villagetale.zone.tannery": "Tannery",
   "villagetale.zone.townhall": "Town Hall",

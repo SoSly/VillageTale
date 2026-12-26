@@ -4,8 +4,11 @@ import java.lang.reflect.Field;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -15,10 +18,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.SmithingTransformRecipe;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.config.CommonConfig;
@@ -29,6 +38,9 @@ import org.sosly.villagetale.data.VillagerStats;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.entity.VillagerInventory;
 import org.sosly.villagetale.helper.ContainerHelper;
+import org.sosly.villagetale.helper.ItemMatcher;
+import org.sosly.villagetale.profession.professions.Blacksmith;
+import org.sosly.villagetale.profession.professions.Carpenter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -76,6 +88,7 @@ class CraftRecipeItemTest {
         when(inventory.getItem(1)).thenReturn(stick);
         when(villager.getInventory()).thenReturn(inventory);
         when(villager.getStats()).thenReturn(stats);
+        when(villager.getProfession()).thenReturn(new Carpenter());
         when(villager.getFoodData()).thenReturn(food);
         when(villager.getRandom()).thenReturn(random);
         when(villager.blockPosition()).thenReturn(BlockPos.ZERO);
@@ -87,6 +100,7 @@ class CraftRecipeItemTest {
         doNothing().when(behavior).markBusy(any(), anyInt());
         setField("workplace", workplace);
         setField("workstation", BlockPos.ZERO);
+        setField("workstationFilter", (Predicate<BlockState>) state -> true);
         setField("recipe", recipe);
         setField("ingredients", List.of(Ingredient.of(Items.OAK_PLANKS), Ingredient.of(Items.OAK_PLANKS),
                 Ingredient.of(Items.OAK_PLANKS), Ingredient.of(Items.STICK)));
@@ -227,6 +241,67 @@ class CraftRecipeItemTest {
     }
 
     @Test
+    void oneItemCannotPayForThreeIdenticalInputs() throws ReflectiveOperationException {
+        start(CraftingMethod.FAKE);
+        setField("craftingTicks", 194);
+        planks.setCount(1);
+        behavior.tickOrStop(level, villager, 195);
+        verifyNoInteractions(random, food);
+        verify(villager, never()).storeWorkOutput(any());
+        assertEquals(1, planks.getCount());
+        assertEquals(1, stick.getCount());
+    }
+
+    @Test
+    void upgradesActualGearInRecipeOrderAndConsumesOneOfEachInput() throws ReflectiveOperationException {
+        SmithingTransformRecipe upgrade = new SmithingTransformRecipe(new ResourceLocation("test", "upgrade"),
+                Ingredient.of(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE), Ingredient.of(Items.DIAMOND_PICKAXE),
+                Ingredient.of(Items.NETHERITE_INGOT), new ItemStack(Items.NETHERITE_PICKAXE));
+        ItemStack base = new ItemStack(Items.DIAMOND_PICKAXE);
+        base.setHoverName(Component.literal("Old Faithful"));
+        base.setDamageValue(101);
+        base.enchant(Enchantments.BLOCK_EFFICIENCY, 4);
+        ItemStack ingots = new ItemStack(Items.NETHERITE_INGOT, 2);
+        ItemStack templates = new ItemStack(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE, 2);
+        VillagerInventory inventory = villager.getInventory();
+        when(inventory.getContainerSize()).thenReturn(3);
+        when(inventory.getItem(0)).thenReturn(ingots);
+        when(inventory.getItem(1)).thenReturn(templates);
+        when(inventory.getItem(2)).thenReturn(base);
+        when(level.getBlockState(BlockPos.ZERO)).thenReturn(Blocks.SMITHING_TABLE.defaultBlockState());
+        setField("workstationFilter", new Blacksmith().getWorkstationFilter(upgrade));
+        setField("recipe", upgrade);
+        setField("ingredients", ItemMatcher.smithingInputs(upgrade));
+        start(CraftingMethod.FAKE);
+        setField("craftingTicks", 155);
+        behavior.tickOrStop(level, villager, 156);
+
+        ArgumentCaptor<ItemStack> result = ArgumentCaptor.forClass(ItemStack.class);
+        verify(villager).storeWorkOutput(result.capture());
+        assertEquals(Items.NETHERITE_PICKAXE, result.getValue().getItem());
+        assertEquals("Old Faithful", result.getValue().getHoverName().getString());
+        assertEquals(101, result.getValue().getDamageValue());
+        assertEquals(4, EnchantmentHelper.getItemEnchantmentLevel(Enchantments.BLOCK_EFFICIENCY, result.getValue()));
+        assertEquals(1, templates.getCount());
+        assertEquals(1, ingots.getCount());
+        assertEquals(0, base.getCount());
+    }
+
+    @Test
+    void replacingTheAnvilWithACraftingTableStopsWorkBeforeConsumption() throws ReflectiveOperationException {
+        setField("workstationFilter", new Blacksmith().getWorkstationFilter(recipe));
+        when(level.getBlockState(BlockPos.ZERO)).thenReturn(Blocks.CRAFTING_TABLE.defaultBlockState());
+        start(CraftingMethod.FAKE);
+        setField("craftingTicks", 194);
+        behavior.tickOrStop(level, villager, 195);
+        verify(behavior).doStop(level, villager, 195);
+        verifyNoInteractions(random, food);
+        verify(villager, never()).storeWorkOutput(any());
+        assertEquals(3, planks.getCount());
+        assertEquals(1, stick.getCount());
+    }
+
+    @Test
     void failedInteractionDoesNotTouchTheWorkstation() throws ReflectiveOperationException {
         start(CraftingMethod.INTERACTION);
         when(random.nextDouble()).thenReturn(0.8);
@@ -234,7 +309,7 @@ class CraftRecipeItemTest {
         tickFromTo(1, 38);
         verifyNoInteractions(random, food);
         behavior.tickOrStop(level, villager, 39);
-        verifyNoInteractions(level);
+        verify(level, never()).clip(any());
         assertFailure(2, 1, 0.2F, 39);
     }
 

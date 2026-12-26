@@ -8,6 +8,7 @@ import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.SmithingTransformRecipe;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.IWantedItem;
 import org.sosly.villagetale.data.WantedItem;
@@ -19,6 +20,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 public enum ItemMatcher {
@@ -94,6 +96,12 @@ public enum ItemMatcher {
                 return List.of();
             }
 
+            if (recipe instanceof SmithingTransformRecipe upgrade) {
+                return smithingInputs(upgrade).stream()
+                        .<IWantedItem>map(input -> new WantedItem(input, 1, 0))
+                        .toList();
+            }
+
             Map<String, Pair<Ingredient, Integer>> ingredientMap = new HashMap<>();
 
             for (Ingredient ingredient : recipe.getIngredients()) {
@@ -133,7 +141,7 @@ public enum ItemMatcher {
                 int inventoryCount = countIngredientInInventory(inventory, ingredient);
 
                 if (inventoryCount < neededCount) {
-                    wantedItems.add(new WantedItem(ingredient::test, neededCount, 0));
+                    wantedItems.add(new WantedItem(ingredient::test, neededCount, neededCount - 1));
                 }
             }
 
@@ -151,6 +159,10 @@ public enum ItemMatcher {
             return count;
         }
     };
+
+    public static List<Predicate<ItemStack>> smithingInputs(SmithingTransformRecipe recipe) {
+        return List.of(recipe::isTemplateIngredient, recipe::isBaseIngredient, recipe::isAdditionIngredient);
+    }
 
     public abstract List<IWantedItem> getFor(Villager villager);
 }

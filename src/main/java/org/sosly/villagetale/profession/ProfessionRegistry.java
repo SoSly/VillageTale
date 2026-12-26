@@ -11,6 +11,7 @@ import net.minecraftforge.fml.common.Mod;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.IProfession;
 import org.sosly.villagetale.event.RegisterProfessionsEvent;
+import org.sosly.villagetale.profession.professions.Blacksmith;
 import org.sosly.villagetale.profession.professions.Butcher;
 import org.sosly.villagetale.profession.professions.Carpenter;
 import org.sosly.villagetale.profession.professions.Commoner;
@@ -52,6 +53,7 @@ public class ProfessionRegistry {
 
     @SubscribeEvent
     public static void onRegisterProfessions(RegisterProfessionsEvent event) {
+        event.register(new Blacksmith());
         event.register(new Butcher());
         event.register(new Carpenter());
         event.register(new Commoner());

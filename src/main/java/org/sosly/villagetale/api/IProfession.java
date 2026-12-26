@@ -4,6 +4,8 @@ import com.google.common.collect.ImmutableList;
 import com.google.gson.JsonObject;
 import com.mojang.datafixers.util.Pair;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Predicate;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ai.Brain;
@@ -13,6 +15,8 @@ import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
 import net.minecraft.world.entity.schedule.Schedule;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.level.block.state.BlockState;
+import org.sosly.villagetale.data.RecipeManager;
 import org.sosly.villagetale.data.matchers.ItemOrTagMatcher;
 import org.sosly.villagetale.entity.Villager;
 
@@ -58,6 +62,22 @@ public interface IProfession {
     default boolean canLearnRecipe(Recipe<?> recipe, RegistryAccess registries) {
         ItemOrTagMatcher items = getLearnableItems();
         return items.isEmpty() || items.matches(recipe.getResultItem(registries));
+    }
+
+    /**
+     * Selects the workstations this profession can use for a recipe.
+     */
+    default Predicate<BlockState> getWorkstationFilter(Recipe<?> recipe) {
+        return RecipeManager.getInstance().getCraftingBlock(recipe)
+                .<Predicate<BlockState>>map(block -> state -> state.is(block))
+                .orElse(state -> false);
+    }
+
+    /**
+     * Gets the sound played while this profession works on a recipe.
+     */
+    default Optional<ResourceLocation> getCraftingSound(Recipe<?> recipe) {
+        return RecipeManager.getInstance().getCraftingSound(recipe);
     }
 
     /**

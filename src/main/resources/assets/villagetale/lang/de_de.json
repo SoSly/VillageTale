@@ -94,6 +94,7 @@
 
   "itemGroup.villagetale": "VillageTale",
   "entity.villagetale.villager": "Dörfler",
+  "profession.villagetale.blacksmith": "Schmied",
   "profession.villagetale.carpenter": "Zimmermann",
   "profession.villagetale.fisher": "Fischer",
   "profession.villagetale.smelter": "Schmelzer",
@@ -101,6 +102,7 @@
   "villagetale.zone.none": "Zone",
   "villagetale.zone.dock": "Dock",
   "villagetale.zone.foundry": "Gießerei",
+  "villagetale.zone.smithy": "Schmiede",
   "villagetale.zone.storage": "Lager",
   "villagetale.zone.tannery": "Gerberei",
   "villagetale.zone.townhall": "Rathaus",

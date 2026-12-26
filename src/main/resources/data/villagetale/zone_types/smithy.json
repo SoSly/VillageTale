@@ -1,0 +1,9 @@
+{
+  "claims": {
+    "type": "block",
+    "values": [
+      "#minecraft:anvil",
+      "minecraft:smithing_table"
+    ]
+  }
+}

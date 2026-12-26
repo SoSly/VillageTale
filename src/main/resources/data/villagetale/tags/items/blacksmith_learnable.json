@@ -1,0 +1,19 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:tools",
+    "#forge:tools",
+    "#forge:armors",
+    "#forge:shears",
+    "minecraft:bucket",
+    "minecraft:chain",
+    "minecraft:iron_bars",
+    "minecraft:iron_door",
+    "minecraft:iron_trapdoor",
+    "minecraft:flint_and_steel"
+  ],
+  "remove": [
+    "#villagetale:carpenter_learnable",
+    "#villagetale:tanner_learnable"
+  ]
+}
