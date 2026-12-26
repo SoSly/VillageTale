@@ -74,6 +74,13 @@ public interface IProfession {
     }
 
     /**
+     * Determines when to swing and play the crafting sound during one craft.
+     */
+    default boolean shouldAnimateCrafting(int elapsedTicks, int totalTicks, int ingredientCount) {
+        return elapsedTicks % 10 == 0;
+    }
+
+    /**
      * Gets the sound played while this profession works on a recipe.
      */
     default Optional<ResourceLocation> getCraftingSound(Recipe<?> recipe) {

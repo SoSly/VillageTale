@@ -3,6 +3,7 @@ package org.sosly.villagetale.entity.ai.behavior;
 import java.lang.reflect.Field;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Predicate;
 import net.minecraft.SharedConstants;
@@ -12,6 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.control.LookControl;
 import net.minecraft.world.item.ItemStack;
@@ -238,6 +240,35 @@ class CraftRecipeItemTest {
         verifyNoInteractions(random, food);
         verify(villager, never()).storeWorkOutput(any());
         assertEquals(3, planks.getCount());
+    }
+
+    @Test
+    void blacksmithStrikesOncePerAxeInputButNotForTheOutput() throws ReflectiveOperationException {
+        Blacksmith smith = mock(Blacksmith.class, CALLS_REAL_METHODS);
+        doReturn(Optional.empty()).when(smith).getCraftingSound(recipe);
+        when(villager.getProfession()).thenReturn(smith);
+        when(villager.getInventory().getItem(0)).thenReturn(new ItemStack(Items.IRON_INGOT, 3));
+        stick.setCount(2);
+        Ingredient iron = Ingredient.of(Items.IRON_INGOT);
+        Ingredient handle = Ingredient.of(Items.STICK);
+        setField("ingredients", List.of(iron, iron, handle, iron, handle));
+        ItemStack axe = new ItemStack(Items.IRON_AXE);
+        when(recipe.getResultItem(null)).thenReturn(axe);
+        start(CraftingMethod.FAKE);
+
+        for (int action = 1; action <= 5; action++) {
+            int strikeTick = action * 39;
+            tickFromTo(strikeTick - 38, strikeTick - 1);
+            verify(smith, times(action - 1)).getCraftingSound(recipe);
+            behavior.tickOrStop(level, villager, strikeTick);
+            verify(smith, times(action)).getCraftingSound(recipe);
+        }
+        tickFromTo(196, 233);
+        verify(villager, never()).storeWorkOutput(any());
+        behavior.tickOrStop(level, villager, 234);
+        verify(villager).storeWorkOutput(axe);
+        verify(villager, times(5)).swing(InteractionHand.MAIN_HAND);
+        verify(smith, times(5)).getCraftingSound(recipe);
     }
 
     @Test

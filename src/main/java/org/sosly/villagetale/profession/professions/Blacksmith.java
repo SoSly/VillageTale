@@ -47,6 +47,12 @@ public class Blacksmith extends AbstractProfession {
     }
 
     @Override
+    public boolean shouldAnimateCrafting(int elapsedTicks, int totalTicks, int ingredientCount) {
+        int ticksPerAction = totalTicks / (ingredientCount + 1);
+        return elapsedTicks < totalTicks && elapsedTicks % ticksPerAction == 0;
+    }
+
+    @Override
     public Optional<ResourceLocation> getCraftingSound(Recipe<?> recipe) {
         return Optional.of(SoundEvents.ANVIL_USE.getLocation());
     }

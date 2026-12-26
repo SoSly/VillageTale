@@ -27,6 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.NotNull;
+import org.sosly.villagetale.api.IProfession;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.config.CommonConfig;
 import org.sosly.villagetale.data.CraftingMethod;
@@ -45,6 +46,7 @@ public class CraftRecipeItem extends VillagerBehavior {
     private static final double MAX_SUCCESS_PERCENT = 99.0;
     private boolean claimed;
     private Recipe<?> recipe;
+    private IProfession profession;
     private List<? extends Predicate<ItemStack>> ingredients;
     private Predicate<BlockState> workstationFilter;
     private BlockPos workstation;
@@ -102,6 +104,7 @@ public class CraftRecipeItem extends VillagerBehavior {
 
     @Override
     protected void onStart(@NotNull ServerLevel level, Villager villager, long gameTime) {
+        profession = villager.getProfession();
         craftingTicks = 0;
         int actions = craftingMethod == CraftingMethod.FAKE ? ingredients.size() + 1 : 1;
         timing = WorkstationTiming.start(gameTime, TRAVEL_TICKS, actions, villager.getStats().getIntellect());
@@ -132,6 +135,7 @@ public class CraftRecipeItem extends VillagerBehavior {
 
         this.claimed = false;
         this.recipe = null;
+        this.profession = null;
         this.ingredients = null;
         this.workstation = null;
         this.workstationFilter = null;
@@ -238,7 +242,7 @@ public class CraftRecipeItem extends VillagerBehavior {
     }
 
     private void animateCrafting(ServerLevel level, Villager villager) {
-        if (craftingTicks % 10 != 0) {
+        if (!profession.shouldAnimateCrafting(craftingTicks, timing.handlingTicks(), ingredients.size())) {
             return;
         }
 
@@ -249,7 +253,7 @@ public class CraftRecipeItem extends VillagerBehavior {
         );
         villager.swing(InteractionHand.MAIN_HAND);
 
-        ResourceLocation soundLocation = villager.getProfession().getCraftingSound(recipe).orElse(null);
+        ResourceLocation soundLocation = profession.getCraftingSound(recipe).orElse(null);
         if (soundLocation == null) {
             return;
         }
