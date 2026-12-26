@@ -8,6 +8,7 @@ import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import org.sosly.villagetale.data.VillagerActivity;
+import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.event.VillagerActivityEvent;
 
@@ -70,6 +71,10 @@ abstract class VillagerBehavior extends Behavior<Villager> {
     }
 
     protected void onStop(ServerLevel level, Villager villager, long gameTime) {
+    }
+
+    protected final void markBusy(Villager villager, int duration) {
+        villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.BUSY.get(), true, duration);
     }
 
     protected final void applyWorkExhaustion(Villager villager, float exhaustion) {

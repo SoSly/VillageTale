@@ -36,6 +36,22 @@ class CommonConfigTest {
     }
 
     @Test
+    void scalesHandlingTimeWithConfiguredIntellectRateAndClampsEachAction() {
+        CommentedConfig config = CommentedConfig.inMemory();
+        SPEC.correct(config);
+        config.set(List.of("Village Tale Config", "Villager Settings", "baseItemHandlingDuration"), 30);
+        config.set(List.of("Village Tale Config", "Villager Settings", "intellectSpeedRate"), 2);
+        SPEC.setConfig(config);
+        CommonConfig.onLoad(null);
+        assertEquals(10, CommonConfig.itemHandlingDurationFor(10));
+        assertEquals(5, CommonConfig.itemHandlingDurationFor(20));
+
+        load(1.0, 0.03);
+        assertEquals(39, CommonConfig.itemHandlingDurationFor(1));
+        assertEquals(20, CommonConfig.itemHandlingDurationFor(20));
+    }
+
+    @Test
     void keepsDefaultsWhenTheFirstPairIsInvalid() {
         load(0.5, 0.03);
         assertEquals(0.97, CommonConfig.exhaustionMultiplierFor(1));

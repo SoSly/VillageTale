@@ -35,8 +35,7 @@ import org.sosly.villagetale.helper.VillagerHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
 
 public class CraftRecipeItem extends VillagerBehavior {
-    private static final int BEHAVIOR_DURATION = 200;
-    private static final int CRAFTING_DURATION = 60;
+    private static final int TRAVEL_TICKS = 200;
     private static final float DIRECT_CRAFTING_EXHAUSTION = 0.3F;
     private static final float WORKSTATION_LOADING_EXHAUSTION = 0.2F;
     private static final double MAX_SUCCESS_PERCENT = 99.0;
@@ -46,6 +45,7 @@ public class CraftRecipeItem extends VillagerBehavior {
     private BlockPos workstation;
     private IVillageZone workplace;
     private CraftingMethod craftingMethod;
+    private WorkstationTiming timing;
     private int craftingTicks;
 
     public CraftRecipeItem() {
@@ -54,7 +54,7 @@ public class CraftRecipeItem extends VillagerBehavior {
                 MemoryModuleTypes.NEAREST_WORKSTATION.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.CURRENT_RECIPE.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.BUSY.get(), MemoryStatus.VALUE_ABSENT
-        ), BEHAVIOR_DURATION);
+        ));
     }
 
     @Override
@@ -79,7 +79,6 @@ public class CraftRecipeItem extends VillagerBehavior {
             return false;
         }
 
-        this.craftingTicks = 0;
         this.recipe = recipe;
         this.ingredients = recipe.getIngredients().stream().filter(ingredient -> !ingredient.isEmpty()).toList();
         this.workstation = pos;
@@ -91,19 +90,22 @@ public class CraftRecipeItem extends VillagerBehavior {
 
     @Override
     protected void onStart(@NotNull ServerLevel level, Villager villager, long gameTime) {
-        claimed = workplace.claim(workstation, villager.getUUID(), BEHAVIOR_DURATION, gameTime);
+        craftingTicks = 0;
+        int actions = craftingMethod == CraftingMethod.FAKE ? ingredients.size() + 1 : 1;
+        timing = WorkstationTiming.start(gameTime, TRAVEL_TICKS, actions, villager.getStats().getIntellect());
+        claimed = workplace.claim(workstation, villager.getUUID(), timing.reservationTicks(), gameTime);
         if (!claimed) {
             return;
         }
 
-        villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.BUSY.get(), true, BEHAVIOR_DURATION);
+        markBusy(villager, timing.reservationTicks());
 
         if (villager.blockPosition().closerThan(workstation, CommonConfig.interactionDistance)) {
             return;
         }
 
         villager.getBrain().setMemoryWithExpiry(MemoryModuleType.WALK_TARGET,
-                new WalkTarget(workstation, 0.5f, 1), 200L);
+                new WalkTarget(workstation, 0.5f, 1), TRAVEL_TICKS);
     }
 
     @Override
@@ -125,6 +127,11 @@ public class CraftRecipeItem extends VillagerBehavior {
     }
 
     @Override
+    protected boolean timedOut(long gameTime) {
+        return timing.timedOut(gameTime);
+    }
+
+    @Override
     protected boolean canStillUse(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
         return claimed;
     }
@@ -141,12 +148,16 @@ public class CraftRecipeItem extends VillagerBehavior {
 
         villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
 
-        if (craftingMethod == CraftingMethod.FAKE && craftingTicks++ < CRAFTING_DURATION) {
+        craftingTicks++;
+        if (craftingMethod == CraftingMethod.FAKE) {
             animateCrafting(level, villager);
+        }
+        if (craftingTicks < timing.handlingTicks()) {
             return;
         }
 
         if (!hasAllIngredients(villager.getInventory())) {
+            doStop(level, villager, gameTime);
             return;
         }
 
@@ -180,6 +191,10 @@ public class CraftRecipeItem extends VillagerBehavior {
 
         consumeIngredients(villager.getInventory());
         produceResult(level, villager);
+        craftingTicks = 0;
+        if (timedOut(gameTime + timing.handlingTicks()) || !hasAllIngredients(villager.getInventory())) {
+            doStop(level, villager, gameTime);
+        }
     }
 
     private double successChance(int intellect) {

@@ -55,6 +55,16 @@ public class CommonConfig {
             .comment("Crafting success percentage points gained per Intellect point")
             .defineInRange("intellectMultiplier", DEFAULT_INTELLECT_MULTIPLIER, 0.0, Double.MAX_VALUE);
 
+    private static final int MIN_ITEM_HANDLING_DURATION = 5;
+    private static final int DEFAULT_BASE_ITEM_HANDLING_DURATION = 40;
+    private static final int DEFAULT_INTELLECT_SPEED_RATE = 1;
+    private static final ForgeConfigSpec.IntValue BASE_ITEM_HANDLING_DURATION = BUILDER
+            .comment("Ticks per crafting or workstation handling action before Intellect reduction")
+            .defineInRange("baseItemHandlingDuration", DEFAULT_BASE_ITEM_HANDLING_DURATION, 0, Integer.MAX_VALUE);
+    private static final ForgeConfigSpec.IntValue INTELLECT_SPEED_RATE = BUILDER
+            .comment("Ticks removed per Intellect point, down to a minimum of 5 ticks per action")
+            .defineInRange("intellectSpeedRate", DEFAULT_INTELLECT_SPEED_RATE, 0, Integer.MAX_VALUE);
+
     private static final double DEFAULT_ENDURANCE_EXHAUSTION_MULTIPLIER = 1.0;
     private static final double DEFAULT_ENDURANCE_REDUCTION_RATE = 0.03;
 
@@ -124,12 +134,19 @@ public class CommonConfig {
     public static volatile int recipeCapacityMultiplier = DEFAULT_RECIPE_CAPACITY_MULTIPLIER;
     public static volatile int uniqueMultiplier = DEFAULT_UNIQUE_MULTIPLIER;
     public static volatile double intellectMultiplier = DEFAULT_INTELLECT_MULTIPLIER;
+    public static volatile int baseItemHandlingDuration = DEFAULT_BASE_ITEM_HANDLING_DURATION;
+    public static volatile int intellectSpeedRate = DEFAULT_INTELLECT_SPEED_RATE;
     public static double physiqueGainWeight = DEFAULT_PHYSIQUE_GAIN_WEIGHT;
     public static double intellectGainWeight = DEFAULT_INTELLECT_GAIN_WEIGHT;
     public static double enduranceGainWeight = DEFAULT_ENDURANCE_GAIN_WEIGHT;
     public static int statGainDifficulty = DEFAULT_STAT_GAIN_DIFFICULTY;
     private static volatile EnduranceExhaustion enduranceExhaustion = new EnduranceExhaustion(
             DEFAULT_ENDURANCE_EXHAUSTION_MULTIPLIER, DEFAULT_ENDURANCE_REDUCTION_RATE);
+
+    public static int itemHandlingDurationFor(int intellect) {
+        long reduction = (long) intellect * intellectSpeedRate;
+        return (int) Math.max(MIN_ITEM_HANDLING_DURATION, baseItemHandlingDuration - reduction);
+    }
 
     public static double exhaustionMultiplierFor(int endurance) {
         return enduranceExhaustion.multiplierFor(endurance);
@@ -149,6 +166,8 @@ public class CommonConfig {
         recipeCapacityMultiplier = RECIPE_CAPACITY_MULTIPLIER.get();
         uniqueMultiplier = UNIQUE_MULTIPLIER.get();
         intellectMultiplier = INTELLECT_MULTIPLIER.get();
+        baseItemHandlingDuration = BASE_ITEM_HANDLING_DURATION.get();
+        intellectSpeedRate = INTELLECT_SPEED_RATE.get();
         physiqueGainWeight = PHYSIQUE_GAIN_WEIGHT.get();
         intellectGainWeight = INTELLECT_GAIN_WEIGHT.get();
         enduranceGainWeight = ENDURANCE_GAIN_WEIGHT.get();

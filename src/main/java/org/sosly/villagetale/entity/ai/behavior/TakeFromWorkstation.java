@@ -25,14 +25,12 @@ import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.ContainerHelper;
 
 public class TakeFromWorkstation extends VillagerBehavior {
-    private static final int BEHAVIOR_DURATION = 100;
-    private static final int CLAIM_DURATION = 60;
-    private static final int SEARCH_DURATION = 40;
+    private static final int TRAVEL_TICKS = 100;
 
     private BlockPos targetWorkstation;
-    private boolean atWorkstation;
     private boolean workstationClaimed;
-    private int searchTicks;
+    private WorkstationTiming timing;
+    private int collectionTicks;
     private IVillageZone claimedZone;
 
     public TakeFromWorkstation() {
@@ -40,7 +38,7 @@ public class TakeFromWorkstation extends VillagerBehavior {
             MemoryModuleTypes.WORKSTATION_OUTPUT_READY.get(), MemoryStatus.VALUE_PRESENT,
             MemoryModuleTypes.NEAREST_WORKSTATION.get(), MemoryStatus.VALUE_PRESENT,
             MemoryModuleTypes.BUSY.get(), MemoryStatus.VALUE_ABSENT
-        ), BEHAVIOR_DURATION);
+        ));
     }
 
     @Override
@@ -56,18 +54,23 @@ public class TakeFromWorkstation extends VillagerBehavior {
 
     @Override
     protected void onStart(ServerLevel level, Villager villager, long gameTime) {
-        this.atWorkstation = false;
         this.workstationClaimed = false;
-        this.searchTicks = 0;
+        this.collectionTicks = 0;
         this.claimedZone = null;
+        this.timing = WorkstationTiming.start(gameTime, TRAVEL_TICKS, 1, villager.getStats().getIntellect());
 
-        villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.BUSY.get(), true, BEHAVIOR_DURATION);
+        markBusy(villager, timing.reservationTicks());
         int closeEnoughDistance = (int) (CommonConfig.interactionDistance / 2);
         villager.getBrain().setMemoryWithExpiry(MemoryModuleType.WALK_TARGET,
             new WalkTarget(this.targetWorkstation, 0.5F, closeEnoughDistance), 200L);
 
         VillageTale.LOGGER.debug("TakeFromWorkstation started walking to {} for villager {}",
             this.targetWorkstation, villager.getId());
+    }
+
+    @Override
+    protected boolean timedOut(long gameTime) {
+        return timing.timedOut(gameTime);
     }
 
     @Override
@@ -86,14 +89,14 @@ public class TakeFromWorkstation extends VillagerBehavior {
             return;
         }
 
-        if (!this.atWorkstation) {
+        if (!this.workstationClaimed) {
             handleArrival(level, villager, gameTime);
             return;
         }
 
-        this.searchTicks++;
+        this.collectionTicks++;
 
-        if (this.searchTicks < SEARCH_DURATION) {
+        if (this.collectionTicks < timing.handlingTicks()) {
             int closeEnoughDistance = (int) (CommonConfig.interactionDistance / 2);
             villager.getBrain().setMemoryWithExpiry(MemoryModuleType.WALK_TARGET,
                 new WalkTarget(this.targetWorkstation, 0.5F, closeEnoughDistance), 20L);
@@ -107,16 +110,12 @@ public class TakeFromWorkstation extends VillagerBehavior {
         }
 
         extractItems(level, villager);
-        clearMemories(villager);
-        stopBehavior(villager);
+        doStop(level, villager, gameTime);
     }
 
     private void handleArrival(ServerLevel level, Villager villager, long gameTime) {
-        this.atWorkstation = true;
-        this.searchTicks = 0;
-
         if (!claimWorkstation(level, villager, gameTime)) {
-            stopBehavior(villager);
+            doStop(level, villager, gameTime);
             return;
         }
 
@@ -125,6 +124,7 @@ public class TakeFromWorkstation extends VillagerBehavior {
 
     @Override
     protected void onStop(ServerLevel level, Villager villager, long gameTime) {
+        villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
         villager.getBrain().eraseMemory(MemoryModuleTypes.BUSY.get());
         releaseWorkstation();
         clearMemories(villager);
@@ -142,7 +142,7 @@ public class TakeFromWorkstation extends VillagerBehavior {
             return false;
         }
 
-        boolean claimed = zone.claim(this.targetWorkstation, villager.getUUID(), CLAIM_DURATION, gameTime);
+        boolean claimed = zone.claim(this.targetWorkstation, villager.getUUID(), timing.reservationTicks(), gameTime);
         if (!claimed) {
             VillageTale.LOGGER.debug("TakeFromWorkstation failed to claim workstation at {} for villager {}",
                 this.targetWorkstation, villager.getId());
@@ -220,13 +220,8 @@ public class TakeFromWorkstation extends VillagerBehavior {
 
     private void resetState() {
         this.targetWorkstation = null;
-        this.atWorkstation = false;
         this.workstationClaimed = false;
-        this.searchTicks = 0;
+        this.collectionTicks = 0;
         this.claimedZone = null;
-    }
-
-    private void stopBehavior(Villager villager) {
-        villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
     }
 }
