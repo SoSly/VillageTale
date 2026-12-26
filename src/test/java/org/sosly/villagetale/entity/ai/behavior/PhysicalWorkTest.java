@@ -9,6 +9,8 @@ import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
@@ -42,6 +44,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
@@ -169,7 +172,7 @@ class PhysicalWorkTest {
         doNothing().when(work).markBusy(any(), anyInt());
         doNothing().when(work).cast(level, villager);
         when(worldRandom.nextIntBetweenInclusive(120, 680)).thenReturn(680, 120);
-        when(roll.nextInt(100)).thenReturn(90);
+        when(roll.nextInt(100)).thenReturn(99);
 
         work.onStart(level, villager, 0L);
         verify(work).markBusy(villager, 960);
@@ -177,7 +180,16 @@ class PhysicalWorkTest {
         verify(work, never()).cast(level, villager);
         work.tickOrStop(level, villager, 39);
         verify(work).cast(level, villager);
-        tick(work, 40, 757);
+        work.tickOrStop(level, villager, 40);
+        verify(level).playSound(isNull(), eq(BlockPos.ZERO.east()), eq(SoundEvents.FISHING_BOBBER_SPLASH),
+                eq(SoundSource.NEUTRAL), eq(0.25F), anyFloat());
+        tick(work, 41, 718);
+        verify(level, never()).playSound(isNull(), eq(BlockPos.ZERO.east()), eq(SoundEvents.FISHING_BOBBER_SPLASH),
+                eq(SoundSource.NEUTRAL), eq(0.5F), anyFloat());
+        work.tickOrStop(level, villager, 719);
+        verify(level).playSound(isNull(), eq(BlockPos.ZERO.east()), eq(SoundEvents.FISHING_BOBBER_SPLASH),
+                eq(SoundSource.NEUTRAL), eq(0.5F), anyFloat());
+        tick(work, 720, 757);
         verifyNoInteractions(roll, food);
         work.tickOrStop(level, villager, 758);
         verify(roll).nextInt(100);
@@ -189,7 +201,14 @@ class PhysicalWorkTest {
         stats.setPhysique(20);
         work.onStart(level, villager, 800L);
         assertEquals(160, work.duration);
-        assertEquals(0, work.workTicks);
+        tick(work, 801, 819);
+        verify(work).cast(level, villager);
+        work.tickOrStop(level, villager, 820);
+        verify(work, times(2)).cast(level, villager);
+        tick(work, 821, 960);
+        verify(roll, times(2)).nextInt(100);
+        assertEquals(2, rod.getDamageValue());
+        assertFalse(work.canStillUse(level, villager, 961));
     }
 
     @Test

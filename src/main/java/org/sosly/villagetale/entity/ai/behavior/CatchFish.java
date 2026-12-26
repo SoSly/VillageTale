@@ -31,10 +31,19 @@ public class CatchFish extends PhysicalWork {
     private static final int MAX_BITE_TICKS = 680;
     private static final float WORK_EXHAUSTION = 0.5f;
 
+    private enum Phase {
+        CASTING,
+        WAITING_FOR_BITE,
+        REELING_IN,
+        FINISHED
+    }
+
     private BlockPos fishingSpot;
     private BlockPos standingSpot;
-    private int castTick;
-    private int biteTick;
+    private Phase currentPhase = Phase.FINISHED;
+    private int phaseTicks;
+    private int actionDuration;
+    private int biteDelay;
     private ItemStack rod = ItemStack.EMPTY;
     private IVillageZone workplace;
     private FishingBobber bobber;
@@ -83,9 +92,10 @@ public class CatchFish extends PhysicalWork {
 
     @Override
     protected void onStart(@NotNull ServerLevel level, Villager villager, long gameTime) {
-        castTick = Math.min(actionTicks(villager), (MAX_WORK_TICKS - MAX_BITE_TICKS) / 2);
-        biteTick = castTick + level.getRandom().nextIntBetweenInclusive(MIN_BITE_TICKS, MAX_BITE_TICKS);
-        int reservation = startWork(gameTime, biteTick + castTick);
+        actionDuration = Math.min(actionTicks(villager), (MAX_WORK_TICKS - MAX_BITE_TICKS) / 2);
+        biteDelay = level.getRandom().nextIntBetweenInclusive(MIN_BITE_TICKS, MAX_BITE_TICKS);
+        int reservation = startWork(gameTime, 2 * actionDuration + biteDelay);
+        beginPhase(Phase.CASTING);
         markBusy(villager, reservation);
         villager.equipWorkItem(rod);
 
@@ -105,6 +115,7 @@ public class CatchFish extends PhysicalWork {
             this.bobber.discard();
         }
 
+        beginPhase(Phase.FINISHED);
         this.fishingSpot = null;
         this.standingSpot = null;
         this.rod = ItemStack.EMPTY;
@@ -114,7 +125,7 @@ public class CatchFish extends PhysicalWork {
 
     @Override
     protected boolean canStillUse(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
-        return workTicks < duration && (bobber == null || !bobber.isRemoved());
+        return currentPhase != Phase.FINISHED && (bobber == null || !bobber.isRemoved());
     }
 
     @Override
@@ -132,16 +143,50 @@ public class CatchFish extends PhysicalWork {
         );
 
         villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
-        workTicks++;
-        if (workTicks == castTick) {
-            cast(level, villager);
-        } else if (workTicks == castTick + 1) {
-            level.playSound(null, fishingSpot, SoundEvents.FISHING_BOBBER_SPLASH, SoundSource.NEUTRAL, 0.25F, 1.0F + (level.getRandom().nextFloat() - level.getRandom().nextFloat()) * 0.4F);
-        } else if (workTicks == biteTick) {
-            level.playSound(null, fishingSpot, SoundEvents.FISHING_BOBBER_SPLASH, SoundSource.NEUTRAL, 0.5F, 1.2F + (level.getRandom().nextFloat() - level.getRandom().nextFloat()) * 0.4F);
-        } else if (workTicks == duration) {
-            retrieve(level, villager);
+        phaseTicks++;
+        switch (currentPhase) {
+            case CASTING -> tickCasting(level, villager);
+            case WAITING_FOR_BITE -> tickWaitingForBite(level);
+            case REELING_IN -> tickReelingIn(level, villager);
+            default -> { }
         }
+    }
+
+    private void beginPhase(Phase phase) {
+        currentPhase = phase;
+        phaseTicks = 0;
+    }
+
+    private void tickCasting(ServerLevel level, Villager villager) {
+        if (phaseTicks < actionDuration) {
+            return;
+        }
+        cast(level, villager);
+        beginPhase(Phase.WAITING_FOR_BITE);
+    }
+
+    private void tickWaitingForBite(ServerLevel level) {
+        if (phaseTicks == 1) {
+            splash(level, 0.25F, 1.0F);
+        }
+        if (phaseTicks < biteDelay) {
+            return;
+        }
+        splash(level, 0.5F, 1.2F);
+        beginPhase(Phase.REELING_IN);
+    }
+
+    private void tickReelingIn(ServerLevel level, Villager villager) {
+        if (phaseTicks < actionDuration) {
+            return;
+        }
+        retrieve(level, villager);
+        beginPhase(Phase.FINISHED);
+    }
+
+    private void splash(ServerLevel level, float volume, float pitch) {
+        float variation = (level.getRandom().nextFloat() - level.getRandom().nextFloat()) * 0.4F;
+        level.playSound(null, fishingSpot, SoundEvents.FISHING_BOBBER_SPLASH, SoundSource.NEUTRAL, volume, pitch + variation);
     }
 
     void cast(ServerLevel level, Villager villager) {
