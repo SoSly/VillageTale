@@ -95,9 +95,9 @@ class MineLayoutTest {
             return pos.getY() == 0 && pos.getZ() == 0 && pos.getX() > -16 && pos.getX() <= 0
                     ? Blocks.CAVE_AIR.defaultBlockState() : Blocks.STONE.defaultBlockState();
         });
-        assertFalse(MineSurvey.largePocket(level, BlockPos.ZERO, new HashSet<>()));
+        assertFalse(MineSurvey.largePocket(level, BlockPos.ZERO, new HashSet<>(), 1));
         when(level.getBlockState(BlockPos.ZERO.west(16))).thenReturn(Blocks.AIR.defaultBlockState());
-        assertTrue(MineSurvey.largePocket(level, BlockPos.ZERO, new HashSet<>()));
+        assertTrue(MineSurvey.largePocket(level, BlockPos.ZERO, new HashSet<>(), 1));
     }
 
     private MineLayout layout(BlockPos origin, Direction in, Direction out, int sequence, String wood) {

@@ -129,7 +129,7 @@ public final class MinePlanner {
         if (layout == null) {
             return Reservation.refused("template");
         }
-        String obstruction = MineSurvey.obstruction(level, bounds, layout.plan());
+        String obstruction = MineSurvey.obstruction(level, bounds, layout.plan(), entrance.getStartPosition().getY());
         if (obstruction != null) {
             return Reservation.refused(obstruction);
         }

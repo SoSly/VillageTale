@@ -19,7 +19,7 @@ public final class MineSurvey {
 
     private MineSurvey() {}
 
-    public static String obstruction(ServerLevel level, AABB bounds, StructurePlan plan) {
+    public static String obstruction(ServerLevel level, AABB bounds, StructurePlan plan, int entranceY) {
         if (bounds.minY < level.getMinBuildHeight() || bounds.maxY > level.getMaxBuildHeight()) {
             return "depth";
         }
@@ -36,7 +36,7 @@ public final class MineSurvey {
             if (state.getDestroySpeed(level, pos) < 0) {
                 return "unbreakable";
             }
-            if (state.isAir() && !checked.contains(pos) && largePocket(level, pos, checked)) {
+            if (state.isAir() && pos.getY() < entranceY && !checked.contains(pos) && largePocket(level, pos, checked, entranceY)) {
                 return "cave";
             }
         }
@@ -58,7 +58,7 @@ public final class MineSurvey {
         return null;
     }
 
-    static boolean largePocket(BlockGetter level, BlockPos start, Set<BlockPos> checked) {
+    static boolean largePocket(BlockGetter level, BlockPos start, Set<BlockPos> checked, int entranceY) {
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
         queue.add(start);
         checked.add(start);
@@ -67,10 +67,13 @@ public final class MineSurvey {
             BlockPos current = queue.remove();
             for (Direction direction : Direction.values()) {
                 BlockPos adjacent = current.relative(direction);
+                if (adjacent.getY() >= entranceY || checked.contains(adjacent)) {
+                    continue;
+                }
                 if (level instanceof ServerLevel server && !server.hasChunkAt(adjacent)) {
                     return true;
                 }
-                if (checked.contains(adjacent) || !level.getBlockState(adjacent).isAir()) {
+                if (!level.getBlockState(adjacent).isAir()) {
                     continue;
                 }
                 if (++count > MAX_AIR_POCKET) {

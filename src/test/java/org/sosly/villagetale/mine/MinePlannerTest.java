@@ -91,6 +91,25 @@ class MinePlannerTest {
     }
 
     @Test
+    void surfaceAirDoesNotEnlargeASmallPocketBelowTheEntrance() {
+        BlockPos pocket = new BlockPos(0, anchor.getY() - 1, 0);
+        blocks.put(pocket, Blocks.AIR.defaultBlockState());
+        for (int i = 0; i < 16; i++) {
+            blocks.put(pocket.above().west(i), Blocks.AIR.defaultBlockState());
+        }
+        assertEquals("working", assign(1).reason());
+    }
+
+    @Test
+    void surfaceStairMustStillBeSolidEvenWhenConnectedToOpenSky() {
+        for (int i = 0; i <= 16; i++) {
+            blocks.put(anchor.above(i), Blocks.AIR.defaultBlockState());
+        }
+        assertEquals("stair_gap", assign(1).reason());
+        assertTrue(rooms.isEmpty());
+    }
+
+    @Test
     void plansTheNextDescentBeforeFinishingAndOnlyAdvancesOnExactMatch() {
         blocks.put(new BlockPos(5, 2, 5), Blocks.CAVE_AIR.defaultBlockState());
         IVillageZone room = assign(0).room();
