@@ -24,6 +24,7 @@ import org.sosly.villagetale.network.packets.clientbound.SyncVillageCapability;
 import org.sosly.villagetale.network.packets.clientbound.ZoneBoundary;
 import org.sosly.villagetale.zone.Zone;
 import org.sosly.villagetale.zone.ZoneRegistry;
+import org.sosly.villagetale.zone.type.Mineshaft;
 
 public class CreateZone extends BasePacket {
     private final UUID villageId;
@@ -110,7 +111,7 @@ public class CreateZone extends BasePacket {
             }
 
             IZoneType type = ZoneRegistry.INSTANCE.type(msg.zoneType);
-            if (type == null) {
+            if (type == null || type instanceof Mineshaft) {
                 player.sendSystemMessage(Component.literal("Invalid zone type: " + msg.zoneType));
                 return;
             }

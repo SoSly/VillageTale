@@ -3,6 +3,7 @@ package org.sosly.villagetale.entity.ai.behavior;
 import java.lang.reflect.Field;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiFunction;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import net.minecraft.SharedConstants;
@@ -22,6 +23,7 @@ import net.minecraft.world.entity.animal.Sheep;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,6 +38,8 @@ import org.sosly.villagetale.data.LivingEntityFoodData;
 import org.sosly.villagetale.data.Tree;
 import org.sosly.villagetale.data.VillagerStats;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.structure.ConstructionSite;
+import org.sosly.villagetale.structure.StructurePlan;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -346,6 +350,68 @@ class PhysicalWorkTest {
         verify(level, never()).getServer();
         verify(animal, never()).getPersistentData();
         verifyTendingFailure();
+    }
+
+    @Test
+    void placementMishapConsumesOneItemWithoutPlacingOrInjuring() throws ReflectiveOperationException {
+        ItemStack planks = new ItemStack(Items.OAK_PLANKS, 8);
+        BuildBlock work = build(Blocks.AIR.defaultBlockState(), Blocks.OAK_PLANKS.defaultBlockState(), planks);
+        when(roll.nextInt(100)).thenReturn(99);
+        tick(work, 1, 38);
+        verifyNoInteractions(roll);
+        work.tickOrStop(level, villager, 39);
+        assertEquals(7, planks.getCount());
+        verify(level, never()).setBlockAndUpdate(any(), any());
+        verify(villager, never()).hurt(any(), anyFloat());
+        verify(villager.getBrain(), never()).setActiveActivityIfPossible(Activity.PANIC);
+        assertFalse(work.canStillUse(level, villager, 40));
+    }
+
+    @Test
+    void successfulPlacementConsumesOneItemAndUsesPlannedState() throws ReflectiveOperationException {
+        ItemStack stairs = new ItemStack(Items.OAK_STAIRS, 3);
+        BlockState expected = Blocks.OAK_STAIRS.defaultBlockState();
+        BuildBlock work = build(Blocks.AIR.defaultBlockState(), expected, stairs);
+        when(roll.nextInt(100)).thenReturn(98);
+        when(level.setBlockAndUpdate(BlockPos.ZERO, expected)).thenReturn(true);
+        tick(work, 1, 39);
+        verify(level).setBlockAndUpdate(BlockPos.ZERO, expected);
+        assertEquals(2, stairs.getCount());
+    }
+
+    @Test
+    void excavationMishapStillBreaksOneBlockAndCostsOneHealth() throws ReflectiveOperationException {
+        ItemStack tool = mock(ItemStack.class);
+        BuildBlock work = build(Blocks.STONE.defaultBlockState(), Blocks.AIR.defaultBlockState(), tool);
+        when(roll.nextInt(100)).thenReturn(99);
+        when(level.destroyBlock(BlockPos.ZERO, false, villager)).thenReturn(true);
+        when(level.getGameRules()).thenReturn(mock(GameRules.class));
+        tick(work, 1, 39);
+        verify(level).destroyBlock(BlockPos.ZERO, false, villager);
+        verify(tool).hurtAndBreak(eq(1), eq(villager), any());
+        verify(villager).hurt(injury, 1.0F);
+        verify(villager.getBrain()).setActiveActivityIfPossible(Activity.PANIC);
+        verify(food).addExhaustion(0.5F);
+    }
+
+    private BuildBlock build(BlockState original, BlockState result, ItemStack held) throws ReflectiveOperationException {
+        BuildBlock work = mock(BuildBlock.class, CALLS_REAL_METHODS);
+        ConstructionSite site = mock(ConstructionSite.class);
+        StructurePlan plan = mock(StructurePlan.class);
+        when(plan.expected(BlockPos.ZERO)).thenReturn(result);
+        when(site.plan()).thenReturn(plan);
+        when(site.safe(villager, BlockPos.ZERO, result)).thenReturn(true);
+        when(villager.getMainHandItem()).thenReturn(held);
+        when(level.getBlockState(BlockPos.ZERO)).thenReturn(original);
+        BiFunction<ServerLevel, Villager, ConstructionSite> resolve = (world, worker) -> site;
+        set(work, "resolve", resolve);
+        set(work, "site", site);
+        set(work, "pos", BlockPos.ZERO);
+        set(work, "original", original);
+        set(work, "result", result);
+        set(work, "held", held);
+        work.startWork(0, PhysicalWork.actionTicks(villager));
+        return work;
     }
 
     private void verifyTendingFailure() {

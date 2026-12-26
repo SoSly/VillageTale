@@ -128,6 +128,12 @@ public class MemoryModuleTypes {
             MemoryModuleTypes.MEMORY_MODULE_TYPES.register("nearest_harvestable_crop",
                     () -> new MemoryModuleType<>(Optional.of(BlockPos.CODEC)));
 
+    public static final RegistryObject<MemoryModuleType<UUID>> CURRENT_STRUCTURE =
+            MEMORY_MODULE_TYPES.register("current_structure", () -> new MemoryModuleType<>(Optional.of(Codecs.UUID_CODEC)));
+
+    public static final RegistryObject<MemoryModuleType<BlockPos>> WHICH_BLOCK_TO_BUILD =
+            MEMORY_MODULE_TYPES.register("which_block_to_build", () -> new MemoryModuleType<>(Optional.empty()));
+
     // Forester Memories
     public static final RegistryObject<MemoryModuleType<Tree>> NEAREST_TREE =
             MemoryModuleTypes.MEMORY_MODULE_TYPES.register("nearest_log",

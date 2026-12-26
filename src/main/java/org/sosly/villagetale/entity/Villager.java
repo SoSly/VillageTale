@@ -81,6 +81,7 @@ import org.sosly.villagetale.network.packets.clientbound.VillagerProfessionSync;
 import org.sosly.villagetale.network.packets.clientbound.VillagerRecipesSync;
 import org.sosly.villagetale.profession.ProfessionRegistry;
 import org.sosly.villagetale.profession.professions.Commoner;
+import org.sosly.villagetale.profession.professions.Miner;
 
 public class Villager extends PathfinderMob {
     private static final double BASE_MAX_HEALTH = 20.0D;
@@ -224,7 +225,9 @@ public class Villager extends PathfinderMob {
 
     private ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Villager>>> getCombinedWorkPackage() {
         ImmutableList.Builder<Pair<Integer, ? extends BehaviorControl<? super Villager>>> builder = ImmutableList.builder();
-        builder.addAll(VillagerGoalPackages.getWorkPackage(0.3F));
+        if (!(this.getProfession() instanceof Miner)) {
+            builder.addAll(VillagerGoalPackages.getWorkPackage(0.3F));
+        }
         builder.addAll(this.getProfession().getWorkPackage(0.3F));
         return builder.build();
     }
@@ -515,6 +518,8 @@ public class Villager extends PathfinderMob {
 
         this.brain.eraseMemory(MemoryModuleTypes.WORK_ZONE.get());
         this.brain.eraseMemory(MemoryModuleTypes.WORK_POS.get());
+        this.brain.eraseMemory(MemoryModuleTypes.CURRENT_STRUCTURE.get());
+        this.brain.eraseMemory(MemoryModuleTypes.WHICH_BLOCK_TO_BUILD.get());
         this.brain.eraseMemory(MemoryModuleTypes.NEAREST_WORKSTATION.get());
         this.brain.eraseMemory(MemoryModuleTypes.CURRENT_RECIPE.get());
         this.brain.eraseMemory(MemoryModuleTypes.WANTED_ITEM.get());

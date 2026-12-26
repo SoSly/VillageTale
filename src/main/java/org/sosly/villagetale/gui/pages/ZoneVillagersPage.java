@@ -14,6 +14,7 @@ import org.sosly.villagetale.client.VillageDataManager;
 import org.sosly.villagetale.gui.LedgerScreen;
 import org.sosly.villagetale.gui.components.RepeatingButton;
 import org.sosly.villagetale.network.packets.serverbound.AdjustZoneSetting;
+import org.sosly.villagetale.zone.type.MineEntrance;
 
 public class ZoneVillagersPage extends AbstractLedgerPage {
     private static final int TEXT_Y_OFFSET = 16;
@@ -87,11 +88,12 @@ public class ZoneVillagersPage extends AbstractLedgerPage {
             }
             ZoneSetting setting = row.setting();
             int value = zone.getConfiguration(setting.id());
-            row.minus().active = owner && value > setting.minimum();
-            row.plus().active = owner && value < setting.maximum();
+            boolean editable = owner && !(zone.getType() instanceof MineEntrance mine && mine.isLocked());
+            row.minus().active = editable && value > setting.minimum();
+            row.plus().active = editable && value < setting.maximum();
             Component label = Component.translatable(setting.id().getNamespace() + ".zone_setting." + setting.id().getPath());
             guiGraphics.drawString(font, label, uStart, row.y(), 0, false);
-            String text = Integer.toString(value);
+            Component text = zone.getType() instanceof MineEntrance ? MineEntrance.label(setting.id(), value) : Component.literal(Integer.toString(value));
             int x = uStart + (LedgerScreen.CONTENT_WIDTH - font.width(text)) / 2;
             guiGraphics.drawString(font, text, x, row.y() + LINE_HEIGHT + (BUTTON_SIZE - font.lineHeight) / 2, 0, false);
         }

@@ -36,6 +36,7 @@ import org.sosly.villagetale.zone.shape.Point;
 import org.sosly.villagetale.zone.type.AbstractZoneType;
 import org.sosly.villagetale.zone.shape.Route;
 import org.sosly.villagetale.zone.type.Home;
+import org.sosly.villagetale.zone.type.Mineshaft;
 import org.sosly.villagetale.zone.type.TownHall;
 import org.sosly.villagetale.helper.ZoneValidationHelper;
 
@@ -68,6 +69,9 @@ public class ZoneService {
 
     public static Result createBoxZone(ServerLevel level, UUID villageId, BlockPos pos1, BlockPos pos2,
                                        ResourceLocation zoneType, String name) {
+        if (Mineshaft.ID.equals(zoneType)) {
+            return Result.failure(Component.translatable("villagetale.command.zone.mineshaft_auto_managed"));
+        }
         if (zoneType.equals(TownHall.ID)) {
             return Result.failure(Component.translatable(
                     String.format("%s.command.zone.townhall_auto_managed", VillageTale.MOD_ID)));
@@ -111,6 +115,9 @@ public class ZoneService {
 
     public static Result createCylinderZone(ServerLevel level, UUID villageId, BlockPos center, int radius, int height,
                                             ResourceLocation zoneType, String name) {
+        if (Mineshaft.ID.equals(zoneType)) {
+            return Result.failure(Component.translatable("villagetale.command.zone.mineshaft_auto_managed"));
+        }
         if (zoneType.equals(TownHall.ID)) {
             return Result.failure(Component.translatable(
                     String.format("%s.command.zone.townhall_auto_managed", VillageTale.MOD_ID)));
@@ -151,6 +158,9 @@ public class ZoneService {
 
     public static Result createPointZone(ServerLevel level, UUID villageId, BlockPos pos,
                                         ResourceLocation zoneType, String name) {
+        if (Mineshaft.ID.equals(zoneType)) {
+            return Result.failure(Component.translatable("villagetale.command.zone.mineshaft_auto_managed"));
+        }
         if (zoneType.equals(TownHall.ID)) {
             return Result.failure(Component.translatable(
                     String.format("%s.command.zone.townhall_auto_managed", VillageTale.MOD_ID)));
@@ -189,6 +199,9 @@ public class ZoneService {
 
     public static Result createRouteZone(ServerLevel level, UUID villageId,
                                         ResourceLocation zoneType, String name) {
+        if (Mineshaft.ID.equals(zoneType)) {
+            return Result.failure(Component.translatable("villagetale.command.zone.mineshaft_auto_managed"));
+        }
         if (zoneType.equals(TownHall.ID)) {
             return Result.failure(Component.translatable(
                     String.format("%s.command.zone.townhall_auto_managed", VillageTale.MOD_ID)));
@@ -230,6 +243,9 @@ public class ZoneService {
                     String.format("%s.command.zone.not_found", VillageTale.MOD_ID), zoneId));
         }
 
+        if (toRemove.getType() instanceof Mineshaft) {
+            return Result.failure(Component.translatable("villagetale.command.zone.mineshaft_auto_managed"));
+        }
         if (toRemove.getType().getID().equals(TownHall.ID)) {
             return Result.failure(Component.translatable(
                     String.format("%s.command.zone.cannot_delete_townhall", VillageTale.MOD_ID)));

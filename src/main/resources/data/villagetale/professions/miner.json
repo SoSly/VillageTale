@@ -1,0 +1,10 @@
+{
+  "tools": [
+    {
+      "items": ["#minecraft:pickaxes"]
+    }
+  ],
+  "work": [
+    "villagetale:mine_entrance"
+  ]
+}

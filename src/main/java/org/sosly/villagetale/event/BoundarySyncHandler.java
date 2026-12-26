@@ -14,6 +14,7 @@ import org.sosly.villagetale.data.VillageInfo;
 import org.sosly.villagetale.helper.VillagesHelper;
 import org.sosly.villagetale.network.packets.clientbound.VillageBoundary;
 import org.sosly.villagetale.network.packets.clientbound.ZoneBoundary;
+import org.sosly.villagetale.zone.type.Mineshaft;
 
 @Mod.EventBusSubscriber(modid = VillageTale.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class BoundarySyncHandler {
@@ -54,6 +55,9 @@ public class BoundarySyncHandler {
             }
 
             for (IVillageZone zone : village.getZones()) {
+                if (zone.getType() instanceof Mineshaft) {
+                    continue;
+                }
                 ZoneBoundary.sendToPlayer(player, zone.getUUID(), village.getUUID(), zone.getShape());
             }
         }

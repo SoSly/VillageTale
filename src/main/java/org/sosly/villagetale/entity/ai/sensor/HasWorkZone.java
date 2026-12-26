@@ -55,7 +55,9 @@ public class HasWorkZone extends VillagerSensor {
         villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.WORK_ZONE.get(), workZone.getUUID(), 200);
         
         GlobalPos workPos = GlobalPos.of(level.dimension(), workZone.getStartPosition());
-        villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.WORK_POS.get(), workPos, 200);
+        if (!villager.getBrain().hasMemoryValue(MemoryModuleTypes.WHICH_BLOCK_TO_BUILD.get())) {
+            villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.WORK_POS.get(), workPos, 200);
+        }
 
         observe(level, villager, "assigned");
         VillageTale.LOGGER.debug("HasWorkZone: " + villager + " at " + workPos);

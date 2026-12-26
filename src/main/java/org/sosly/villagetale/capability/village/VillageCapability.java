@@ -20,6 +20,8 @@ import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.network.packets.clientbound.ZoneBoundary;
 import org.sosly.villagetale.zone.Zone;
+import org.sosly.villagetale.zone.type.MineEntrance;
+import org.sosly.villagetale.zone.type.Mineshaft;
 
 public class VillageCapability implements IVillageCapability {
 
@@ -75,7 +77,7 @@ public class VillageCapability implements IVillageCapability {
         zones.put(zone.getUUID(), zone);
         markDirty();
 
-        if (chunk == null || chunk.get() == null) {
+        if (zone.getType() instanceof Mineshaft || chunk == null || chunk.get() == null) {
             return;
         }
 
@@ -88,10 +90,13 @@ public class VillageCapability implements IVillageCapability {
 
     @Override
     public boolean removeZone(UUID zoneId) {
-        if (!zones.containsKey(zoneId)) {
+        IVillageZone zone = zones.get(zoneId);
+        if (zone == null || zone.getType() instanceof Mineshaft) {
             return false;
         }
-
+        if (zone.getType() instanceof MineEntrance) {
+            zones.values().removeIf(child -> child.getType() instanceof Mineshaft shaft && zoneId.equals(shaft.entrance()));
+        }
         zones.remove(zoneId);
         markDirty();
         return true;
@@ -168,6 +173,14 @@ public class VillageCapability implements IVillageCapability {
     }
 
     public CompoundTag serializeNBT() {
+        return serializeZones(getZones());
+    }
+
+    public CompoundTag serializeForLedger() {
+        return serializeZones(getZones().stream().filter(zone -> !(zone.getType() instanceof Mineshaft)).toList());
+    }
+
+    private CompoundTag serializeZones(List<IVillageZone> included) {
         CompoundTag tag = new CompoundTag();
         if (id == null) {
             return tag;
@@ -177,7 +190,7 @@ public class VillageCapability implements IVillageCapability {
         tag.putString("name", name);
 
         ListTag zoneList = new ListTag();
-        for (IVillageZone zone : zones.values()) {
+        for (IVillageZone zone : included) {
             zoneList.add(zone.serializeNBT());
         }
         tag.put("zones", zoneList);

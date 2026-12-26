@@ -20,6 +20,7 @@ import org.sosly.villagetale.profession.professions.Farmer;
 import org.sosly.villagetale.profession.professions.Fisher;
 import org.sosly.villagetale.profession.professions.Forester;
 import org.sosly.villagetale.profession.professions.Herder;
+import org.sosly.villagetale.profession.professions.Miner;
 import org.sosly.villagetale.profession.professions.Smelter;
 import org.sosly.villagetale.profession.professions.Tanner;
 
@@ -62,6 +63,7 @@ public class ProfessionRegistry {
         event.register(new Fisher());
         event.register(new Forester());
         event.register(new Herder());
+        event.register(new Miner());
         event.register(new Smelter());
         event.register(new Tanner());
     }

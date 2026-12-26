@@ -1,5 +1,6 @@
 package org.sosly.villagetale.event;
 
+import java.util.function.Supplier;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.fml.event.IModBusEvent;
@@ -11,6 +12,10 @@ public class RegisterZoneTypesEvent extends Event implements IModBusEvent {
 
     public RegisterZoneTypesEvent(ZoneRegistry zoneTypes) {
         this.registry = zoneTypes;
+    }
+
+    public void register(ResourceLocation id, Supplier<IZoneType> factory) {
+        registry.register(id, factory);
     }
 
     public void register(ResourceLocation id, IZoneType type) {

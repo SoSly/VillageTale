@@ -31,7 +31,7 @@ public class SyncVillageCapability extends BasePacket {
         VillageCapability villageCapability =
             (VillageCapability) capability;
 
-        SyncVillageCapability packet = new SyncVillageCapability(villageCapability.serializeNBT());
+        SyncVillageCapability packet = new SyncVillageCapability(villageCapability.serializeForLedger());
         NetworkHandler.CHANNEL.sendTo(packet, player.connection.connection, NetworkDirection.PLAY_TO_CLIENT);
     }
 

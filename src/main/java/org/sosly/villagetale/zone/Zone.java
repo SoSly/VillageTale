@@ -28,6 +28,8 @@ import org.sosly.villagetale.api.IZoneType;
 import org.sosly.villagetale.api.ZoneSetting;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.network.packets.clientbound.ZoneBoundary;
+import org.sosly.villagetale.zone.type.MineEntrance;
+import org.sosly.villagetale.zone.type.Mineshaft;
 
 public class Zone implements IVillageZone {
     private final Level level;
@@ -131,6 +133,9 @@ public class Zone implements IVillageZone {
 
     @Override
     public synchronized boolean setConfiguration(ResourceLocation key, int value) {
+        if (type instanceof MineEntrance mine && mine.isLocked()) {
+            return false;
+        }
         for (ZoneSetting setting : type.getSettings(shape)) {
             if (setting.id().equals(key) && setting.accepts(value)) {
                 configuration.put(key, value);
@@ -222,7 +227,7 @@ public class Zone implements IVillageZone {
             return false;
         }
 
-        if (!containsPosition(pos)) {
+        if (!containsPosition(pos) && !(type instanceof Mineshaft shaft && shaft.layout() != null && shaft.layout().plan().expected(pos) != null)) {
             return false;
         }
 
@@ -595,7 +600,7 @@ public class Zone implements IVillageZone {
 
         currentVillage.getChunk().setUnsaved(true);
 
-        if (level == null || level.isClientSide) {
+        if (type instanceof Mineshaft || level == null || level.isClientSide) {
             return;
         }
 

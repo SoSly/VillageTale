@@ -21,6 +21,8 @@ import org.sosly.villagetale.zone.type.Forest;
 import org.sosly.villagetale.zone.type.Foundry;
 import org.sosly.villagetale.zone.type.Home;
 import org.sosly.villagetale.zone.type.Kitchen;
+import org.sosly.villagetale.zone.type.MineEntrance;
+import org.sosly.villagetale.zone.type.Mineshaft;
 import org.sosly.villagetale.zone.type.Pen;
 import org.sosly.villagetale.zone.type.Smithy;
 import org.sosly.villagetale.zone.type.Storage;
@@ -33,25 +35,29 @@ public class ZoneRegistry {
     public static final ZoneRegistry INSTANCE = new ZoneRegistry();
 
     private final Map<ResourceLocation, Supplier<IZoneShape>> shapes = new HashMap<>();
-    private final Map<ResourceLocation, IZoneType> types = new HashMap<>();
+    private final Map<ResourceLocation, Supplier<IZoneType>> types = new HashMap<>();
     private ZoneRegistry() {}
 
     public void register(ResourceLocation id, IZoneType type) {
-        types.put(id, type);
+        register(id, () -> type);
+    }
+
+    public void register(ResourceLocation id, Supplier<IZoneType> factory) {
+        types.put(id, factory);
         VillageTale.LOGGER.debug("Registered zone type: {} (total: {})", id, types.size());
     }
 
     public IZoneType type(ResourceLocation id) {
-        IZoneType type = types.get(id);
+        Supplier<IZoneType> type = types.get(id);
         if (type == null) {
             VillageTale.LOGGER.warn("Failed to find zone type: {} (available: {})", id, types.keySet());
             return null;
         }
-        return type;
+        return type.get();
     }
 
     public Iterable<ResourceLocation> getZoneTypeIDs() {
-        return types.keySet();
+        return types.keySet().stream().filter(id -> !Mineshaft.ID.equals(id)).toList();
     }
 
     public IZoneShape shape(ResourceLocation id) {
@@ -78,6 +84,8 @@ public class ZoneRegistry {
         event.register(Foundry.ID, new Foundry());
         event.register(Home.ID, new Home());
         event.register(Kitchen.ID, new Kitchen());
+        event.register(MineEntrance.ID, MineEntrance::new);
+        event.register(Mineshaft.ID, Mineshaft::new);
         event.register(Pen.ID, new Pen());
         event.register(Smithy.ID, new Smithy());
         event.register(Storage.ID, new Storage());

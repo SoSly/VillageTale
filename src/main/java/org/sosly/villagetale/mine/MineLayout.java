@@ -1,0 +1,141 @@
+package org.sosly.villagetale.mine;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.phys.AABB;
+import org.sosly.villagetale.VillageTale;
+import org.sosly.villagetale.api.IVillageZone;
+import org.sosly.villagetale.structure.StructurePlan;
+import org.sosly.villagetale.zone.type.MineEntrance;
+import org.sosly.villagetale.zone.type.Mineshaft;
+
+public final class MineLayout {
+    public static final int WIDTH = 16;
+    public static final int HEIGHT = 5;
+    public static final ResourceLocation STAIRS = new ResourceLocation(VillageTale.MOD_ID, "mineshaft/overlays/stairs");
+    private final StructureTemplate chamber;
+    private final StructureTemplate stairs;
+    private final StructurePlan plan = new StructurePlan();
+    private final String wood;
+    private final BlockPos landing;
+
+    public MineLayout(StructureTemplate chamber, StructureTemplate stairs, IVillageZone zone, String wood) {
+        this.chamber = chamber;
+        this.stairs = stairs;
+        this.wood = wood;
+        Mineshaft shaft = (Mineshaft) zone.getType();
+        BlockPos origin = origin(zone);
+        plan.overlay(chamber, origin, Rotation.NONE, zone::containsPosition, this::substitute);
+        landing = landing(origin, shaft);
+        if (shaft.descending()) {
+            addStairs(top(origin, shaft.travel()), shaft.travel(), zone, shaft.sequence() == 0);
+        }
+        if (shaft.exit() != null) {
+            addStairs(top(origin.below(HEIGHT), shaft.exit()), shaft.exit(), zone, false);
+        }
+    }
+
+    public static MineLayout get(ServerLevel level, IVillageZone zone, IVillageZone entrance) {
+        Mineshaft shaft = (Mineshaft) zone.getType();
+        StructureTemplate chamber = level.getStructureManager().get(shaft.structure()).orElse(null);
+        StructureTemplate stairs = level.getStructureManager().get(STAIRS).orElse(null);
+        if (chamber == null || stairs == null) {
+            return null;
+        }
+        MineLayout layout = shaft.layout();
+        String wood = MineEntrance.WOODS.get(entrance.getConfiguration(MineEntrance.WOOD));
+        if (layout == null || layout.chamber != chamber || layout.stairs != stairs || !layout.wood.equals(wood)) {
+            layout = new MineLayout(chamber, stairs, zone, wood);
+            shaft.setLayout(layout);
+        }
+        return layout;
+    }
+
+    public StructurePlan plan() {
+        return plan;
+    }
+
+    public BlockPos landing() {
+        return landing;
+    }
+
+    public static BlockPos origin(IVillageZone zone) {
+        AABB box = zone.getShape().getBounds();
+        return BlockPos.containing(box.minX, box.minY, box.minZ);
+    }
+
+    public static AABB bounds(BlockPos origin) {
+        return new AABB(origin, origin.offset(WIDTH, HEIGHT, WIDTH));
+    }
+
+    public static BlockPos landing(BlockPos origin, Mineshaft shaft) {
+        Direction travel = shaft.travel();
+        if (shaft.descending()) {
+            return top(origin, travel).relative(travel.getOpposite());
+        }
+        return origin.offset(7, 0, 7).relative(travel.getOpposite(),
+                travel.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 8 : 9);
+    }
+
+    public static BlockPos top(BlockPos origin, Direction descent) {
+        // In the unrotated overlay the highest stair is at (6, 5, 1), rising east.
+        return switch (descent) {
+            case WEST -> origin.offset(6, HEIGHT, 1);
+            case NORTH -> origin.offset(14, HEIGHT, 6);
+            case EAST -> origin.offset(9, HEIGHT, 14);
+            case SOUTH -> origin.offset(1, HEIGHT, 9);
+            default -> throw new IllegalArgumentException("Vertical stair direction");
+        };
+    }
+
+    private void addStairs(BlockPos top, Direction descent, IVillageZone zone, boolean surface) {
+        plan.overlay(stairs, bottom(top, descent), rotation(descent), pos -> surface || zone.containsPosition(pos), this::substitute);
+    }
+
+    public static StructurePlan staircase(StructureTemplate stairs, BlockPos top, Direction descent) {
+        StructurePlan footprint = new StructurePlan();
+        footprint.overlay(stairs, bottom(top, descent), rotation(descent), pos -> true, state -> state);
+        return footprint;
+    }
+
+    private static Rotation rotation(Direction descent) {
+        return switch (descent) {
+            case WEST -> Rotation.NONE;
+            case NORTH -> Rotation.CLOCKWISE_90;
+            case EAST -> Rotation.CLOCKWISE_180;
+            case SOUTH -> Rotation.COUNTERCLOCKWISE_90;
+            default -> throw new IllegalArgumentException("Vertical stair direction");
+        };
+    }
+
+    private static BlockPos bottom(BlockPos top, Direction descent) {
+        return top.relative(descent, HEIGHT - 1).below(HEIGHT - 1);
+    }
+
+    private BlockState substitute(BlockState state) {
+        String suffix;
+        if (state.is(Blocks.OAK_LOG)) {
+            suffix = switch (wood) {
+                case "bamboo" -> "block";
+                case "crimson", "warped" -> "stem";
+                default -> "log";
+            };
+        } else if (state.is(Blocks.OAK_PLANKS)) {
+            suffix = "planks";
+        } else if (state.is(Blocks.OAK_STAIRS)) {
+            suffix = "stairs";
+        } else {
+            return state;
+        }
+        Block block = BuiltInRegistries.BLOCK.get(new ResourceLocation("minecraft", wood + "_" + suffix));
+        return block.withPropertiesOf(state);
+    }
+}

@@ -19,6 +19,8 @@ import org.sosly.villagetale.entity.ai.sensor.IsEntityInPen;
 import org.sosly.villagetale.entity.ai.sensor.IsFarmland;
 import org.sosly.villagetale.entity.ai.sensor.IsFishableWater;
 import org.sosly.villagetale.entity.ai.sensor.IsForest;
+import org.sosly.villagetale.entity.ai.sensor.IsMine;
+import org.sosly.villagetale.entity.ai.sensor.WhatShouldIMine;
 import org.sosly.villagetale.entity.ai.sensor.IsHungry;
 import org.sosly.villagetale.entity.ai.sensor.IsItemInStorage;
 import org.sosly.villagetale.entity.ai.sensor.IsWanderingAnimal;
@@ -50,6 +52,12 @@ public class SensorTypes {
 
     public static final RegistryObject<SensorType<IsFarmland>> IS_FARMLAND =
             SENSOR_TYPES.register("is_farmland", () -> new SensorType<>(IsFarmland::new));
+
+    public static final RegistryObject<SensorType<IsMine>> IS_MINE =
+            SENSOR_TYPES.register("is_mine", () -> new SensorType<>(IsMine::new));
+
+    public static final RegistryObject<SensorType<WhatShouldIMine>> WHAT_SHOULD_I_MINE =
+            SENSOR_TYPES.register("what_should_i_mine", () -> new SensorType<>(WhatShouldIMine::new));
 
     public static final RegistryObject<SensorType<IsForest>> IS_FOREST =
             SENSOR_TYPES.register("is_forest", () -> new SensorType<>(IsForest::new));
