@@ -45,6 +45,10 @@ public interface IVillageZone {
      */
     IZoneType getType();
 
+    int getConfiguration(ResourceLocation key);
+
+    boolean setConfiguration(ResourceLocation key, int value);
+
     /**
      * Checks if the specified position is within this zone's boundaries.
      * @param pos Block position to check

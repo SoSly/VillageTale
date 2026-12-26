@@ -2,15 +2,11 @@ package org.sosly.villagetale.entity.ai.sensor;
 
 import com.google.common.collect.ImmutableSet;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.item.Items;
@@ -22,14 +18,15 @@ import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.api.capability.IVillagesCapability;
 import org.sosly.villagetale.capability.Capabilities;
 import org.sosly.villagetale.config.CommonConfig;
+import org.sosly.villagetale.data.CullingTarget;
 import org.sosly.villagetale.data.VillageInfo;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.InventoryHelper;
+import org.sosly.villagetale.zone.PenPopulation;
 import org.sosly.villagetale.zone.type.Pen;
 
 public class IsEntityInPen extends VillagerSensor {
-    private static final int MINIMUM_ANIMALS_BEFORE_SLAUGHTER = 3;
 
     public IsEntityInPen() {
         super("is_entity_in_pen", 20);
@@ -99,43 +96,24 @@ public class IsEntityInPen extends VillagerSensor {
     }
 
     private void scanPenZone(ServerLevel level, Villager villager, IVillageZone pen, List<UUID> alreadyScanned) {
-        Set<ResourceLocation> entityTypeFilter = pen.getEntityTypeFilter();
-        if (entityTypeFilter.isEmpty()) {
+        if (pen.getEntityTypeFilter().isEmpty()) {
             addToScannedList(villager, pen.getUUID(), alreadyScanned);
             return;
         }
 
-        List<Animal> animalsInPen = level.getEntitiesOfClass(Animal.class, villager.getBoundingBox().inflate(CommonConfig.scanRadius),
-            animal -> animal.distanceToSqr(villager) <= CommonConfig.scanRadius * CommonConfig.scanRadius
-                && pen.containsPosition(animal.blockPosition())
-                && matchesFilter(animal.getType(), entityTypeFilter));
-
-        Map<ResourceLocation, List<Animal>> animalsByType = new HashMap<>();
-        for (Animal animal : animalsInPen) {
-            ResourceLocation animalId = EntityType.getKey(animal.getType());
-            animalsByType.computeIfAbsent(animalId, k -> new ArrayList<>()).add(animal);
-        }
-
-        for (Map.Entry<ResourceLocation, List<Animal>> entry : animalsByType.entrySet()) {
-            List<Animal> animals = entry.getValue();
-            if (animals.size() < MINIMUM_ANIMALS_BEFORE_SLAUGHTER) {
+        PenPopulation population = new PenPopulation(level, pen);
+        for (Animal animal : population.animals()) {
+            if (animal.distanceToSqr(villager) > CommonConfig.scanRadius * CommonConfig.scanRadius || !population.canCull(animal)) {
                 continue;
             }
 
-            Animal adultAnimal = animals.stream()
-                .filter(a -> !a.isBaby())
-                .findFirst()
-                .orElse(null);
-
-            if (adultAnimal != null) {
-                villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.FOUND_ENTITY.get(), adultAnimal, 2400L);
-                villager.getBrain().eraseMemory(MemoryModuleTypes.ALREADY_SCANNED_PENS.get());
-
-                observe(level, villager, "found");
-                VillageTale.LOGGER.debug("IsEntityInPen found {} at {} for villager {}",
-                    entry.getKey(), adultAnimal.blockPosition(), villager.getId());
-                return;
-            }
+            CullingTarget target = new CullingTarget(pen.getUUID(), animal);
+            villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.FOUND_ENTITY.get(), target, 2400L);
+            villager.getBrain().eraseMemory(MemoryModuleTypes.ALREADY_SCANNED_PENS.get());
+            observe(level, villager, "found");
+            VillageTale.LOGGER.debug("IsEntityInPen found {} at {} for villager {}",
+                animal.getType(), animal.blockPosition(), villager.getId());
+            return;
         }
 
         addToScannedList(villager, pen.getUUID(), alreadyScanned);
@@ -149,11 +127,6 @@ public class IsEntityInPen extends VillagerSensor {
 
         VillageTale.LOGGER.debug("IsEntityInPen added zone {} to scanned list for villager {}",
             zoneId, villager.getId());
-    }
-
-    private boolean matchesFilter(EntityType<?> entityType, Set<ResourceLocation> entityTypeFilter) {
-        ResourceLocation entityId = EntityType.getKey(entityType);
-        return entityTypeFilter.contains(entityId);
     }
 
     @Override

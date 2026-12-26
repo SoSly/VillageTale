@@ -22,6 +22,7 @@ public class Cylinder implements IZoneShape {
     private BlockPos baseCenter;
     private int radius;
     private int height;
+    private int horizontalArea;
 
     public Cylinder() {}
 
@@ -41,6 +42,32 @@ public class Cylinder implements IZoneShape {
 
     public int getHeight() {
         return height;
+    }
+
+    @Override
+    public AABB getBounds() {
+        return new AABB(baseCenter.offset(-radius, 0, -radius), baseCenter.offset(radius + 1, height, radius + 1));
+    }
+
+    @Override
+    public int getHorizontalArea() {
+        if (horizontalArea == 0) {
+            horizontalArea = countColumns();
+        }
+        return horizontalArea;
+    }
+
+    private int countColumns() {
+        long area = 0;
+        double radiusSquared = (double) radius * radius;
+        for (int x = -radius; x <= radius; x++) {
+            int halfRow = (int) Math.sqrt(radiusSquared - (double) x * x);
+            area += 2L * halfRow + 1;
+            if (area >= Integer.MAX_VALUE) {
+                return Integer.MAX_VALUE;
+            }
+        }
+        return (int) area;
     }
 
     @Override
@@ -105,6 +132,7 @@ public class Cylinder implements IZoneShape {
     @Override
     public void deserializeNBT(CompoundTag nbt) {
         this.radius = nbt.getInt("radius");
+        this.horizontalArea = 0;
         this.height = nbt.getInt("height");
         this.baseCenter = BlockPos.of(nbt.getLong("baseCenter"));
     }

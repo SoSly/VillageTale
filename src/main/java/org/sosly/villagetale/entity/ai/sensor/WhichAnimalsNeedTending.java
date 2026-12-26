@@ -1,13 +1,10 @@
 package org.sosly.villagetale.entity.ai.sensor;
 
 import com.google.common.collect.ImmutableSet;
-import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.Chicken;
@@ -24,6 +21,7 @@ import org.sosly.villagetale.data.NBTTags;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.VillagesHelper;
+import org.sosly.villagetale.zone.PenPopulation;
 import org.sosly.villagetale.zone.type.Pen;
 
 public class WhichAnimalsNeedTending extends VillagerSensor {
@@ -58,17 +56,11 @@ public class WhichAnimalsNeedTending extends VillagerSensor {
         }
 
         IVillageZone pen = workZone.get();
-        Set<ResourceLocation> entityTypeFilter = pen.getEntityTypeFilter();
-
-        if (entityTypeFilter.isEmpty()) {
+        if (pen.getEntityTypeFilter().isEmpty()) {
             return;
         }
 
-        List<Animal> nearbyAnimals = level.getEntitiesOfClass(Animal.class, villager.getBoundingBox().inflate(CommonConfig.scanRadius),
-            animal -> animal.distanceToSqr(villager) <= CommonConfig.scanRadius * CommonConfig.scanRadius 
-                && pen.containsPosition(animal.blockPosition()) 
-                && matchesFilter(animal.getType(), entityTypeFilter));
-
+        PenPopulation population = new PenPopulation(level, pen);
         long currentTime = level.getGameTime();
 
         villager.getBrain().eraseMemory(MemoryModuleTypes.MILKABLE_ANIMAL.get());
@@ -76,7 +68,11 @@ public class WhichAnimalsNeedTending extends VillagerSensor {
         villager.getBrain().eraseMemory(MemoryModuleTypes.SHEARABLE_ANIMAL.get());
         villager.getBrain().eraseMemory(MemoryModuleTypes.BREEDABLE_ANIMAL.get());
 
-        for (Animal animal : nearbyAnimals) {
+        for (Animal animal : population.animals()) {
+            if (animal.distanceToSqr(villager) > CommonConfig.scanRadius * CommonConfig.scanRadius) {
+                continue;
+            }
+
             if (animal instanceof Chicken chicken && !chicken.isBaby()) {
                 if (isPluckable(chicken, currentTime)) {
                     villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.PLUCKABLE_ANIMAL.get(), chicken, 200);
@@ -96,7 +92,7 @@ public class WhichAnimalsNeedTending extends VillagerSensor {
                 VillageTale.LOGGER.debug("Found shearable sheep: " + sheep);
             }
 
-            if (!animal.isBaby() && animal.canFallInLove() && !animal.isInLove()) {
+            if (!animal.isBaby() && animal.canFallInLove() && !animal.isInLove() && population.canBreed(animal.getType())) {
                 villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.BREEDABLE_ANIMAL.get(), animal, 200);
                 VillageTale.LOGGER.debug("Found breedable animal: " + animal);
             }
@@ -126,11 +122,6 @@ public class WhichAnimalsNeedTending extends VillagerSensor {
         
         long lastMilkTime = tag.getLong(NBTTags.MILK_COOLDOWN);
         return currentTime - lastMilkTime >= CommonConfig.milkCooldownTicks;
-    }
-
-    private boolean matchesFilter(EntityType<?> entityType, Set<ResourceLocation> entityTypeFilter) {
-        ResourceLocation entityId = EntityType.getKey(entityType);
-        return entityTypeFilter.contains(entityId);
     }
 
     @Override

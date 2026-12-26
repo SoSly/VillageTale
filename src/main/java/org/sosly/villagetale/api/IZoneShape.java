@@ -6,6 +6,7 @@ import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.AABB;
 import org.sosly.villagetale.network.packets.clientbound.ZoneBoundary;
 
 public interface IZoneShape {
@@ -16,6 +17,11 @@ public interface IZoneShape {
     }
 
     ResourceLocation getID();
+
+    AABB getBounds();
+
+    /** Number of distinct block columns in this shape. */
+    int getHorizontalArea();
 
     List<BlockPos> getPOIs(Predicate<BlockPos> isPOI);
 

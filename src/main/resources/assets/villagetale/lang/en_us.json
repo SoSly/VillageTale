@@ -110,6 +110,8 @@
   "villagetale.zone.forest": "Forest",
   "villagetale.zone.kitchen": "Kitchen",
   "villagetale.zone.pen": "Pen",
+  "villagetale.zone_setting.breeding_limit": "Breeding Limit",
+  "villagetale.zone_setting.culling_limit": "Culling Limit",
   "villagetale.zone.storage": "Storage",
   "villagetale.zone.tannery": "Tannery",
   "villagetale.zone.townhall": "Town Hall",

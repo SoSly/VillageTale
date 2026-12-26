@@ -34,6 +34,16 @@ public class Point implements IZoneShape {
     }
 
     @Override
+    public AABB getBounds() {
+        return new AABB(pos);
+    }
+
+    @Override
+    public int getHorizontalArea() {
+        return 1;
+    }
+
+    @Override
     public boolean containsPosition(BlockPos pos) {
         return this.pos.equals(pos);
     }
@@ -71,8 +81,7 @@ public class Point implements IZoneShape {
 
     @Override
     public ZoneBoundary createBoundaryPacket(UUID zoneId, UUID villageId) {
-        AABB bounds = new AABB(pos);
-        return new ZoneBoundary(zoneId, villageId, getID(), bounds);
+        return new ZoneBoundary(zoneId, villageId, getID(), getBounds());
     }
 
     public static Builder builder(Level level, IVillageCapability village, int ordinal) {

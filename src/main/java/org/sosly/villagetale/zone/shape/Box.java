@@ -31,8 +31,14 @@ public class Box implements IZoneShape {
         this.bounds = bounds;
     }
 
+    @Override
     public AABB getBounds() {
         return bounds;
+    }
+
+    @Override
+    public int getHorizontalArea() {
+        return (int) (bounds.getXsize() * bounds.getZsize());
     }
 
     @Override

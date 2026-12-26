@@ -18,6 +18,7 @@ import net.minecraftforge.registries.RegistryObject;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.IWantedItem;
 import org.sosly.villagetale.api.serialization.Codecs;
+import org.sosly.villagetale.data.CullingTarget;
 import org.sosly.villagetale.data.FoundItem;
 import org.sosly.villagetale.data.TimedWantedItem;
 import org.sosly.villagetale.data.Tree;
@@ -43,7 +44,7 @@ public class MemoryModuleTypes {
         MEMORY_MODULE_TYPES.register("could_not_find_item",
                 () -> new MemoryModuleType<>(Optional.empty()));
 
-    public static final RegistryObject<MemoryModuleType<Entity>> FOUND_ENTITY =
+    public static final RegistryObject<MemoryModuleType<CullingTarget>> FOUND_ENTITY =
             MEMORY_MODULE_TYPES.register("found_entity",
                     () -> new MemoryModuleType<>(Optional.empty()));
 

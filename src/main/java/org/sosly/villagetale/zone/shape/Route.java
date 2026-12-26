@@ -87,13 +87,22 @@ public class Route implements IZoneShape {
             return null;
         }
 
-        BlockPos first = points.get(0);
-        AABB bounds = new AABB(first);
+        return new ZoneBoundary(zoneId, villageId, getID(), getBounds(), null, 0, 0, points);
+    }
+
+    @Override
+    public AABB getBounds() {
+        AABB bounds = new AABB(getStartPosition());
         for (BlockPos waypoint : points) {
             bounds = bounds.minmax(new AABB(waypoint));
         }
 
-        return new ZoneBoundary(zoneId, villageId, getID(), bounds, null, 0, 0, points);
+        return bounds;
+    }
+
+    @Override
+    public int getHorizontalArea() {
+        return (int) points.stream().map(pos -> pos.atY(0)).distinct().count();
     }
 
     public static Builder builder(Level level, IVillageCapability village, int ordinal) {

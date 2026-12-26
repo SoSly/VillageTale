@@ -16,6 +16,7 @@ import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -24,11 +25,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.IZoneShape;
 import org.sosly.villagetale.api.IZoneType;
+import org.sosly.villagetale.api.ZoneSetting;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.network.packets.clientbound.ZoneBoundary;
 
 public class Zone implements IVillageZone {
     private final Level level;
+    private final Map<ResourceLocation, Integer> configuration = new HashMap<>();
     private final CopyOnWriteArrayList<UUID> villagers = new CopyOnWriteArrayList<>();
     private final ConcurrentHashMap<BlockPos, Claim> claims = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<UUID, Claim> entityClaims = new ConcurrentHashMap<>();
@@ -111,7 +114,31 @@ public class Zone implements IVillageZone {
 
     public synchronized void setType(IZoneType type) {
         this.type = type;
+        configuration.clear();
         markDirty();
+    }
+
+    @Override
+    public synchronized int getConfiguration(ResourceLocation key) {
+        for (ZoneSetting setting : type.getSettings(shape)) {
+            if (setting.id().equals(key)) {
+                int value = configuration.getOrDefault(key, setting.defaultValue());
+                return setting.accepts(value) ? value : setting.defaultValue();
+            }
+        }
+        throw new IllegalArgumentException("Unknown zone setting: " + key);
+    }
+
+    @Override
+    public synchronized boolean setConfiguration(ResourceLocation key, int value) {
+        for (ZoneSetting setting : type.getSettings(shape)) {
+            if (setting.id().equals(key) && setting.accepts(value)) {
+                configuration.put(key, value);
+                markDirty();
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
@@ -371,6 +398,12 @@ public class Zone implements IVillageZone {
             }
         }
 
+        if (!configuration.isEmpty()) {
+            CompoundTag settings = new CompoundTag();
+            configuration.forEach((key, value) -> settings.putInt(key.toString(), value));
+            tag.put("configuration", settings);
+        }
+
         if (!villagers.isEmpty()) {
             ListTag villagersList = new ListTag();
             for (UUID villagerUUID : villagers) {
@@ -466,6 +499,8 @@ public class Zone implements IVillageZone {
             this.shape = shape;
         }
 
+        loadConfiguration(tag.getCompound("configuration"));
+
         villagers.clear();
         if (tag.contains("villagers")) {
             ListTag villagersList = tag.getList("villagers", 10);
@@ -522,6 +557,19 @@ public class Zone implements IVillageZone {
                 UUID entityId = claimTag.getUUID("EntityId");
                 Optional<Claim> claim = Claim.deserializeNBT(claimTag.getCompound("Claim"));
                 claim.ifPresent(c -> entityClaims.put(entityId, c));
+            }
+        }
+    }
+
+    private void loadConfiguration(CompoundTag settings) {
+        configuration.clear();
+        if (type == null || shape == null || settings.isEmpty()) {
+            return;
+        }
+        for (ZoneSetting setting : type.getSettings(shape)) {
+            String key = setting.id().toString();
+            if (settings.contains(key, Tag.TAG_INT) && setting.accepts(settings.getInt(key))) {
+                configuration.put(setting.id(), settings.getInt(key));
             }
         }
     }

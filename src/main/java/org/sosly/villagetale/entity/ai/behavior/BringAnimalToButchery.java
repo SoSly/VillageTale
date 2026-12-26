@@ -1,14 +1,12 @@
 package org.sosly.villagetale.entity.ai.behavior;
 
 import com.google.common.collect.ImmutableMap;
-import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
@@ -18,11 +16,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.NotNull;
 import org.sosly.villagetale.api.IVillageZone;
+import org.sosly.villagetale.data.CullingTarget;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.entity.ai.goal.FollowWhenLeashed;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
+import org.sosly.villagetale.zone.PenPopulation;
+import org.sosly.villagetale.zone.type.Pen;
 
 public class BringAnimalToButchery extends VillagerBehavior {
     private static final int BEHAVIOR_DURATION = 1200;
@@ -66,17 +67,14 @@ public class BringAnimalToButchery extends VillagerBehavior {
             return false;
         }
 
-        Optional<Entity> foundEntityMemory = villager.getBrain().getMemory(MemoryModuleTypes.FOUND_ENTITY.get());
-        if (foundEntityMemory.isEmpty() || !(foundEntityMemory.get() instanceof Animal)) {
+        CullingTarget target = villager.getBrain().getMemory(MemoryModuleTypes.FOUND_ENTITY.get()).orElse(null);
+        if (target == null) {
             return false;
         }
 
-        Animal animal = (Animal) foundEntityMemory.get();
-        if (!animal.isAlive() || animal.getLeashHolder() != null) {
-            return false;
-        }
-
-        if (zone.containsPosition(animal.blockPosition())) {
+        Animal animal = target.animal();
+        if (!animal.isAlive() || animal.getLeashHolder() != null || zone.containsPosition(animal.blockPosition())) {
+            villager.getBrain().eraseMemory(MemoryModuleTypes.FOUND_ENTITY.get());
             return false;
         }
 
@@ -86,12 +84,12 @@ public class BringAnimalToButchery extends VillagerBehavior {
 
     @Override
     protected void onStart(@NotNull ServerLevel level, Villager villager, long gameTime) {
-        Optional<Entity> foundEntityMemory = villager.getBrain().getMemory(MemoryModuleTypes.FOUND_ENTITY.get());
-        if (foundEntityMemory.isEmpty() || !(foundEntityMemory.get() instanceof Animal)) {
+        CullingTarget target = villager.getBrain().getMemory(MemoryModuleTypes.FOUND_ENTITY.get()).orElse(null);
+        if (target == null) {
             return;
         }
 
-        Animal animal = (Animal) foundEntityMemory.get();
+        Animal animal = target.animal();
 
         if (!butchery.claim(animal.getUUID(), villager.getUUID(), BEHAVIOR_DURATION, gameTime)) {
             return;
@@ -166,10 +164,28 @@ public class BringAnimalToButchery extends VillagerBehavior {
         phaseTicks = 0;
     }
 
+    private boolean canStillCull(ServerLevel level, Villager villager) {
+        CullingTarget target = villager.getBrain().getMemory(MemoryModuleTypes.FOUND_ENTITY.get()).orElse(null);
+        if (target == null || target.animal() != targetAnimal || villager.getVillage().isEmpty()) {
+            return false;
+        }
+        IVillageZone pen = VillagesHelper.getZoneById(level, villager.getVillage().get(), target.penId());
+        if (pen == null || !Pen.ID.equals(pen.getType().getID()) || !pen.containsPosition(targetAnimal.blockPosition())) {
+            return false;
+        }
+        PenPopulation population = new PenPopulation(level, pen);
+        return population.animals().contains(targetAnimal) && population.canCull(targetAnimal);
+    }
+
     private void tickLeashing(ServerLevel level, Villager villager) {
         villager.getLookControl().setLookAt(targetAnimal);
 
         if (phaseTicks == 10) {
+            if (!canStillCull(level, villager)) {
+                villager.getBrain().eraseMemory(MemoryModuleTypes.FOUND_ENTITY.get());
+                phaseTicks = BEHAVIOR_DURATION;
+                return;
+            }
             villager.swing(InteractionHand.MAIN_HAND);
 
             ItemStack lead = findLead(villager);
