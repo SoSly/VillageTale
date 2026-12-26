@@ -33,6 +33,10 @@ public class VillagerPanicTrigger extends VillagerBehavior {
             return;
         }
 
+        panic(villager);
+    }
+
+    static void panic(Villager villager) {
         Brain<Villager> brain = villager.getBrain();
         if (!brain.isActive(Activity.PANIC)) {
             brain.eraseMemory(MemoryModuleType.PATH);

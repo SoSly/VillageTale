@@ -26,19 +26,17 @@ import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
 
-public class CatchFish extends VillagerBehavior {
-    private static final int MINIMUM_DURATION = 200;
-    private static final int MAXIMUM_DURATION = 400;
-    private static final int BEHAVIOR_DURATION = 600;
+public class CatchFish extends PhysicalWork {
+    private static final int MIN_BITE_TICKS = 120;
+    private static final int MAX_BITE_TICKS = 680;
     private static final float WORK_EXHAUSTION = 0.5f;
 
     private BlockPos fishingSpot;
     private BlockPos standingSpot;
-    private int fishTicks;
-    private int fishDuration;
+    private int castTick;
+    private int biteTick;
     private ItemStack rod = ItemStack.EMPTY;
     private IVillageZone workplace;
-    private boolean finished;
     private FishingBobber bobber;
 
     public CatchFish() {
@@ -46,7 +44,7 @@ public class CatchFish extends VillagerBehavior {
                 MemoryModuleTypes.WORK_ZONE.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.NEAREST_FISHING_SPOT.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.BUSY.get(), MemoryStatus.VALUE_ABSENT
-        ), BEHAVIOR_DURATION);
+        ));
     }
 
     @Override
@@ -85,16 +83,15 @@ public class CatchFish extends VillagerBehavior {
 
     @Override
     protected void onStart(@NotNull ServerLevel level, Villager villager, long gameTime) {
-        int range = MAXIMUM_DURATION - MINIMUM_DURATION;
-        this.fishDuration = MINIMUM_DURATION + level.random.nextInt(range);
-        this.finished = false;
-
-        villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.BUSY.get(), true, BEHAVIOR_DURATION);
+        castTick = Math.min(actionTicks(villager), (MAX_WORK_TICKS - MAX_BITE_TICKS) / 2);
+        biteTick = castTick + level.getRandom().nextIntBetweenInclusive(MIN_BITE_TICKS, MAX_BITE_TICKS);
+        int reservation = startWork(gameTime, biteTick + castTick);
+        markBusy(villager, reservation);
         villager.equipWorkItem(rod);
 
         if (!villager.blockPosition().closerThan(this.standingSpot, 2)) {
             villager.getBrain().setMemoryWithExpiry(MemoryModuleType.WALK_TARGET,
-                new WalkTarget(this.standingSpot, 0.5F, 0), BEHAVIOR_DURATION);
+                new WalkTarget(this.standingSpot, 0.5F, 0), TRAVEL_TICKS);
         }
     }
 
@@ -110,24 +107,21 @@ public class CatchFish extends VillagerBehavior {
 
         this.fishingSpot = null;
         this.standingSpot = null;
-        this.fishTicks = 0;
-        this.fishDuration = 0;
         this.rod = ItemStack.EMPTY;
         this.workplace = null;
-        this.finished = false;
         this.bobber = null;
     }
 
     @Override
     protected boolean canStillUse(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
-        return !finished;
+        return workTicks < duration && (bobber == null || !bobber.isRemoved());
     }
 
     @Override
     protected void tick(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
         if (!villager.blockPosition().closerThan(this.standingSpot, 2)) {
             villager.getBrain().setMemoryWithExpiry(MemoryModuleType.WALK_TARGET,
-                    new WalkTarget(this.standingSpot, 0.5F, 0), BEHAVIOR_DURATION);
+                    new WalkTarget(this.standingSpot, 0.5F, 0), TRAVEL_TICKS);
             return;
         }
 
@@ -137,42 +131,43 @@ public class CatchFish extends VillagerBehavior {
                 fishingSpot.getZ() + 0.5
         );
 
-        if (this.bobber == null || this.bobber.isRemoved()) {
-            villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
-            villager.setFishingPos(fishingSpot);
-            this.bobber = new FishingBobber(EntityTypes.FISHING_BOBBER.get(), level);
-            this.bobber.setOwner(villager);
-            this.bobber.setPos(fishingSpot.getX() + 0.5, fishingSpot.getY() + 0.9, fishingSpot.getZ() + 0.5);
-            level.addFreshEntity(this.bobber);
-            level.playSound(null, villager.blockPosition(), SoundEvents.FISHING_BOBBER_THROW, SoundSource.NEUTRAL, 0.5F, 0.4F / (level.random.nextFloat() * 0.4F + 0.8F));
-            return;
+        villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+        workTicks++;
+        if (workTicks == castTick) {
+            cast(level, villager);
+        } else if (workTicks == castTick + 1) {
+            level.playSound(null, fishingSpot, SoundEvents.FISHING_BOBBER_SPLASH, SoundSource.NEUTRAL, 0.25F, 1.0F + (level.getRandom().nextFloat() - level.getRandom().nextFloat()) * 0.4F);
+        } else if (workTicks == biteTick) {
+            level.playSound(null, fishingSpot, SoundEvents.FISHING_BOBBER_SPLASH, SoundSource.NEUTRAL, 0.5F, 1.2F + (level.getRandom().nextFloat() - level.getRandom().nextFloat()) * 0.4F);
+        } else if (workTicks == duration) {
+            retrieve(level, villager);
         }
+    }
 
-        if (this.fishTicks == 0) {
-            level.playSound(null, fishingSpot, SoundEvents.FISHING_BOBBER_SPLASH, SoundSource.NEUTRAL, 0.25F, 1.0F + (level.random.nextFloat() - level.random.nextFloat()) * 0.4F);
-        }
+    void cast(ServerLevel level, Villager villager) {
+        villager.setFishingPos(fishingSpot);
+        bobber = new FishingBobber(EntityTypes.FISHING_BOBBER.get(), level);
+        bobber.setOwner(villager);
+        bobber.setPos(fishingSpot.getX() + 0.5, fishingSpot.getY() + 0.9, fishingSpot.getZ() + 0.5);
+        level.addFreshEntity(bobber);
+        level.playSound(null, villager.blockPosition(), SoundEvents.FISHING_BOBBER_THROW, SoundSource.NEUTRAL, 0.5F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
+    }
 
-        if (this.fishTicks == this.fishDuration - 20) {
-            level.playSound(null, fishingSpot, SoundEvents.FISHING_BOBBER_SPLASH, SoundSource.NEUTRAL, 0.5F, 1.2F + (level.random.nextFloat() - level.random.nextFloat()) * 0.4F);
-        }
-
-        if (fishTicks++ < fishDuration) {
-            return;
-        }
-
+    private void retrieve(ServerLevel level, Villager villager) {
         villager.setFishingPos(null);
-        generateFishingLoot(level, villager);
+        if (succeeds(villager)) {
+            generateFishingLoot(level, villager);
+        }
+        level.playSound(null, villager.blockPosition(), SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.NEUTRAL, 1.0F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
 
         applyWorkExhaustion(villager, WORK_EXHAUSTION);
         rod.setDamageValue(rod.getDamageValue() + 1);
         if (rod.getDamageValue() >= rod.getMaxDamage()) {
             rod.shrink(1);
-            float volume = 0.9F + level.random.nextFloat() * 0.2F;
-            float pitch = 0.9F + level.random.nextFloat() * 0.2F;
+            float volume = 0.9F + level.getRandom().nextFloat() * 0.2F;
+            float pitch = 0.9F + level.getRandom().nextFloat() * 0.2F;
             level.playSound(null, villager.blockPosition(), SoundEvents.ITEM_BREAK, SoundSource.NEUTRAL, volume, pitch);
         }
-
-        this.finished = true;
     }
 
     private void generateFishingLoot(ServerLevel level, Villager villager) {
@@ -187,8 +182,6 @@ public class CatchFish extends VillagerBehavior {
         for (ItemStack stack : loot) {
             villager.storeWorkOutput(stack);
         }
-
-        level.playSound(null, villager.blockPosition(), SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.NEUTRAL, 1.0F, 0.4F / (level.random.nextFloat() * 0.4F + 0.8F));
     }
 
     private BlockPos findBestStandingSpot(ServerLevel level, Villager villager) {

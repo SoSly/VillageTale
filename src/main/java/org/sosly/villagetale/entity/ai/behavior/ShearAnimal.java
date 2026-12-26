@@ -26,22 +26,17 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import org.jetbrains.annotations.NotNull;
 import org.sosly.villagetale.api.IVillageZone;
-import org.sosly.villagetale.config.CommonConfig;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
 
-public class ShearAnimal extends VillagerBehavior {
-    private static final int SHEAR_DURATION = 40;
-    private static final int BEHAVIOR_DURATION = 100;
-    private static final float WORK_EXHAUSTION = 0.4f;
+public class ShearAnimal extends AnimalWork {
     private static final Random RANDOM = new Random();
 
     private boolean claimed;
     private Sheep targetSheep;
     private UUID sheepId;
-    private int shearingTicks;
     private IVillageZone workplace;
 
     public ShearAnimal() {
@@ -49,7 +44,7 @@ public class ShearAnimal extends VillagerBehavior {
                 MemoryModuleTypes.WORK_ZONE.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.SHEARABLE_ANIMAL.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.BUSY.get(), MemoryStatus.VALUE_ABSENT
-        ), BEHAVIOR_DURATION);
+        ));
     }
 
     @Override
@@ -93,7 +88,8 @@ public class ShearAnimal extends VillagerBehavior {
             return;
         }
 
-        if (!workplace.claim(sheep.getUUID(), villager.getUUID(), BEHAVIOR_DURATION, gameTime)) {
+        int reservation = startWork(gameTime, actionTicks(villager));
+        if (!workplace.claim(sheep.getUUID(), villager.getUUID(), reservation, gameTime)) {
             return;
         }
 
@@ -108,7 +104,7 @@ public class ShearAnimal extends VillagerBehavior {
             return;
         }
 
-        villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.BUSY.get(), true, BEHAVIOR_DURATION);
+        markBusy(villager, reservation);
         villager.equipWorkItem(shears);
         villager.getBrain().setMemory(MemoryModuleType.WALK_TARGET,
             new WalkTarget(targetSheep.blockPosition(), 0.5f, 2));
@@ -128,7 +124,7 @@ public class ShearAnimal extends VillagerBehavior {
             return false;
         }
 
-        return shearingTicks < SHEAR_DURATION;
+        return workTicks < duration;
     }
 
     @Override
@@ -137,48 +133,32 @@ public class ShearAnimal extends VillagerBehavior {
             return;
         }
 
-        if (villager.distanceToSqr(targetSheep) > CommonConfig.interactionDistance * CommonConfig.interactionDistance) {
-            villager.getBrain().setMemory(MemoryModuleType.WALK_TARGET,
-                new WalkTarget(targetSheep.blockPosition(), 0.5f, 2));
+        if (!finishAction(villager, targetSheep)) {
             return;
         }
 
-        villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
-
-        shearingTicks++;
-        if (shearingTicks < SHEAR_DURATION) {
-            if (shearingTicks % 10 == 0) {
-                villager.getLookControl().setLookAt(targetSheep);
-                villager.swing(InteractionHand.MAIN_HAND);
-            }
+        ItemStack shears = villager.getMainHandItem();
+        if (!(shears.getItem() instanceof ShearsItem)) {
+            return;
+        }
+        shears.hurtAndBreak(1, villager, v -> v.broadcastBreakEvent(InteractionHand.MAIN_HAND));
+        if (!tendingSucceeds(villager, targetSheep)) {
             return;
         }
 
-        if (shearingTicks == SHEAR_DURATION) {
-            ItemStack shears = villager.getMainHandItem();
-            if (!(shears.getItem() instanceof ShearsItem)) {
-                return;
-            }
-
-            List<ItemStack> wool = getWoolFromLootTable(level, targetSheep);
-
-            if (wool.isEmpty()) {
-                int woolCount = 1 + RANDOM.nextInt(3);
-                ItemStack woolStack = new ItemStack(getWoolItem(targetSheep.getColor()), woolCount);
-                wool.add(woolStack);
-            }
-
-            for (ItemStack woolStack : wool) {
-                villager.storeWorkOutput(woolStack);
-            }
-
-            targetSheep.setSheared(true);
-
-            shears.hurtAndBreak(1, villager, v -> v.broadcastBreakEvent(InteractionHand.MAIN_HAND));
-
-            level.playSound(null, targetSheep.blockPosition(), SoundEvents.SHEEP_SHEAR, SoundSource.NEUTRAL, 1.0F, 1.0F);
-            applyWorkExhaustion(villager, WORK_EXHAUSTION);
+        List<ItemStack> wool = getWoolFromLootTable(level, targetSheep);
+        if (wool.isEmpty()) {
+            int woolCount = 1 + RANDOM.nextInt(3);
+            ItemStack woolStack = new ItemStack(getWoolItem(targetSheep.getColor()), woolCount);
+            wool.add(woolStack);
         }
+
+        for (ItemStack woolStack : wool) {
+            villager.storeWorkOutput(woolStack);
+        }
+
+        targetSheep.setSheared(true);
+        level.playSound(null, targetSheep.blockPosition(), SoundEvents.SHEEP_SHEAR, SoundSource.NEUTRAL, 1.0F, 1.0F);
     }
 
     @Override
@@ -190,7 +170,6 @@ public class ShearAnimal extends VillagerBehavior {
         claimed = false;
         targetSheep = null;
         sheepId = null;
-        shearingTicks = 0;
 
         villager.getBrain().eraseMemory(MemoryModuleTypes.BUSY.get());
         villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);

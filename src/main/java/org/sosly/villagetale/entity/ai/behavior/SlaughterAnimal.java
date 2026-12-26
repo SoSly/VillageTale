@@ -15,21 +15,19 @@ import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.sosly.villagetale.api.IVillageZone;
-import org.sosly.villagetale.config.CommonConfig;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
 
-public class SlaughterAnimal extends VillagerBehavior {
-    private static final int SLAUGHTER_DURATION = 60;
-    private static final int BEHAVIOR_DURATION = 200;
+public class SlaughterAnimal extends AnimalWork {
+    private static final int MINIMUM_DURATION = 20;
+    private static final float FAILURE_DAMAGE = 4.0F;
     private static final float WORK_EXHAUSTION = 0.6f;
 
     private boolean claimed;
     private Animal targetAnimal;
     private UUID animalId;
-    private int slaughteringTicks;
     private IVillageZone butchery;
 
     public SlaughterAnimal() {
@@ -37,7 +35,7 @@ public class SlaughterAnimal extends VillagerBehavior {
                 MemoryModuleTypes.WORK_ZONE.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.SLAUGHTERABLE_ENTITY.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.BUSY.get(), MemoryStatus.VALUE_ABSENT
-        ), BEHAVIOR_DURATION);
+        ));
     }
 
     @Override
@@ -81,7 +79,8 @@ public class SlaughterAnimal extends VillagerBehavior {
             return;
         }
 
-        if (!butchery.claim(animal.getUUID(), villager.getUUID(), BEHAVIOR_DURATION, gameTime)) {
+        int reservation = startWork(gameTime, slaughterTicks(villager, animal));
+        if (!butchery.claim(animal.getUUID(), villager.getUUID(), reservation, gameTime)) {
             return;
         }
 
@@ -96,10 +95,15 @@ public class SlaughterAnimal extends VillagerBehavior {
             return;
         }
 
-        villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.BUSY.get(), true, BEHAVIOR_DURATION);
+        markBusy(villager, reservation);
         villager.equipWorkItem(axe);
         villager.getBrain().setMemory(MemoryModuleType.WALK_TARGET,
                 new WalkTarget(targetAnimal.blockPosition(), 0.5f, 2));
+    }
+
+    static int slaughterTicks(Villager villager, Animal animal) {
+        double hearts = Math.ceil(animal.getHealth()) / 2.0;
+        return multiActionTicks(villager, hearts, MINIMUM_DURATION);
     }
 
     @Override
@@ -116,7 +120,7 @@ public class SlaughterAnimal extends VillagerBehavior {
             return false;
         }
 
-        return true;
+        return workTicks < duration;
     }
 
     @Override
@@ -125,35 +129,27 @@ public class SlaughterAnimal extends VillagerBehavior {
             return;
         }
 
-        if (villager.distanceToSqr(targetAnimal) > CommonConfig.interactionDistance * CommonConfig.interactionDistance) {
-            villager.getBrain().setMemory(MemoryModuleType.WALK_TARGET,
-                    new WalkTarget(targetAnimal.blockPosition(), 0.5f, 2));
+        if (!finishAction(villager, targetAnimal)) {
             return;
         }
 
-        villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
-
-        slaughteringTicks++;
-        if (slaughteringTicks < SLAUGHTER_DURATION) {
-            if (slaughteringTicks % 10 == 0) {
-                villager.getLookControl().setLookAt(targetAnimal);
-                villager.swing(InteractionHand.MAIN_HAND);
-            }
+        ItemStack axe = villager.getMainHandItem();
+        if (!(axe.getItem() instanceof AxeItem)) {
             return;
         }
 
-        if (slaughteringTicks == SLAUGHTER_DURATION) {
-            ItemStack axe = villager.getMainHandItem();
-            if (!(axe.getItem() instanceof AxeItem)) {
-                return;
-            }
-
+        boolean success = succeeds(villager);
+        if (success) {
             DamageSource damageSource = level.damageSources().mobAttack(villager);
             targetAnimal.hurt(damageSource, Float.MAX_VALUE);
-
-            axe.hurtAndBreak(1, villager, v -> v.broadcastBreakEvent(InteractionHand.MAIN_HAND));
-
-            applyWorkExhaustion(villager, WORK_EXHAUSTION);
+        } else {
+            targetAnimal.setHealth(targetAnimal.getHealth() / 2.0F);
+        }
+        axe.hurtAndBreak(1, villager, v -> v.broadcastBreakEvent(InteractionHand.MAIN_HAND));
+        applyWorkExhaustion(villager, WORK_EXHAUSTION);
+        if (!success) {
+            villager.hurt(level.damageSources().mobAttack(targetAnimal), FAILURE_DAMAGE);
+            VillagerPanicTrigger.panic(villager);
         }
     }
 
@@ -166,7 +162,6 @@ public class SlaughterAnimal extends VillagerBehavior {
         claimed = false;
         targetAnimal = null;
         animalId = null;
-        slaughteringTicks = 0;
 
         villager.getBrain().eraseMemory(MemoryModuleTypes.BUSY.get());
         villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);

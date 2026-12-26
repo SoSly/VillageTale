@@ -11,6 +11,7 @@ import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
@@ -21,14 +22,11 @@ import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
 
-public class HarvestCrop extends VillagerBehavior {
-    private static final int HARVEST_DURATION = 40;
-    private static final int BEHAVIOR_DURATION = 100;
+public class HarvestCrop extends PhysicalWork {
     private static final float WORK_EXHAUSTION = 0.6f;
 
     boolean claimed;
     BlockPos pos;
-    int harvestTicks;
 
     ItemStack tool = ItemStack.EMPTY;
     IVillageZone workplace;
@@ -38,7 +36,7 @@ public class HarvestCrop extends VillagerBehavior {
                 MemoryModuleTypes.WORK_ZONE.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.NEAREST_HARVESTABLE_CROP.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.BUSY.get(), MemoryStatus.VALUE_ABSENT
-        ), BEHAVIOR_DURATION);
+        ));
     }
 
     @Override
@@ -69,12 +67,13 @@ public class HarvestCrop extends VillagerBehavior {
             return;
         }
 
-        claimed = workplace.claim(pos, villager.getUUID(), BEHAVIOR_DURATION, gameTime);
+        int reservation = startWork(gameTime, actionTicks(villager));
+        claimed = workplace.claim(pos, villager.getUUID(), reservation, gameTime);
         if (!claimed) {
             return;
         }
 
-        villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.BUSY.get(), true, BEHAVIOR_DURATION);
+        markBusy(villager, reservation);
         villager.equipWorkItem(tool);
 
         if (villager.blockPosition().closerThan(pos, CommonConfig.interactionDistance)) {
@@ -82,7 +81,7 @@ public class HarvestCrop extends VillagerBehavior {
         }
 
         villager.getBrain().setMemoryWithExpiry(MemoryModuleType.WALK_TARGET,
-            new WalkTarget(pos, 0.5F, 1), 200L);
+            new WalkTarget(pos, 0.5F, 1), TRAVEL_TICKS);
     }
 
     @Override
@@ -90,15 +89,18 @@ public class HarvestCrop extends VillagerBehavior {
         villager.getBrain().eraseMemory(MemoryModuleTypes.BUSY.get());
         villager.getBrain().eraseMemory(MemoryModuleTypes.NEAREST_HARVESTABLE_CROP.get());
 
+        if (claimed) {
+            workplace.release(pos);
+            claimed = false;
+        }
         this.pos = null;
-        this.harvestTicks = 0;
         this.tool = ItemStack.EMPTY;
         this.workplace = null;
     }
 
     @Override
     protected boolean canStillUse(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
-        return claimed;
+        return claimed && workTicks < duration;
     }
 
     @Override
@@ -112,8 +114,8 @@ public class HarvestCrop extends VillagerBehavior {
         }
 
         villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
-        if (harvestTicks++ < HARVEST_DURATION) {
-            if (harvestTicks % 10 == 0) {
+        if (++workTicks < duration) {
+            if (workTicks % 10 == 0) {
                 villager.getLookControl().setLookAt(
                     pos.getX() + 0.5,
                     pos.getY() + 0.5,
@@ -126,17 +128,15 @@ public class HarvestCrop extends VillagerBehavior {
 
         BlockPos cropPos = pos.above();
         BlockState cropState = level.getBlockState(cropPos);
-        if (!(cropState.getBlock() instanceof CropBlock cropBlock)) {
-            claimed = false;
+        if (!(cropState.getBlock() instanceof CropBlock cropBlock) || !cropBlock.isMaxAge(cropState)) {
             return;
         }
 
-        if (cropBlock.getAge(cropState) < cropBlock.getMaxAge()) {
-            claimed = false;
-            return;
+        boolean success = succeeds(villager);
+        level.destroyBlock(cropPos, success);
+        if (!success && level.getBlockState(pos).is(Blocks.FARMLAND)) {
+            level.setBlockAndUpdate(pos, Blocks.DIRT.defaultBlockState());
         }
-
-        level.destroyBlock(cropPos, true);
         level.playSound(null, cropPos, SoundEvents.CROP_BREAK, SoundSource.BLOCKS, 1.0F, 1.0F);
         applyWorkExhaustion(villager, WORK_EXHAUSTION);
 
@@ -145,8 +145,5 @@ public class HarvestCrop extends VillagerBehavior {
             tool.shrink(1);
             level.playSound(null, cropPos, SoundEvents.ITEM_BREAK, SoundSource.NEUTRAL, 1.0F, 1.0F);
         }
-
-        villager.getBrain().eraseMemory(MemoryModuleTypes.NEAREST_HARVESTABLE_CROP.get());
-        claimed = false;
     }
 }

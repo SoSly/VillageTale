@@ -25,14 +25,11 @@ import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
 
-public class TillSoil extends VillagerBehavior {
-    private static final int TILLING_DURATION = 40;
-    private static final int BEHAVIOR_DURATION = 100;
+public class TillSoil extends PhysicalWork {
     private static final float WORK_EXHAUSTION = 0.8f;
 
     boolean claimed;
     BlockPos pos;
-    int tillTicks;
 
     ItemStack tool = ItemStack.EMPTY;
     IVillageZone workplace;
@@ -42,7 +39,7 @@ public class TillSoil extends VillagerBehavior {
                 MemoryModuleTypes.WORK_ZONE.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.NEAREST_TILLABLE_SOIL.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.BUSY.get(), MemoryStatus.VALUE_ABSENT
-        ), BEHAVIOR_DURATION);
+        ));
     }
 
     @Override
@@ -73,19 +70,20 @@ public class TillSoil extends VillagerBehavior {
             return;
         }
 
-        claimed = workplace.claim(pos, villager.getUUID(), BEHAVIOR_DURATION, gameTime);
+        int reservation = startWork(gameTime, actionTicks(villager));
+        claimed = workplace.claim(pos, villager.getUUID(), reservation, gameTime);
         if (!claimed) {
             return;
         }
 
-        villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.BUSY.get(), true, BEHAVIOR_DURATION);
+        markBusy(villager, reservation);
         villager.equipWorkItem(tool);
 
         if (villager.blockPosition().closerThan(pos, CommonConfig.interactionDistance)) {
             return;
         }
         villager.getBrain().setMemoryWithExpiry(MemoryModuleType.WALK_TARGET,
-            new WalkTarget(pos, 0.5F, 1), 200L);
+            new WalkTarget(pos, 0.5F, 1), TRAVEL_TICKS);
     }
 
     @Override
@@ -93,15 +91,18 @@ public class TillSoil extends VillagerBehavior {
         villager.getBrain().eraseMemory(MemoryModuleTypes.BUSY.get());
         villager.getBrain().eraseMemory(MemoryModuleTypes.NEAREST_TILLABLE_SOIL.get());
 
+        if (claimed) {
+            workplace.release(pos);
+            claimed = false;
+        }
         this.pos = null;
-        this.tillTicks = 0;
         this.tool = ItemStack.EMPTY;
         this.workplace = null;
     }
 
     @Override
     protected boolean canStillUse(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
-        return claimed;
+        return claimed && workTicks < duration;
     }
 
     @Override
@@ -115,8 +116,8 @@ public class TillSoil extends VillagerBehavior {
         }
 
         villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
-        if (tillTicks++ < TILLING_DURATION) {
-            if (tillTicks % 10 == 0) {
+        if (++workTicks < duration) {
+            if (workTicks % 10 == 0) {
                 villager.getLookControl().setLookAt(
                     pos.getX() + 0.5,
                     pos.getY() + 0.5,
@@ -127,24 +128,26 @@ public class TillSoil extends VillagerBehavior {
             return;
         }
 
+        boolean success = succeeds(villager);
         BlockState currentState = level.getBlockState(pos);
         BlockState tilledState = currentState.getToolModifiedState(
             new UseOnContext(level, null, InteractionHand.MAIN_HAND, tool,
                 new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false)),
-            ToolActions.HOE_TILL, false);
+            ToolActions.HOE_TILL, !success);
 
-        if (tilledState != null) {
+        if (tilledState == null) {
+            return;
+        }
+        if (success) {
             level.setBlock(pos, tilledState, 3);
             level.playSound(null, pos, SoundEvents.HOE_TILL, SoundSource.BLOCKS, 1.0F, 1.0F);
-            applyWorkExhaustion(villager, WORK_EXHAUSTION);
         }
+        applyWorkExhaustion(villager, WORK_EXHAUSTION);
 
         tool.setDamageValue(tool.getDamageValue() + 1);
         if (tool.getDamageValue() >= tool.getMaxDamage()) {
             tool.shrink(1);
             level.playSound(null, pos, SoundEvents.ITEM_BREAK, SoundSource.NEUTRAL, 1.0F, 1.0F);
         }
-
-        claimed = false;
     }
 }

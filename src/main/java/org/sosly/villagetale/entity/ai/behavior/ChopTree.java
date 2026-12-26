@@ -22,16 +22,13 @@ import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
 
-public class ChopTree extends VillagerBehavior {
+public class ChopTree extends PhysicalWork {
     private static final int MINIMUM_DURATION = 40;
-    private static final int BEHAVIOR_DURATION = 300;
     private static final float WORK_EXHAUSTION = 0.5f;
 
     private boolean claimed;
     private Tree tree;
     private List<BlockPos> logs;
-    private int chopTicks;
-    private int chopDuration;
     private ItemStack axe = ItemStack.EMPTY;
     private IVillageZone workplace;
 
@@ -40,7 +37,7 @@ public class ChopTree extends VillagerBehavior {
                 MemoryModuleTypes.WORK_ZONE.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.NEAREST_TREE.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.BUSY.get(), MemoryStatus.VALUE_ABSENT
-        ), BEHAVIOR_DURATION);
+        ));
     }
 
     @Override
@@ -74,25 +71,25 @@ public class ChopTree extends VillagerBehavior {
 
     @Override
     protected void onStart(@NotNull ServerLevel level, Villager villager, long gameTime) {
-        claimed = workplace.claim(tree.getBase(), villager.getUUID(), BEHAVIOR_DURATION, gameTime);
+        logs = tree.getBlocks().stream()
+                .filter(pos -> level.getBlockState(pos).is(BlockTags.LOGS))
+                .toList();
+        if (logs.isEmpty()) {
+            return;
+        }
+
+        int reservation = startWork(gameTime, multiActionTicks(villager, logs.size(), MINIMUM_DURATION));
+        claimed = workplace.claim(tree.getBase(), villager.getUUID(), reservation, gameTime);
         if (!claimed) {
             return;
         }
 
-        this.logs =  tree.getBlocks().stream()
-                .filter(pos -> level.getBlockState(pos).is(BlockTags.LOGS))
-                .toList();
-
-        double normalized = Math.min(logs.size() / 20.0, 1.0);
-        double curved = Math.pow(normalized, 0.7);
-        this.chopDuration = MINIMUM_DURATION + (int) ((BEHAVIOR_DURATION - MINIMUM_DURATION) * curved);
-
-        villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.BUSY.get(), true, BEHAVIOR_DURATION);
+        markBusy(villager, reservation);
         villager.equipWorkItem(axe);
 
         if (!villager.blockPosition().closerThan(tree.getBase(), CommonConfig.interactionDistance)) {
             villager.getBrain().setMemoryWithExpiry(MemoryModuleType.WALK_TARGET,
-                new WalkTarget(tree.getBase(), 0.5F, 0), BEHAVIOR_DURATION);
+                new WalkTarget(tree.getBase(), 0.5F, 0), TRAVEL_TICKS);
         }
     }
 
@@ -101,14 +98,13 @@ public class ChopTree extends VillagerBehavior {
         villager.getBrain().eraseMemory(MemoryModuleTypes.BUSY.get());
         villager.getBrain().eraseMemory(MemoryModuleTypes.NEAREST_TREE.get());
 
-        if (tree != null) {
+        if (claimed) {
+            workplace.release(tree.getBase());
             level.destroyBlockProgress(villager.getId(), tree.getBase(), -1);
         }
 
         this.logs = List.of();
         this.tree = null;
-        this.chopTicks = 0;
-        this.chopDuration = 0;
         this.axe = ItemStack.EMPTY;
         this.workplace = null;
         this.claimed = false;
@@ -116,7 +112,7 @@ public class ChopTree extends VillagerBehavior {
 
     @Override
     protected boolean canStillUse(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
-        return claimed;
+        return claimed && workTicks < duration;
     }
 
     @Override
@@ -127,14 +123,14 @@ public class ChopTree extends VillagerBehavior {
 
         if (!villager.blockPosition().closerThan(tree.getBase(), CommonConfig.interactionDistance)) {
             villager.getBrain().setMemoryWithExpiry(MemoryModuleType.WALK_TARGET,
-                new WalkTarget(tree.getBase(), 0.5F, 0), BEHAVIOR_DURATION);
+                new WalkTarget(tree.getBase(), 0.5F, 0), TRAVEL_TICKS);
             return;
         }
 
         villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
 
-        if (chopTicks++ < chopDuration) {
-            if (chopTicks % 10 == 0) {
+        if (++workTicks < duration) {
+            if (workTicks % 10 == 0) {
                 villager.getLookControl().setLookAt(
                     tree.getBase().getX() + 0.5,
                     tree.getBase().getY() + 0.5,
@@ -144,30 +140,43 @@ public class ChopTree extends VillagerBehavior {
                 level.playSound(null, tree.getBase(), SoundEvents.WOOD_HIT, SoundSource.BLOCKS, 1.0F, 1.0F);
             }
 
-            int progress = (int) ((chopTicks / (float) chopDuration) * 10);
+            int progress = (int) ((workTicks / (float) duration) * 10);
             level.destroyBlockProgress(villager.getId(), tree.getBase(), progress);
             return;
         }
 
         level.destroyBlockProgress(villager.getId(), tree.getBase(), -1);
 
-        for (BlockPos log : logs) {
-            level.destroyBlock(log, true);
-            float volume = 0.9F + level.random.nextFloat() * 0.2F;
-            float pitch = 0.9F + level.random.nextFloat() * 0.2F;
-            level.playSound(null, log, SoundEvents.WOOD_BREAK, SoundSource.BLOCKS, volume, pitch);
+        int logCount = fellTree(level);
+        if (logCount == 0) {
+            return;
         }
-
-        applyWorkExhaustion(villager, WORK_EXHAUSTION  * logs.size());
-        axe.setDamageValue(axe.getDamageValue() + logs.size());
+        applyWorkExhaustion(villager, WORK_EXHAUSTION * logCount);
+        axe.setDamageValue(axe.getDamageValue() + logCount);
         if (axe.getDamageValue() >= axe.getMaxDamage()) {
             axe.shrink(1);
-            float volume = 0.9F + level.random.nextFloat() * 0.2F;
-            float pitch = 0.9F + level.random.nextFloat() * 0.2F;
+            float volume = 0.9F + level.getRandom().nextFloat() * 0.2F;
+            float pitch = 0.9F + level.getRandom().nextFloat() * 0.2F;
             level.playSound(null, tree.getBase(), SoundEvents.ITEM_BREAK, SoundSource.NEUTRAL, volume, pitch);
         }
 
-        villager.getBrain().eraseMemory(MemoryModuleTypes.NEAREST_TREE.get());
-        claimed = false;
+        if (!succeeds(villager, (long) logCount * CommonConfig.treeDifficultyMultiplier)) {
+            villager.hurt(level.damageSources().generic(), logCount);
+            VillagerPanicTrigger.panic(villager);
+        }
+    }
+
+    private int fellTree(ServerLevel level) {
+        int logCount = 0;
+        for (BlockPos log : logs) {
+            if (!level.getBlockState(log).is(BlockTags.LOGS) || !level.destroyBlock(log, true)) {
+                continue;
+            }
+            logCount++;
+            float volume = 0.9F + level.getRandom().nextFloat() * 0.2F;
+            float pitch = 0.9F + level.getRandom().nextFloat() * 0.2F;
+            level.playSound(null, log, SoundEvents.WOOD_BREAK, SoundSource.BLOCKS, volume, pitch);
+        }
+        return logCount;
     }
 }

@@ -65,6 +65,23 @@ public class CommonConfig {
             .comment("Ticks removed per Intellect point, down to a minimum of 5 ticks per action")
             .defineInRange("intellectSpeedRate", DEFAULT_INTELLECT_SPEED_RATE, 0, Integer.MAX_VALUE);
 
+    private static final int DEFAULT_SIMPLE_TASK_DIFFICULTY = 10;
+    private static final int DEFAULT_TREE_DIFFICULTY_MULTIPLIER = 1;
+    private static final int DEFAULT_BASE_ACTION_DURATION = 40;
+    private static final int DEFAULT_PHYSIQUE_SPEED_RATE = 1;
+    private static final ForgeConfigSpec.IntValue SIMPLE_TASK_DIFFICULTY = BUILDER
+            .comment("Difficulty of harvesting, tilling, fishing, slaughtering and tending animals")
+            .defineInRange("simpleTaskDifficulty", DEFAULT_SIMPLE_TASK_DIFFICULTY, 0, Integer.MAX_VALUE);
+    private static final ForgeConfigSpec.IntValue TREE_DIFFICULTY_MULTIPLIER = BUILDER
+            .comment("Tree chopping difficulty per log")
+            .defineInRange("treeDifficultyMultiplier", DEFAULT_TREE_DIFFICULTY_MULTIPLIER, 0, Integer.MAX_VALUE);
+    private static final ForgeConfigSpec.IntValue BASE_ACTION_DURATION = BUILDER
+            .comment("Ticks per physical work action before Physique reduction")
+            .defineInRange("baseActionDuration", DEFAULT_BASE_ACTION_DURATION, 0, Integer.MAX_VALUE);
+    private static final ForgeConfigSpec.IntValue PHYSIQUE_SPEED_RATE = BUILDER
+            .comment("Ticks removed from each physical work action per Physique point")
+            .defineInRange("physiqueSpeedRate", DEFAULT_PHYSIQUE_SPEED_RATE, 0, Integer.MAX_VALUE);
+
     private static final double DEFAULT_ENDURANCE_EXHAUSTION_MULTIPLIER = 1.0;
     private static final double DEFAULT_ENDURANCE_REDUCTION_RATE = 0.03;
 
@@ -136,6 +153,10 @@ public class CommonConfig {
     public static volatile double intellectMultiplier = DEFAULT_INTELLECT_MULTIPLIER;
     public static volatile int baseItemHandlingDuration = DEFAULT_BASE_ITEM_HANDLING_DURATION;
     public static volatile int intellectSpeedRate = DEFAULT_INTELLECT_SPEED_RATE;
+    public static volatile int simpleTaskDifficulty = DEFAULT_SIMPLE_TASK_DIFFICULTY;
+    public static volatile int treeDifficultyMultiplier = DEFAULT_TREE_DIFFICULTY_MULTIPLIER;
+    public static volatile int baseActionDuration = DEFAULT_BASE_ACTION_DURATION;
+    public static volatile int physiqueSpeedRate = DEFAULT_PHYSIQUE_SPEED_RATE;
     public static double physiqueGainWeight = DEFAULT_PHYSIQUE_GAIN_WEIGHT;
     public static double intellectGainWeight = DEFAULT_INTELLECT_GAIN_WEIGHT;
     public static double enduranceGainWeight = DEFAULT_ENDURANCE_GAIN_WEIGHT;
@@ -168,6 +189,10 @@ public class CommonConfig {
         intellectMultiplier = INTELLECT_MULTIPLIER.get();
         baseItemHandlingDuration = BASE_ITEM_HANDLING_DURATION.get();
         intellectSpeedRate = INTELLECT_SPEED_RATE.get();
+        simpleTaskDifficulty = SIMPLE_TASK_DIFFICULTY.get();
+        treeDifficultyMultiplier = TREE_DIFFICULTY_MULTIPLIER.get();
+        baseActionDuration = BASE_ACTION_DURATION.get();
+        physiqueSpeedRate = PHYSIQUE_SPEED_RATE.get();
         physiqueGainWeight = PHYSIQUE_GAIN_WEIGHT.get();
         intellectGainWeight = INTELLECT_GAIN_WEIGHT.get();
         enduranceGainWeight = ENDURANCE_GAIN_WEIGHT.get();

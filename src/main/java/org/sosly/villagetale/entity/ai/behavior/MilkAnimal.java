@@ -6,7 +6,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
@@ -30,15 +29,10 @@ import java.util.Optional;
 
 import java.util.UUID;
 
-public class MilkAnimal extends VillagerBehavior {
-    private static final int MILK_DURATION = 40;
-    private static final int BEHAVIOR_DURATION = 100;
-    private static final float WORK_EXHAUSTION = 0.4f;
-
+public class MilkAnimal extends AnimalWork {
     private boolean claimed;
     private Animal targetAnimal;
     private UUID animalId;
-    private int milkingTicks;
     private IVillageZone workplace;
 
     public MilkAnimal() {
@@ -46,7 +40,7 @@ public class MilkAnimal extends VillagerBehavior {
                 MemoryModuleTypes.WORK_ZONE.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.MILKABLE_ANIMAL.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.BUSY.get(), MemoryStatus.VALUE_ABSENT
-        ), BEHAVIOR_DURATION);
+        ));
     }
 
     @Override
@@ -98,7 +92,8 @@ public class MilkAnimal extends VillagerBehavior {
             return;
         }
 
-        if (!workplace.claim(animal.getUUID(), villager.getUUID(), BEHAVIOR_DURATION, gameTime)) {
+        int reservation = startWork(gameTime, actionTicks(villager));
+        if (!workplace.claim(animal.getUUID(), villager.getUUID(), reservation, gameTime)) {
             return;
         }
 
@@ -113,7 +108,7 @@ public class MilkAnimal extends VillagerBehavior {
             return;
         }
 
-        villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.BUSY.get(), true, BEHAVIOR_DURATION);
+        markBusy(villager, reservation);
         villager.equipWorkItem(bucket);
         villager.getBrain().setMemory(MemoryModuleType.WALK_TARGET,
             new WalkTarget(targetAnimal.blockPosition(), 0.5f, 2));
@@ -133,7 +128,7 @@ public class MilkAnimal extends VillagerBehavior {
             return false;
         }
 
-        return milkingTicks < MILK_DURATION;
+        return workTicks < duration;
     }
 
     @Override
@@ -142,39 +137,20 @@ public class MilkAnimal extends VillagerBehavior {
             return;
         }
 
-        if (villager.distanceToSqr(targetAnimal) > CommonConfig.interactionDistance * CommonConfig.interactionDistance) {
-            villager.getBrain().setMemory(MemoryModuleType.WALK_TARGET,
-                new WalkTarget(targetAnimal.blockPosition(), 0.5f, 2));
+        if (!finishAction(villager, targetAnimal)) {
             return;
         }
 
-        villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
-
-        milkingTicks++;
-        if (milkingTicks < MILK_DURATION) {
-            if (milkingTicks % 10 == 0) {
-                villager.getLookControl().setLookAt(targetAnimal);
-                villager.swing(InteractionHand.MAIN_HAND);
-            }
+        ItemStack bucket = villager.getMainHandItem();
+        if (!bucket.is(Items.BUCKET) || !tendingSucceeds(villager, targetAnimal)) {
             return;
         }
 
-        if (milkingTicks == MILK_DURATION) {
-            ItemStack bucket = villager.getMainHandItem();
-            if (!bucket.is(Items.BUCKET)) {
-                return;
-            }
-
-            bucket.shrink(1);
-            ItemStack milkBucket = new ItemStack(Items.MILK_BUCKET);
-            villager.storeWorkOutput(milkBucket);
-
-            CompoundTag tag = targetAnimal.getPersistentData();
-            tag.putLong(NBTTags.MILK_COOLDOWN, gameTime);
-
-            level.playSound(null, targetAnimal.blockPosition(), getMilkSound(), SoundSource.NEUTRAL, 1.0F, 1.0F);
-            applyWorkExhaustion(villager, WORK_EXHAUSTION);
-        }
+        bucket.shrink(1);
+        villager.storeWorkOutput(new ItemStack(Items.MILK_BUCKET));
+        CompoundTag tag = targetAnimal.getPersistentData();
+        tag.putLong(NBTTags.MILK_COOLDOWN, gameTime);
+        level.playSound(null, targetAnimal.blockPosition(), getMilkSound(), SoundSource.NEUTRAL, 1.0F, 1.0F);
     }
 
     @Override
@@ -186,7 +162,6 @@ public class MilkAnimal extends VillagerBehavior {
         claimed = false;
         targetAnimal = null;
         animalId = null;
-        milkingTicks = 0;
 
         villager.getBrain().eraseMemory(MemoryModuleTypes.BUSY.get());
         villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);

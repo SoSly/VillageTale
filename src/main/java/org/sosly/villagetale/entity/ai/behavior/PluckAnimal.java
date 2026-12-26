@@ -30,16 +30,12 @@ import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.VillagesHelper;
 
-public class PluckAnimal extends VillagerBehavior {
-    private static final int PLUCK_DURATION = 40;
-    private static final int BEHAVIOR_DURATION = 100;
-    private static final float WORK_EXHAUSTION = 0.4f;
+public class PluckAnimal extends AnimalWork {
     private static final Random RANDOM = new Random();
 
     private boolean claimed;
     private Animal targetAnimal;
     private UUID animalId;
-    private int pluckingTicks;
     private IVillageZone workplace;
 
     public PluckAnimal() {
@@ -47,7 +43,7 @@ public class PluckAnimal extends VillagerBehavior {
                 MemoryModuleTypes.WORK_ZONE.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.PLUCKABLE_ANIMAL.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.BUSY.get(), MemoryStatus.VALUE_ABSENT
-        ), BEHAVIOR_DURATION);
+        ));
     }
 
     @Override
@@ -91,7 +87,8 @@ public class PluckAnimal extends VillagerBehavior {
             return;
         }
 
-        if (!workplace.claim(animal.getUUID(), villager.getUUID(), BEHAVIOR_DURATION, gameTime)) {
+        int reservation = startWork(gameTime, actionTicks(villager));
+        if (!workplace.claim(animal.getUUID(), villager.getUUID(), reservation, gameTime)) {
             return;
         }
 
@@ -99,7 +96,7 @@ public class PluckAnimal extends VillagerBehavior {
         animalId = animal.getUUID();
         claimed = true;
 
-        villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.BUSY.get(), true, BEHAVIOR_DURATION);
+        markBusy(villager, reservation);
         villager.swing(InteractionHand.MAIN_HAND);
         villager.getBrain().setMemory(MemoryModuleType.WALK_TARGET,
             new WalkTarget(targetAnimal.blockPosition(), 0.5f, 2));
@@ -115,7 +112,7 @@ public class PluckAnimal extends VillagerBehavior {
             return false;
         }
 
-        return pluckingTicks < PLUCK_DURATION;
+        return workTicks < duration;
     }
 
     @Override
@@ -124,41 +121,23 @@ public class PluckAnimal extends VillagerBehavior {
             return;
         }
 
-        if (villager.distanceToSqr(targetAnimal) > CommonConfig.interactionDistance * CommonConfig.interactionDistance) {
-            villager.getBrain().setMemory(MemoryModuleType.WALK_TARGET,
-                new WalkTarget(targetAnimal.blockPosition(), 0.5f, 2));
+        if (!finishAction(villager, targetAnimal) || !tendingSucceeds(villager, targetAnimal)) {
             return;
         }
 
-        villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
-
-        pluckingTicks++;
-        if (pluckingTicks < PLUCK_DURATION) {
-            if (pluckingTicks % 10 == 0) {
-                villager.getLookControl().setLookAt(targetAnimal);
-                villager.swing(InteractionHand.MAIN_HAND);
-            }
-            return;
+        List<ItemStack> feathers = getFeathersFromLootTable(level, targetAnimal);
+        if (feathers.isEmpty()) {
+            int featherCount = 1 + RANDOM.nextInt(3);
+            feathers.add(new ItemStack(Items.FEATHER, featherCount));
         }
 
-        if (pluckingTicks == PLUCK_DURATION) {
-            List<ItemStack> feathers = getFeathersFromLootTable(level, targetAnimal);
-
-            if (feathers.isEmpty()) {
-                int featherCount = 1 + RANDOM.nextInt(3);
-                feathers.add(new ItemStack(Items.FEATHER, featherCount));
-            }
-
-            for (ItemStack featherStack : feathers) {
-                villager.storeWorkOutput(featherStack);
-            }
-
-            CompoundTag tag = targetAnimal.getPersistentData();
-            tag.putLong(NBTTags.PLUCK_COOLDOWN, gameTime);
-
-            level.playSound(null, targetAnimal.blockPosition(), SoundEvents.CHICKEN_HURT, SoundSource.NEUTRAL, 0.8F, 1.0F);
-            applyWorkExhaustion(villager, WORK_EXHAUSTION);
+        for (ItemStack featherStack : feathers) {
+            villager.storeWorkOutput(featherStack);
         }
+
+        CompoundTag tag = targetAnimal.getPersistentData();
+        tag.putLong(NBTTags.PLUCK_COOLDOWN, gameTime);
+        level.playSound(null, targetAnimal.blockPosition(), SoundEvents.CHICKEN_HURT, SoundSource.NEUTRAL, 0.8F, 1.0F);
     }
 
     @Override
@@ -170,7 +149,6 @@ public class PluckAnimal extends VillagerBehavior {
         claimed = false;
         targetAnimal = null;
         animalId = null;
-        pluckingTicks = 0;
 
         villager.getBrain().eraseMemory(MemoryModuleTypes.BUSY.get());
         villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
