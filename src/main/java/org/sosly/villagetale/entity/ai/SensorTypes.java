@@ -24,6 +24,7 @@ import org.sosly.villagetale.entity.ai.sensor.WhatShouldIMine;
 import org.sosly.villagetale.entity.ai.sensor.IsHungry;
 import org.sosly.villagetale.entity.ai.sensor.IsItemInStorage;
 import org.sosly.villagetale.entity.ai.sensor.IsWanderingAnimal;
+import org.sosly.villagetale.entity.ai.sensor.VillagerHurtBySensor;
 import org.sosly.villagetale.entity.ai.sensor.WhatShouldBeCrafted;
 import org.sosly.villagetale.entity.ai.sensor.WhereShouldICraft;
 import org.sosly.villagetale.entity.ai.sensor.WhichAnimalsNeedSlaughtering;
@@ -32,6 +33,9 @@ import org.sosly.villagetale.entity.ai.sensor.WhichAnimalsNeedTending;
 public class SensorTypes {
     public static final DeferredRegister<SensorType<?>> SENSOR_TYPES =
         DeferredRegister.create(ForgeRegistries.SENSOR_TYPES, VillageTale.MOD_ID);
+
+    public static final RegistryObject<SensorType<VillagerHurtBySensor>> HURT_BY =
+        SENSOR_TYPES.register("hurt_by", () -> new SensorType<>(VillagerHurtBySensor::new));
 
     public static final RegistryObject<SensorType<HasFood>> HAS_FOOD =
         SENSOR_TYPES.register("has_food", () -> new SensorType<>(HasFood::new));

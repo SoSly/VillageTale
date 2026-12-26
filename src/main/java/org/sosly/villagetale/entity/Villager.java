@@ -797,7 +797,7 @@ public class Villager extends PathfinderMob {
             return ImmutableList.of(
                 SensorType.NEAREST_LIVING_ENTITIES,
                 SensorType.NEAREST_PLAYERS,
-                SensorType.HURT_BY,
+                SensorTypes.HURT_BY.get(),
                 SensorType.VILLAGER_HOSTILES,
                 SensorTypes.IS_HUNGRY.get(),
                 SensorTypes.HAS_FOOD.get(),
