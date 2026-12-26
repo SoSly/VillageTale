@@ -50,25 +50,29 @@ public final class MineAccess {
         queue.add(entry);
         seen.add(entry);
         while (!queue.isEmpty()) {
-            BlockPos feet = queue.remove();
-            for (Direction direction : MineEntrance.DIRECTIONS) {
-                BlockPos next = feet.relative(direction);
-                if (next.getX() < bounds.minX || next.getX() >= bounds.maxX || next.getZ() < bounds.minZ || next.getZ() >= bounds.maxZ) {
-                    continue;
-                }
-                for (int step = -1; step <= 1; step++) {
-                    BlockPos pos = next.above(step);
-                    if (pos.getY() < bounds.minY || pos.getY() > bounds.maxY + 1 || seen.contains(pos)) {
-                        continue;
-                    }
-                    if (walkable(pos, changed, result) && clearsStep(feet, pos, changed, result)) {
-                        seen.add(pos);
-                        queue.add(pos);
-                    }
-                }
-            }
+            enqueueNeighbors(queue.remove(), changed, result, seen, queue);
         }
         return seen;
+    }
+
+    private void enqueueNeighbors(BlockPos feet, BlockPos changed, BlockState result, Set<BlockPos> seen, ArrayDeque<BlockPos> queue) {
+        for (Direction direction : MineEntrance.DIRECTIONS) {
+            BlockPos next = feet.relative(direction);
+            if (next.getX() < bounds.minX || next.getX() >= bounds.maxX || next.getZ() < bounds.minZ || next.getZ() >= bounds.maxZ) {
+                continue;
+            }
+            for (int step = -1; step <= 1; step++) {
+                BlockPos pos = next.above(step);
+                if (pos.getY() < bounds.minY || pos.getY() > bounds.maxY + 1 || seen.contains(pos)) {
+                    continue;
+                }
+                if (!walkable(pos, changed, result) || !clearsStep(feet, pos, changed, result)) {
+                    continue;
+                }
+                seen.add(pos);
+                queue.add(pos);
+            }
+        }
     }
 
     private boolean clearsStep(BlockPos from, BlockPos to, BlockPos changed, BlockState result) {
