@@ -71,6 +71,10 @@ public class RecipeKnowledge implements IRecipeKnowledge {
         return recipes.remove(recipeId);
     }
 
+    public void forgetAll() {
+        recipes.clear();
+    }
+
     private Optional<? extends Recipe<?>> getRecipe(ServerLevel level, ResourceLocation recipeId) {
         RecipeManager recipeManager = level.getRecipeManager();
         return recipeManager.byKey(recipeId);

@@ -109,6 +109,29 @@ class RecipeKnowledgeTest {
     }
 
     @Test
+    void forgettingAllRecipesRestoresCapacityAndPersists() {
+        stats.setIntellect(2);
+        CommonConfig.recipeCapacityMultiplier = 1;
+        ServerLevel level = mock(ServerLevel.class);
+        RecipeManager manager = mock(RecipeManager.class);
+        when(level.getRecipeManager()).thenReturn(manager);
+        ResourceLocation bread = new ResourceLocation("minecraft", "bread");
+        ResourceLocation cake = new ResourceLocation("minecraft", "cake");
+        doReturn(Optional.of(mock(Recipe.class))).when(manager).byKey(bread);
+        doReturn(Optional.of(mock(Recipe.class))).when(manager).byKey(cake);
+        assertTrue(knowledge.learn(level, bread));
+        assertTrue(knowledge.learn(level, cake));
+
+        knowledge.forgetAll();
+
+        assertTrue(knowledge.known().isEmpty());
+        RecipeKnowledge reloaded = RecipeKnowledge.deserializeNBT(knowledge.serializeNBT(), stats);
+        assertTrue(reloaded.known().isEmpty());
+        assertTrue(reloaded.learn(level, bread));
+        assertTrue(reloaded.learn(level, cake));
+    }
+
+    @Test
     void testKnownReturnsEmptySetInitially() {
         assertTrue(knowledge.known().isEmpty());
     }

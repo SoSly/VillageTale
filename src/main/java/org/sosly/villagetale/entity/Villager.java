@@ -508,7 +508,11 @@ public class Villager extends PathfinderMob {
             return;
         }
 
-        // Clear all profession and work-related memories when changing profession
+        boolean professionChanged = !professionId.equals(getProfession().getID());
+        if (professionChanged) {
+            this.recipeKnowledge.forgetAll();
+        }
+
         this.brain.eraseMemory(MemoryModuleTypes.WORK_ZONE.get());
         this.brain.eraseMemory(MemoryModuleTypes.WORK_POS.get());
         this.brain.eraseMemory(MemoryModuleTypes.NEAREST_WORKSTATION.get());
@@ -528,6 +532,9 @@ public class Villager extends PathfinderMob {
 
         this.refreshBrain(serverLevel);
         VillagerProfessionSync.sendToNearbyPlayers(this);
+        if (professionChanged) {
+            VillagerRecipesSync.sendToNearbyPlayers(this);
+        }
     }
 
     public Optional<UUID> getVillage() {
