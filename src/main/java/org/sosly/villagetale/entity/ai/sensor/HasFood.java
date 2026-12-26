@@ -26,7 +26,7 @@ public class HasFood extends VillagerSensor {
         boolean isHungry = villager.getBrain().getMemory(MemoryModuleTypes.IS_HUNGRY.get()).orElse(false);
         boolean isStarving = villager.getBrain().getMemory(MemoryModuleTypes.IS_STARVING.get()).orElse(false);
 
-        boolean needsFood = !hasFood && (isHungry || isStarving);
+        boolean needsFood = !hasFood && (isHungry || isStarving || needsFoodForRecovery(villager));
         boolean hasExistingWant = villager.getBrain().hasMemoryValue(MemoryModuleTypes.WANTED_ITEM.get());
 
         if (needsFood && (!hasExistingWant || isStarving)) {
@@ -58,6 +58,10 @@ public class HasFood extends VillagerSensor {
         villager.getBrain().eraseMemory(MemoryModuleTypes.WANTED_ITEM.get());
 
         VillageTale.LOGGER.debug("HasFood cleared WANTED_ITEM for villager {}", villager.getId());
+    }
+
+    static boolean needsFoodForRecovery(Villager villager) {
+        return villager.getHealth() < villager.getMaxHealth() && villager.getFoodData().needsFood();
     }
 
     private boolean hasFood(Villager villager) {
