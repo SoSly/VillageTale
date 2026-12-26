@@ -12,11 +12,12 @@ import org.sosly.villagetale.api.ZoneSetting;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.client.VillageDataManager;
 import org.sosly.villagetale.gui.LedgerScreen;
+import org.sosly.villagetale.gui.components.RepeatingButton;
 import org.sosly.villagetale.network.packets.serverbound.AdjustZoneSetting;
 
 public class ZoneVillagersPage extends AbstractLedgerPage {
     private static final int TEXT_Y_OFFSET = 16;
-    private static final int BUTTON_SIZE = 18;
+    private static final int BUTTON_SIZE = 12;
     private static final int SETTING_HEIGHT = 40;
 
     private final int zoneIndex;
@@ -45,11 +46,17 @@ public class ZoneVillagersPage extends AbstractLedgerPage {
     }
 
     private Button stepButton(IVillageZone zone, ZoneSetting setting, int x, int y, int step) {
-        Button button = Button.builder(Component.literal(step < 0 ? "-" : "+"),
-                b -> AdjustZoneSetting.send(villageId, zone.getUUID(), setting.id(), step))
-                .bounds(x, y, BUTTON_SIZE, BUTTON_SIZE).build();
+        Button button = new RepeatingButton(x, y, BUTTON_SIZE, Component.literal(step < 0 ? "-" : "+"),
+                b -> AdjustZoneSetting.send(villageId, zone.getUUID(), setting.id(), step));
         addRenderableWidget(button);
         return button;
+    }
+
+    @Override
+    public void tick() {
+        if (screen.isDragging() && screen.getMinecraft().isWindowActive() && screen.getFocused() instanceof RepeatingButton button) {
+            button.tick();
+        }
     }
 
     private IVillageZone currentZone(IVillageCapability village) {
