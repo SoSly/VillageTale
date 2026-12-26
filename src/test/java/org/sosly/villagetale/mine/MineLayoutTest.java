@@ -11,7 +11,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
-import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -89,7 +89,8 @@ class MineLayoutTest {
 
     @Test
     void pocketSearchCountsConnectedBlocksOutsideChamberOnly() {
-        BlockGetter level = mock(BlockGetter.class);
+        LevelReader level = mock(LevelReader.class);
+        when(level.hasChunkAt(any())).thenReturn(true);
         when(level.getBlockState(any())).thenAnswer(call -> {
             BlockPos pos = call.getArgument(0);
             return pos.getY() == 0 && pos.getZ() == 0 && pos.getX() > -16 && pos.getX() <= 0

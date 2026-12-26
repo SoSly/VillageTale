@@ -7,7 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
@@ -36,7 +36,7 @@ public final class MineSurvey {
             if (state.getDestroySpeed(level, pos) < 0) {
                 return "unbreakable";
             }
-            if (state.isAir() && pos.getY() < entranceY && !checked.contains(pos) && largePocket(level, pos, checked, entranceY)) {
+            if (state.isAir() && largePocket(level, pos, checked, entranceY)) {
                 return "cave";
             }
         }
@@ -58,10 +58,12 @@ public final class MineSurvey {
         return null;
     }
 
-    static boolean largePocket(BlockGetter level, BlockPos start, Set<BlockPos> checked, int entranceY) {
+    static boolean largePocket(LevelReader level, BlockPos start, Set<BlockPos> checked, int entranceY) {
+        if (start.getY() >= entranceY || !checked.add(start) || level.canSeeSky(start)) {
+            return false;
+        }
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
         queue.add(start);
-        checked.add(start);
         int count = 1;
         while (!queue.isEmpty()) {
             BlockPos current = queue.remove();
@@ -70,10 +72,10 @@ public final class MineSurvey {
                 if (adjacent.getY() >= entranceY || checked.contains(adjacent)) {
                     continue;
                 }
-                if (level instanceof ServerLevel server && !server.hasChunkAt(adjacent)) {
+                if (!level.hasChunkAt(adjacent)) {
                     return true;
                 }
-                if (!level.getBlockState(adjacent).isAir()) {
+                if (!level.getBlockState(adjacent).isAir() || level.canSeeSky(adjacent)) {
                     continue;
                 }
                 if (++count > MAX_AIR_POCKET) {

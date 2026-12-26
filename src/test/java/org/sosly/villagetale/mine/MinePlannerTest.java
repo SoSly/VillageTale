@@ -84,7 +84,9 @@ class MinePlannerTest {
         blocks.put(anchor.below(), Blocks.SCULK.defaultBlockState());
         assertEquals("sculk", assign(1).reason());
         blocks.clear();
-        blocks.put(anchor.relative(Direction.NORTH).below(), Blocks.AIR.defaultBlockState());
+        BlockPos stair = anchor.relative(Direction.NORTH).below();
+        blocks.put(stair, Blocks.AIR.defaultBlockState());
+        when(level.canSeeSky(stair)).thenReturn(true);
         assertEquals("stair_gap", assign(1).reason());
         assertTrue(rooms.isEmpty());
         assertFalse(((MineEntrance) entrance.getType()).isLocked());
@@ -97,6 +99,27 @@ class MinePlannerTest {
         for (int i = 0; i < 16; i++) {
             blocks.put(pocket.above().west(i), Blocks.AIR.defaultBlockState());
         }
+        assertEquals("working", assign(1).reason());
+    }
+
+    @Test
+    void skyVisibleAirDoesNotStartACaveSearch() {
+        BlockPos edge = new BlockPos(0, anchor.getY() - 1, 0);
+        for (int i = 0; i <= 17; i++) {
+            blocks.put(edge.west(i), Blocks.AIR.defaultBlockState());
+        }
+        when(level.canSeeSky(edge)).thenReturn(true);
+        assertEquals("working", assign(1).reason());
+    }
+
+    @Test
+    void skyVisibleAirDoesNotConnectASmallPocketToACave() {
+        BlockPos edge = new BlockPos(0, anchor.getY() - 1, 0);
+        for (int i = 0; i <= 18; i++) {
+            blocks.put(edge.west(i), Blocks.AIR.defaultBlockState());
+        }
+        assertEquals("cave", assign(1).reason());
+        when(level.canSeeSky(edge.west())).thenReturn(true);
         assertEquals("working", assign(1).reason());
     }
 
