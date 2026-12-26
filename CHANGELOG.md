@@ -8,13 +8,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased](https://github.com/SoSly/VillageTale)
 
 ### Added
-- Villagers now have three core stats (Physique, Intellect, Endurance) visible in the villager management screen
+
+**Professions & Zones**
+- Miners dig and expand Mineshafts, building stairs and lighting chambers with supplies from village storage. Choose the target Y-level, wood species, and stair direction at the Mine Entrance. These settings lock when Miners plan the first chamber.
+- Smelters tend furnaces and blast furnaces in Foundries. Teach them blasting recipes and smelting recipes that don't produce food.
+- Blacksmiths craft tools, armor, and metal goods at anvils and upgrade gear at smithing tables in Smithies.
+- Set separate breeding and culling limits for each Pen in the Ledger. Herders check for room before breeding animals. When a Pen exceeds its culling limit, Butchers take only adults and leave at least two animals of each species.
+
+**Villagers & the Mayor's Ledger**
+- Select **View Log** to see what a villager has been doing and what's holding up their work, from a missing tool to an unsafe mine site.
+- The Ledger shows each villager's Physique, Intellect, and Endurance. Each stat starts between 1 and 4 and can reach 20.
+- When villagers go to sleep, the day's work gives them a chance to gain one stat point. A chime and colored sparks mark the gain: red for Physique, blue for Intellect, and gold for Endurance.
+- New settings let you adjust stat growth, carrying and recipe limits, work speed and difficulty, exhaustion, breaks, and activity log length.
+- Added German translations for the Activity Log controls, recipe count, Smelter, Blacksmith, Foundry, and Smithy.
 
 ### Changed
-- Recipe knowledge storage format updated (legacy saves will migrate automatically)
+
+- **Physique** lets villagers carry more and perform physical tasks faster and more reliably. Accidents while chopping trees, mining, or handling animals can cause injuries.
+- **Intellect** increases crafting speed, success rates, and the number of recipes a villager can learn. The Ledger shows how many recipe slots are in use.
+- **Endurance** increases maximum health, reduces exhaustion, and lets villagers work longer between breaks. Miners return to the entrance for breaks.
+- Crafting and hauling now make villagers hungry. Injured villagers seek food sooner and heal when well fed if natural regeneration is enabled.
+- Villagers take damage when they starve. On Hard difficulty, starvation can kill them.
+- Complex recipes take longer and are more likely to fail. A failed attempt costs one random ingredient.
+- Changing a villager's profession clears all learned recipes. Villagers who know more recipes than their limit allows forget the excess at random.
+- Learned recipes are now saved directly with each villager. You may need to reteach recipes in worlds from 0.1.0-alpha.
+- Carpenters can now learn to make bows, crossbows, and fishing rods.
 
 ### Fixed
-- Profession and ZoneType registration now properly fires on the ModBus.
+
+- Tanners can now use crafting tables in Tanneries.
+- Villagers only take as many items from storage and workstations as they can carry.
+- Closing the Ledger ends the conversation so the villager can resume their routine.
+- Route zones keep their waypoints when you reload the world.
+- Fixed a crash when starting a dedicated server.
+- Fixed an issue that prevented other mods from registering professions and zone types.
 
 ## [Release 0.1.0-alpha](https://github.com/SoSly/VillageTale/releases/tag/0.1.0-alpha)
 
