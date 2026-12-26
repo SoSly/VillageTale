@@ -26,7 +26,6 @@ public final class MinePlanner {
     private final IVillageZone entrance;
     private final List<IVillageZone> rooms = new ArrayList<>();
     private final List<AABB> occupied = new ArrayList<>();
-    private String refusal;
 
     public MinePlanner(ServerLevel level, VillageInfo info, IVillageCapability village, IVillageZone entrance) {
         this.level = level;
@@ -47,12 +46,21 @@ public final class MinePlanner {
 
     public record Assignment(IVillageZone room, String reason) {}
 
+    private record Reservation(boolean successful, String reason) {
+        private static final Reservation SUCCESS = new Reservation(true, null);
+
+        private static Reservation refused(String reason) {
+            return new Reservation(false, reason);
+        }
+    }
+
     public Assignment assign() {
         if (rooms.isEmpty()) {
             Direction descent = MineEntrance.DIRECTIONS.get(entrance.getConfiguration(MineEntrance.DIRECTION));
             BlockPos origin = entrance.getStartPosition().subtract(MineLayout.top(BlockPos.ZERO, descent));
-            if (!reserve(entrance.getUUID(), origin, descent, true)) {
-                return new Assignment(null, refusal);
+            Reservation initial = reserve(entrance.getUUID(), origin, descent, true);
+            if (!initial.successful()) {
+                return new Assignment(null, initial.reason());
             }
             ((MineEntrance) entrance.getType()).lock();
         }
@@ -85,7 +93,7 @@ public final class MinePlanner {
             int offset = level.getRandom().nextInt(MineEntrance.DIRECTIONS.size());
             for (int i = 0; i < MineEntrance.DIRECTIONS.size(); i++) {
                 Direction direction = MineEntrance.DIRECTIONS.get((offset + i) % MineEntrance.DIRECTIONS.size());
-                if (reserve(current.getUUID(), below, direction, true)) {
+                if (reserve(current.getUUID(), below, direction, true).successful()) {
                     shaft(current).descend(direction);
                     return;
                 }
@@ -99,7 +107,7 @@ public final class MinePlanner {
             IVillageZone parent = rooms.get(i);
             for (Direction direction : MineEntrance.DIRECTIONS) {
                 BlockPos next = MineLayout.origin(parent).relative(direction, MineLayout.WIDTH);
-                if (reserve(parent.getUUID(), next, direction, false)) {
+                if (reserve(parent.getUUID(), next, direction, false).successful()) {
                     return true;
                 }
             }
@@ -107,41 +115,37 @@ public final class MinePlanner {
         return false;
     }
 
-    private boolean reserve(UUID parent, BlockPos origin, Direction travel, boolean descending) {
+    private Reservation reserve(UUID parent, BlockPos origin, Direction travel, boolean descending) {
         AABB bounds = MineLayout.bounds(origin);
         if (!ZoneValidationHelper.isBoxWithinBoundary(info, bounds)) {
-            refusal = "boundary";
-            return false;
+            return Reservation.refused("boundary");
         }
         if (occupied.stream().anyMatch(bounds::intersects)) {
-            refusal = "overlap";
-            return false;
+            return Reservation.refused("overlap");
         }
         Mineshaft shaft = new Mineshaft(entrance.getUUID(), parent, rooms.size(), travel, descending);
         Zone room = new Zone(level, UUID.randomUUID(), village, rooms.size(), new Box(bounds), shaft);
         MineLayout layout = MineLayout.get(level, room, entrance);
         if (layout == null) {
-            refusal = "template";
-            return false;
+            return Reservation.refused("template");
         }
-        refusal = MineSurvey.obstruction(level, bounds, layout.plan());
-        if (refusal == null && descending) {
+        String obstruction = MineSurvey.obstruction(level, bounds, layout.plan());
+        if (obstruction != null) {
+            return Reservation.refused(obstruction);
+        }
+        if (descending) {
             StructureTemplate stairs = level.getStructureManager().get(MineLayout.STAIRS).orElseThrow();
             StructurePlan footprint = MineLayout.staircase(stairs, MineLayout.top(origin, travel), travel);
             for (BlockPos pos : footprint.positions()) {
                 if (level.getBlockState(pos).isAir()) {
-                    refusal = "stair_gap";
-                    return false;
+                    return Reservation.refused("stair_gap");
                 }
             }
-        }
-        if (refusal != null) {
-            return false;
         }
         rooms.add(room);
         occupied.add(bounds);
         village.addZone(room);
-        return true;
+        return Reservation.SUCCESS;
     }
 
     private static Mineshaft shaft(IVillageZone zone) {
