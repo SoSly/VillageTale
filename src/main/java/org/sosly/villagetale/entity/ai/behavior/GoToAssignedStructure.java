@@ -1,6 +1,7 @@
 package org.sosly.villagetale.entity.ai.behavior;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -10,6 +11,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.StairBlock;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
@@ -48,16 +51,16 @@ public class GoToAssignedStructure extends VillagerBehavior {
         }
         IVillageCapability village = VillagesHelper.getVillageCapability(level, villager.getVillage().orElseThrow());
         BlockPos feet = work.feet(villager);
-        destination = waypoint(village, work.zone(), feet, supplies ? null : approach.pos());
+        destination = waypoint(level, village.getZones(), work.zone(), feet, supplies ? null : approach.pos());
         return destination != null && !destination.equals(feet);
     }
 
-    static BlockPos waypoint(IVillageCapability village, IVillageZone target, BlockPos feet, BlockPos approach) {
+    static BlockPos waypoint(BlockGetter level, List<IVillageZone> zones, IVillageZone target, BlockPos feet, BlockPos approach) {
         // A deep mine exceeds the navigation search radius. Follow the saved parent links one room at a time.
         Map<UUID, IVillageZone> rooms = new HashMap<>();
         UUID entrance = ((Mineshaft) target.getType()).entrance();
         IVillageZone here = null;
-        for (IVillageZone zone : village.getZones()) {
+        for (IVillageZone zone : zones) {
             if (zone.getType() instanceof Mineshaft shaft && shaft.entrance().equals(entrance)) {
                 rooms.put(zone.getUUID(), zone);
                 if (zone.containsPosition(feet) || (here == null && zone.containsPosition(feet.below()))) {
@@ -65,20 +68,28 @@ public class GoToAssignedStructure extends VillagerBehavior {
                 }
             }
         }
-        if ((here == target && approach != null) || (here == null && ((Mineshaft) target.getType()).sequence() == 0)) {
+        if (approach == null) {
+            return here == null ? null : outside(here, (Mineshaft) here.getType());
+        }
+        if (here == target || feet.equals(approach)) {
             return approach;
         }
-        if (approach != null) {
-            UUID from = here == null ? entrance : here.getUUID();
-            for (IVillageZone next = target; next != null;) {
-                Mineshaft shaft = (Mineshaft) next.getType();
-                if (shaft.parent().equals(from)) {
-                    return next == target ? approach : inside(next, shaft);
-                }
-                next = rooms.get(shaft.parent());
+        UUID from = here == null ? entrance : here.getUUID();
+        for (IVillageZone next = target; next != null;) {
+            Mineshaft shaft = (Mineshaft) next.getType();
+            if (shaft.parent().equals(from)) {
+                BlockPos goal = next == target ? approach : inside(next, shaft);
+                return here == null ? viaEntrance(level, next, shaft, feet, goal) : goal;
             }
+            next = rooms.get(shaft.parent());
         }
         return here == null ? null : outside(here, (Mineshaft) here.getType());
+    }
+
+    private static BlockPos viaEntrance(BlockGetter level, IVillageZone room, Mineshaft shaft, BlockPos feet, BlockPos goal) {
+        BlockPos top = MineLayout.top(MineLayout.origin(room), shaft.travel());
+        BlockPos entry = level.getBlockState(top).getBlock() instanceof StairBlock ? top.above() : outside(room, shaft);
+        return feet.equals(entry) ? goal : entry;
     }
 
     private static BlockPos inside(IVillageZone room, Mineshaft shaft) {
