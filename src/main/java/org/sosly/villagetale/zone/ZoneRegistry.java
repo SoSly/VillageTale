@@ -18,6 +18,7 @@ import org.sosly.villagetale.zone.type.Butchery;
 import org.sosly.villagetale.zone.type.Dock;
 import org.sosly.villagetale.zone.type.Farmland;
 import org.sosly.villagetale.zone.type.Forest;
+import org.sosly.villagetale.zone.type.Foundry;
 import org.sosly.villagetale.zone.type.Home;
 import org.sosly.villagetale.zone.type.Kitchen;
 import org.sosly.villagetale.zone.type.Pen;
@@ -73,6 +74,7 @@ public class ZoneRegistry {
         event.register(Dock.ID, new Dock());
         event.register(Farmland.ID, new Farmland());
         event.register(Forest.ID, new Forest());
+        event.register(Foundry.ID, new Foundry());
         event.register(Home.ID, new Home());
         event.register(Kitchen.ID, new Kitchen());
         event.register(Pen.ID, new Pen());

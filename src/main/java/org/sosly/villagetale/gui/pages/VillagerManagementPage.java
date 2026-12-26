@@ -254,7 +254,7 @@ public class VillagerManagementPage extends AbstractLedgerPage {
             ? ProfessionRegistry.INSTANCE.getProfession(professions.get(currentProfessionIndex)).orElse(null)
             : null;
 
-        if (profession != null && !profession.getLearnableItems().isEmpty()) {
+        if (profession != null && profession.supportsRecipeTeaching()) {
             guiGraphics.drawString(font, Component.translatable("villagetale.gui.villager_management.recipes"), uStart, currentY, 0, false);
             currentY += LINE_HEIGHT;
 
@@ -373,7 +373,7 @@ public class VillagerManagementPage extends AbstractLedgerPage {
             ? ProfessionRegistry.INSTANCE.getProfession(professions.get(currentProfessionIndex)).orElse(null)
             : null;
 
-        this.recipeEditButton.visible = profession != null && !profession.getLearnableItems().isEmpty();
+        this.recipeEditButton.visible = profession != null && profession.supportsRecipeTeaching();
     }
 
     private void cycleHomeZonePrevious() {

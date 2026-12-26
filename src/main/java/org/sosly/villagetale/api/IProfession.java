@@ -4,14 +4,16 @@ import com.google.common.collect.ImmutableList;
 import com.google.gson.JsonObject;
 import com.mojang.datafixers.util.Pair;
 import java.util.List;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
-import org.sosly.villagetale.data.matchers.ItemOrTagMatcher;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.behavior.BehaviorControl;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
 import net.minecraft.world.entity.schedule.Schedule;
+import net.minecraft.world.item.crafting.Recipe;
+import org.sosly.villagetale.data.matchers.ItemOrTagMatcher;
 import org.sosly.villagetale.entity.Villager;
 
 /**
@@ -42,6 +44,21 @@ public interface IProfession {
      * @return ItemOrTagMatcher for learnable recipe outputs
      */
     ItemOrTagMatcher getLearnableItems();
+
+    /**
+     * Whether the Ledger should offer recipe management for this profession.
+     */
+    default boolean supportsRecipeTeaching() {
+        return !getLearnableItems().isEmpty();
+    }
+
+    /**
+     * Checks the profession's recipe restrictions independently of the villager's capacity.
+     */
+    default boolean canLearnRecipe(Recipe<?> recipe, RegistryAccess registries) {
+        ItemOrTagMatcher items = getLearnableItems();
+        return items.isEmpty() || items.matches(recipe.getResultItem(registries));
+    }
 
     /**
      * Gets the translation key for displaying this profession's name.

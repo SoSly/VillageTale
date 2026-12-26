@@ -11,7 +11,6 @@ import net.minecraftforge.network.NetworkEvent;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.IProfession;
 import org.sosly.villagetale.data.RecipeKnowledge;
-import org.sosly.villagetale.data.matchers.ItemOrTagMatcher;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.network.BasePacket;
 import org.sosly.villagetale.network.NetworkHandler;
@@ -90,9 +89,8 @@ public class UpdateVillagerRecipes extends BasePacket {
             return false;
         }
 
-        ItemOrTagMatcher learnableItems = profession.getLearnableItems();
-        return learnableItems.isEmpty() || level.getRecipeManager().byKey(recipeId)
-            .map(recipe -> learnableItems.matches(recipe.getResultItem(level.registryAccess())))
+        return level.getRecipeManager().byKey(recipeId)
+            .map(recipe -> profession.canLearnRecipe(recipe, level.registryAccess()))
             .orElse(false);
     }
 }

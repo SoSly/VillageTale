@@ -1,0 +1,9 @@
+{
+  "claims": {
+    "type": "block",
+    "values": [
+      "minecraft:blast_furnace",
+      "minecraft:furnace"
+    ]
+  }
+}

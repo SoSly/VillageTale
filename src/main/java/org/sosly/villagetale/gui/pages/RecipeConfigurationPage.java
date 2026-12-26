@@ -61,7 +61,7 @@ public class RecipeConfigurationPage extends AbstractLedgerPage {
         if (mc != null && mc.level != null) {
             mc.level.getRecipeManager().getRecipes().forEach(recipe -> {
                 ResourceLocation recipeId = recipe.getId();
-                boolean learnable = profession.getLearnableItems().matches(recipe.getResultItem(mc.level.registryAccess()));
+                boolean learnable = profession.canLearnRecipe(recipe, mc.level.registryAccess());
                 if (!learnable && !this.recipeState.recipes().contains(recipeId)) {
                     return;
                 }

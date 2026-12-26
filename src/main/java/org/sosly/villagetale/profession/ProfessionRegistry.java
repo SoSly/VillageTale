@@ -19,6 +19,7 @@ import org.sosly.villagetale.profession.professions.Farmer;
 import org.sosly.villagetale.profession.professions.Fisher;
 import org.sosly.villagetale.profession.professions.Forester;
 import org.sosly.villagetale.profession.professions.Herder;
+import org.sosly.villagetale.profession.professions.Smelter;
 import org.sosly.villagetale.profession.professions.Tanner;
 
 @Mod.EventBusSubscriber(modid = VillageTale.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
@@ -59,6 +60,7 @@ public class ProfessionRegistry {
         event.register(new Fisher());
         event.register(new Forester());
         event.register(new Herder());
+        event.register(new Smelter());
         event.register(new Tanner());
     }
 }

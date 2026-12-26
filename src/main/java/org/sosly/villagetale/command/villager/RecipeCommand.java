@@ -17,10 +17,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeManager;
 import org.sosly.villagetale.VillageTale;
+import org.sosly.villagetale.api.IProfession;
 import org.sosly.villagetale.command.Result;
-import org.sosly.villagetale.data.RecipeKnowledge;
 import org.sosly.villagetale.command.arguments.VillagerUUIDArgument;
-import org.sosly.villagetale.data.matchers.ItemOrTagMatcher;
+import org.sosly.villagetale.data.RecipeKnowledge;
 import org.sosly.villagetale.entity.Villager;
 
 public class RecipeCommand {
@@ -133,8 +133,8 @@ public class RecipeCommand {
     public static Result addRecipe(ServerLevel level, Villager villager, ResourceLocation recipeId) {
         RecipeKnowledge knowledge = villager.getRecipeKnowledge();
 
-        RecipeManager recipeManager = level.getRecipeManager();
-        if (recipeManager.byKey(recipeId).isEmpty()) {
+        Recipe<?> recipe = level.getRecipeManager().byKey(recipeId).orElse(null);
+        if (recipe == null) {
             return Result.failure(Component.translatable(
                     String.format("%s.command.villager.recipes.unknown_recipe", VillageTale.MOD_ID), recipeId));
         }
@@ -145,14 +145,11 @@ public class RecipeCommand {
                     villager.getDisplayName().getString(), recipeId));
         }
 
-        Recipe<?> recipe = recipeManager.byKey(recipeId).orElse(null);
-        if (recipe != null && villager.getProfession() != null) {
-            ItemOrTagMatcher learnableItems = villager.getProfession().getLearnableItems();
-            if (!learnableItems.isEmpty() && !learnableItems.matches(recipe.getResultItem(level.registryAccess()))) {
-                return Result.failure(Component.translatable(
-                    String.format("%s.command.villager.recipes.not_learnable", VillageTale.MOD_ID),
-                    villager.getDisplayName().getString(), recipeId));
-            }
+        IProfession profession = villager.getProfession();
+        if (profession != null && !profession.canLearnRecipe(recipe, level.registryAccess())) {
+            return Result.failure(Component.translatable(
+                String.format("%s.command.villager.recipes.not_learnable", VillageTale.MOD_ID),
+                villager.getDisplayName().getString(), recipeId));
         }
 
         if (!knowledge.learn(level, recipeId)) {
