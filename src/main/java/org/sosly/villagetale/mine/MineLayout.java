@@ -86,7 +86,6 @@ public final class MineLayout {
     }
 
     public static BlockPos top(BlockPos origin, Direction descent) {
-        // In the unrotated overlay the highest stair is at (6, 5, 1), rising east.
         return switch (descent) {
             case WEST -> origin.offset(6, HEIGHT, 1);
             case NORTH -> origin.offset(14, HEIGHT, 6);
