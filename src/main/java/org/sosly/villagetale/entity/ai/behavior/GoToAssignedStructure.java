@@ -60,9 +60,7 @@ public class GoToAssignedStructure extends VillagerBehavior {
         for (IVillageZone zone : village.getZones()) {
             if (zone.getType() instanceof Mineshaft shaft && shaft.entrance().equals(entrance)) {
                 rooms.put(zone.getUUID(), zone);
-                if (zone.containsPosition(feet)) {
-                    here = zone;
-                } else if (here == null && zone.containsPosition(feet.below())) {
+                if (zone.containsPosition(feet) || (here == null && zone.containsPosition(feet.below()))) {
                     here = zone;
                 }
             }
