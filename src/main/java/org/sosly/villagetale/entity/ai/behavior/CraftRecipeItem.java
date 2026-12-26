@@ -2,7 +2,6 @@ package org.sosly.villagetale.entity.ai.behavior;
 
 import com.google.common.collect.ImmutableMap;
 import com.mojang.authlib.GameProfile;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -10,6 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -24,11 +24,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.NotNull;
-import org.sosly.villagetale.api.IRecipeManager;
 import org.sosly.villagetale.api.IVillageZone;
-import org.sosly.villagetale.data.RecipeManager;
 import org.sosly.villagetale.config.CommonConfig;
 import org.sosly.villagetale.data.CraftingMethod;
+import org.sosly.villagetale.data.RecipeManager;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.ContainerHelper;
@@ -40,8 +39,10 @@ public class CraftRecipeItem extends VillagerBehavior {
     private static final int CRAFTING_DURATION = 60;
     private static final float DIRECT_CRAFTING_EXHAUSTION = 0.3F;
     private static final float WORKSTATION_LOADING_EXHAUSTION = 0.2F;
+    private static final double MAX_SUCCESS_PERCENT = 99.0;
     private boolean claimed;
     private Recipe<?> recipe;
+    private List<Ingredient> ingredients;
     private BlockPos workstation;
     private IVillageZone workplace;
     private CraftingMethod craftingMethod;
@@ -80,16 +81,12 @@ public class CraftRecipeItem extends VillagerBehavior {
 
         this.craftingTicks = 0;
         this.recipe = recipe;
+        this.ingredients = recipe.getIngredients().stream().filter(ingredient -> !ingredient.isEmpty()).toList();
         this.workstation = pos;
         this.workplace = zone;
         this.craftingMethod = RecipeManager.getInstance().getCraftingMethod(recipe);
 
-        Container inventory = villager.getInventory();
-        if (!hasAllIngredients(inventory)) {
-            return false;
-        }
-
-        return true;
+        return hasAllIngredients(villager.getInventory());
     }
 
     @Override
@@ -121,6 +118,7 @@ public class CraftRecipeItem extends VillagerBehavior {
 
         this.claimed = false;
         this.recipe = null;
+        this.ingredients = null;
         this.workstation = null;
         this.workplace = null;
         this.craftingMethod = null;
@@ -143,20 +141,54 @@ public class CraftRecipeItem extends VillagerBehavior {
 
         villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
 
-        switch (craftingMethod) {
-            case FAKE -> handleFakeCrafting(level, villager);
-            case CONTAINER -> handleContainerCrafting(level, villager);
-            case INTERACTION -> handleInteractionCrafting(level, villager);
-            default -> { }
-        }
-    }
-
-    private void handleFakeCrafting(ServerLevel level, Villager villager) {
-        if (craftingTicks++ >= CRAFTING_DURATION) {
-            craftItemFake(level, villager);
+        if (craftingMethod == CraftingMethod.FAKE && craftingTicks++ < CRAFTING_DURATION) {
+            animateCrafting(level, villager);
             return;
         }
 
+        if (!hasAllIngredients(villager.getInventory())) {
+            return;
+        }
+
+        completeCraft(level, villager, gameTime);
+    }
+
+    private void completeCraft(ServerLevel level, Villager villager, long gameTime) {
+        int[] inputSlots = craftingMethod == CraftingMethod.CONTAINER
+                ? RecipeManager.getInstance().getInputSlots(recipe) : null;
+        if (inputSlots != null && inputSlots.length == 0) {
+            return;
+        }
+
+        RandomSource random = villager.getRandom();
+        if (random.nextDouble() * 100 >= successChance(villager.getStats().getIntellect())) {
+            consumeIngredient(villager.getInventory(), ingredients.get(random.nextInt(ingredients.size())));
+            applyWorkExhaustion(villager, craftingMethod == CraftingMethod.FAKE
+                    ? DIRECT_CRAFTING_EXHAUSTION : WORKSTATION_LOADING_EXHAUSTION);
+            doStop(level, villager, gameTime);
+            return;
+        }
+
+        if (inputSlots != null) {
+            handleContainerCrafting(level, villager, inputSlots);
+            return;
+        }
+        if (craftingMethod == CraftingMethod.INTERACTION) {
+            handleInteractionCrafting(level, villager);
+            return;
+        }
+
+        consumeIngredients(villager.getInventory());
+        produceResult(level, villager);
+    }
+
+    private double successChance(int intellect) {
+        long unique = ingredients.stream().map(Ingredient::getStackingIds).distinct().count();
+        long difficulty = ingredients.size() + unique * CommonConfig.uniqueMultiplier;
+        return Math.min(MAX_SUCCESS_PERCENT, MAX_SUCCESS_PERCENT - difficulty + intellect * CommonConfig.intellectMultiplier);
+    }
+
+    private void animateCrafting(ServerLevel level, Villager villager) {
         if (craftingTicks % 10 != 0) {
             return;
         }
@@ -182,32 +214,14 @@ public class CraftRecipeItem extends VillagerBehavior {
         level.playSound(null, workstation, soundEvent, SoundSource.BLOCKS, 0.8F, pitch);
     }
 
-    private void handleContainerCrafting(ServerLevel level, Villager villager) {
-        IRecipeManager recipeManager = RecipeManager.getInstance();
+    private void handleContainerCrafting(ServerLevel level, Villager villager, int[] inputSlots) {
         Container inventory = villager.getInventory();
-
-        int[] inputSlots = recipeManager.getInputSlots(recipe);
-        if (inputSlots.length == 0) {
-            return;
-        }
-
-        if (!hasAllIngredients(inventory)) {
-            return;
-        }
-
         ContainerHelper.openContainer(level, workstation);
 
-        List<Ingredient> nonEmptyIngredients = new ArrayList<>();
-        for (Ingredient ingredient : recipe.getIngredients()) {
-            if (!ingredient.isEmpty()) {
-                nonEmptyIngredients.add(ingredient);
-            }
-        }
-
-        int maxSlots = Math.min(inputSlots.length, nonEmptyIngredients.size());
+        int maxSlots = Math.min(inputSlots.length, ingredients.size());
         boolean loaded = false;
         for (int i = 0; i < maxSlots; i++) {
-            Ingredient ingredient = nonEmptyIngredients.get(i);
+            Ingredient ingredient = ingredients.get(i);
             int slot = inputSlots[i];
 
             ItemStack ingredientStack = findIngredientInInventory(inventory, ingredient);
@@ -240,11 +254,7 @@ public class CraftRecipeItem extends VillagerBehavior {
         fakePlayer.setPos(villager.getX(), villager.getY(), villager.getZ());
 
         boolean loaded = false;
-        for (Ingredient ingredient : recipe.getIngredients()) {
-            if (ingredient.isEmpty()) {
-                continue;
-            }
-
+        for (Ingredient ingredient : ingredients) {
             ItemStack ingredientStack = findIngredientInInventory(inventory, ingredient);
             if (ingredientStack.isEmpty()) {
                 continue;
@@ -274,17 +284,6 @@ public class CraftRecipeItem extends VillagerBehavior {
         this.claimed = false;
     }
 
-    private void craftItemFake(@NotNull ServerLevel level, @NotNull Villager villager) {
-        Container inventory = villager.getInventory();
-
-        if (!hasAllIngredients(inventory)) {
-            return;
-        }
-
-        consumeIngredients(inventory);
-        produceResult(level, villager);
-    }
-
     private ItemStack findIngredientInInventory(Container inventory, Ingredient ingredient) {
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             ItemStack stack = inventory.getItem(i);
@@ -296,34 +295,12 @@ public class CraftRecipeItem extends VillagerBehavior {
     }
 
     private boolean hasAllIngredients(Container inventory) {
-        for (Ingredient ingredient : recipe.getIngredients()) {
-            if (ingredient.isEmpty()) {
-                continue;
-            }
-
-            if (!hasIngredient(inventory, ingredient)) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private boolean hasIngredient(Container inventory, Ingredient ingredient) {
-        for (int i = 0; i < inventory.getContainerSize(); i++) {
-            ItemStack stack = inventory.getItem(i);
-            if (!stack.isEmpty() && ingredient.test(stack)) {
-                return true;
-            }
-        }
-        return false;
+        return !ingredients.isEmpty() && ingredients.stream()
+                .allMatch(ingredient -> !findIngredientInInventory(inventory, ingredient).isEmpty());
     }
 
     private void consumeIngredients(Container inventory) {
-        for (Ingredient ingredient : recipe.getIngredients()) {
-            if (ingredient.isEmpty()) {
-                continue;
-            }
-
+        for (Ingredient ingredient : ingredients) {
             consumeIngredient(inventory, ingredient);
         }
     }

@@ -46,6 +46,15 @@ public class CommonConfig {
             .comment("Number of recipes a villager can learn per Intellect point")
             .defineInRange("recipeCapacityMultiplier", DEFAULT_RECIPE_CAPACITY_MULTIPLIER, 1, Integer.MAX_VALUE);
 
+    private static final int DEFAULT_UNIQUE_MULTIPLIER = 10;
+    private static final double DEFAULT_INTELLECT_MULTIPLIER = 2.5;
+    private static final ForgeConfigSpec.IntValue UNIQUE_MULTIPLIER = BUILDER
+            .comment("Crafting difficulty added per unique recipe ingredient")
+            .defineInRange("uniqueMultiplier", DEFAULT_UNIQUE_MULTIPLIER, 0, Integer.MAX_VALUE);
+    private static final ForgeConfigSpec.DoubleValue INTELLECT_MULTIPLIER = BUILDER
+            .comment("Crafting success percentage points gained per Intellect point")
+            .defineInRange("intellectMultiplier", DEFAULT_INTELLECT_MULTIPLIER, 0.0, Double.MAX_VALUE);
+
     private static final double DEFAULT_ENDURANCE_EXHAUSTION_MULTIPLIER = 1.0;
     private static final double DEFAULT_ENDURANCE_REDUCTION_RATE = 0.03;
 
@@ -113,6 +122,8 @@ public class CommonConfig {
     public static int villagerEventLogCapacity = DEFAULT_VILLAGER_EVENT_LOG_CAPACITY;
     public static volatile int inventoryScale = DEFAULT_INVENTORY_SCALE;
     public static volatile int recipeCapacityMultiplier = DEFAULT_RECIPE_CAPACITY_MULTIPLIER;
+    public static volatile int uniqueMultiplier = DEFAULT_UNIQUE_MULTIPLIER;
+    public static volatile double intellectMultiplier = DEFAULT_INTELLECT_MULTIPLIER;
     public static double physiqueGainWeight = DEFAULT_PHYSIQUE_GAIN_WEIGHT;
     public static double intellectGainWeight = DEFAULT_INTELLECT_GAIN_WEIGHT;
     public static double enduranceGainWeight = DEFAULT_ENDURANCE_GAIN_WEIGHT;
@@ -136,6 +147,8 @@ public class CommonConfig {
         villagerEventLogCapacity = VILLAGER_EVENT_LOG_CAPACITY.get();
         inventoryScale = INVENTORY_SCALE.get();
         recipeCapacityMultiplier = RECIPE_CAPACITY_MULTIPLIER.get();
+        uniqueMultiplier = UNIQUE_MULTIPLIER.get();
+        intellectMultiplier = INTELLECT_MULTIPLIER.get();
         physiqueGainWeight = PHYSIQUE_GAIN_WEIGHT.get();
         intellectGainWeight = INTELLECT_GAIN_WEIGHT.get();
         enduranceGainWeight = ENDURANCE_GAIN_WEIGHT.get();

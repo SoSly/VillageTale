@@ -20,6 +20,22 @@ class CommonConfigTest {
     }
 
     @Test
+    void loadsCraftingMultipliersAndRestoresDefaults() {
+        CommentedConfig config = CommentedConfig.inMemory();
+        SPEC.correct(config);
+        config.set(List.of("Village Tale Config", "Villager Settings", "uniqueMultiplier"), 6);
+        config.set(List.of("Village Tale Config", "Villager Settings", "intellectMultiplier"), 1.25);
+        SPEC.setConfig(config);
+        CommonConfig.onLoad(null);
+        assertEquals(6, CommonConfig.uniqueMultiplier);
+        assertEquals(1.25, CommonConfig.intellectMultiplier);
+
+        load(1.0, 0.03);
+        assertEquals(10, CommonConfig.uniqueMultiplier);
+        assertEquals(2.5, CommonConfig.intellectMultiplier);
+    }
+
+    @Test
     void keepsDefaultsWhenTheFirstPairIsInvalid() {
         load(0.5, 0.03);
         assertEquals(0.97, CommonConfig.exhaustionMultiplierFor(1));
