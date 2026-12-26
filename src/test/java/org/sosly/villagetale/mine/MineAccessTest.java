@@ -24,6 +24,31 @@ class MineAccessTest {
     }
 
     @Test
+    void grassDoesNotBlockTheSurfaceLanding() {
+        Terrain terrain = new Terrain();
+        BlockPos landing = new BlockPos(14, MineLayout.HEIGHT, 7);
+        MineAccess access = new MineAccess(terrain, MineLayout.bounds(BlockPos.ZERO), landing);
+        terrain.blocks.put(landing, Blocks.GRASS_BLOCK.defaultBlockState());
+        terrain.blocks.put(landing.above(), Blocks.GRASS.defaultBlockState());
+        assertTrue(access.approaches(landing.above()).contains(landing.above()));
+    }
+
+    @Test
+    void collisionsAndFluidsStillBlockTheLanding() {
+        Terrain terrain = new Terrain();
+        BlockPos landing = BlockPos.ZERO;
+        MineAccess access = new MineAccess(terrain, MineLayout.bounds(landing), landing);
+        terrain.blocks.put(landing, Blocks.STONE.defaultBlockState());
+        terrain.blocks.put(landing.above(2), Blocks.OAK_SLAB.defaultBlockState());
+        assertTrue(access.approaches(landing.above()).isEmpty());
+        terrain.blocks.remove(landing.above(2));
+        terrain.blocks.put(landing.above(), Blocks.WATER.defaultBlockState());
+        assertTrue(access.approaches(landing.above()).isEmpty());
+        terrain.blocks.put(landing.above(), Blocks.LAVA.defaultBlockState());
+        assertTrue(access.approaches(landing.above()).isEmpty());
+    }
+
+    @Test
     void cannotRemoveFootingOrCutTheOnlyWayBack() {
         Terrain floor = new Terrain();
         BlockPos start = BlockPos.ZERO;

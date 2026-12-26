@@ -8,8 +8,8 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -94,6 +94,10 @@ public final class MineAccess {
 
     private boolean open(BlockPos pos, BlockPos changed, BlockState result) {
         BlockState state = pos.equals(changed) ? result : level.getBlockState(pos);
-        return state.isAir() || state.is(Blocks.WALL_TORCH);
+        if (state.isAir()) {
+            return true;
+        }
+        return state.getCollisionShape(level, pos).isEmpty() && state.getFluidState().isEmpty()
+                && !state.is(BlockTags.FIRE) && MineSurvey.hazard(state) == null;
     }
 }
