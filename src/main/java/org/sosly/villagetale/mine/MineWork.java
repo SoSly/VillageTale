@@ -60,8 +60,7 @@ public record MineWork(ServerLevel level, IVillageZone zone, MineLayout layout, 
     }
 
     public BlockPos feet(LivingEntity worker) {
-        BlockPos pos = worker.blockPosition();
-        return level.getBlockState(pos).getBlock() instanceof StairBlock ? pos.above() : pos;
+        return worker.getOnPos().above();
     }
 
     public boolean visible(Villager villager, BlockPos feet, BlockPos target) {
