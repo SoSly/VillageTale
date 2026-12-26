@@ -148,30 +148,27 @@ public class ZoneBoundary extends BasePacket {
     }
 
     public static void handle(ZoneBoundary msg, Supplier<NetworkEvent.Context> ctx) {
-        NetworkEvent.Context context = ctx.get();
-        if (ClientPacketHandler.validateBasics(msg, context)) {
-            context.enqueueWork(() -> {
-                Minecraft mc = Minecraft.getInstance();
-                if (mc.level == null) {
-                    return;
-                }
+        ClientPacketHandler.enqueue(msg, ctx.get(), () -> Client.handle(msg));
+    }
 
-                ZoneBoundaryData data = new ZoneBoundaryData(
-                    msg.zoneId,
-                    msg.villageId,
-                    msg.shapeType,
-                    msg.bounds,
-                    msg.center,
-                    msg.radius,
-                    msg.height,
-                    msg.waypoints
-                );
-                BoundaryDataStorage.getInstance().addZone(mc.level.dimension(), data);
-            }).whenComplete((r, e) -> {
-                if (e != null) {
-                    throw new RuntimeException("Failed to handle ZoneBoundary", e);
-                }
-            });
+    private static class Client {
+        private static void handle(ZoneBoundary msg) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.level == null) {
+                return;
+            }
+
+            ZoneBoundaryData data = new ZoneBoundaryData(
+                msg.zoneId,
+                msg.villageId,
+                msg.shapeType,
+                msg.bounds,
+                msg.center,
+                msg.radius,
+                msg.height,
+                msg.waypoints
+            );
+            BoundaryDataStorage.getInstance().addZone(mc.level.dimension(), data);
         }
     }
 

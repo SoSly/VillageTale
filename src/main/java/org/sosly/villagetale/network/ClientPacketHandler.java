@@ -1,14 +1,23 @@
 package org.sosly.villagetale.network;
 
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.fml.LogicalSide;
 import net.minecraftforge.network.NetworkEvent;
 import org.slf4j.Logger;
 import org.sosly.villagetale.VillageTale;
 
-@OnlyIn(Dist.CLIENT)
 public class ClientPacketHandler {
+    public static void enqueue(BasePacket message, NetworkEvent.Context ctx, Runnable clientWork) {
+        if (!validateBasics(message, ctx)) {
+            return;
+        }
+
+        ctx.enqueueWork(clientWork).whenComplete((r, e) -> {
+            if (e != null) {
+                throw new RuntimeException("Failed to handle " + message.getClass().getSimpleName(), e);
+            }
+        });
+    }
+
     public static <T extends BasePacket> boolean validateBasics(T message, NetworkEvent.Context ctx) {
         LogicalSide sideReceived = ctx.getDirection().getReceptionSide();
         ctx.setPacketHandled(true);

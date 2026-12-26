@@ -48,20 +48,17 @@ public class RemoveZoneBoundary extends BasePacket {
     }
 
     public static void handle(RemoveZoneBoundary msg, Supplier<NetworkEvent.Context> ctx) {
-        NetworkEvent.Context context = ctx.get();
-        if (ClientPacketHandler.validateBasics(msg, context)) {
-            context.enqueueWork(() -> {
-                Minecraft mc = Minecraft.getInstance();
-                if (mc.level == null) {
-                    return;
-                }
+        ClientPacketHandler.enqueue(msg, ctx.get(), () -> Client.handle(msg));
+    }
 
-                BoundaryDataStorage.getInstance().removeZone(mc.level.dimension(), msg.zoneId);
-            }).whenComplete((r, e) -> {
-                if (e != null) {
-                    throw new RuntimeException("Failed to handle RemoveZoneBoundary", e);
-                }
-            });
+    private static class Client {
+        private static void handle(RemoveZoneBoundary msg) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.level == null) {
+                return;
+            }
+
+            BoundaryDataStorage.getInstance().removeZone(mc.level.dimension(), msg.zoneId);
         }
     }
 

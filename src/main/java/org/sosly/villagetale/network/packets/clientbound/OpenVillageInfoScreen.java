@@ -48,22 +48,17 @@ public class OpenVillageInfoScreen extends BasePacket {
     }
 
     public static void handle(OpenVillageInfoScreen msg, Supplier<NetworkEvent.Context> ctx) {
-        NetworkEvent.Context context = ctx.get();
-        if (!ClientPacketHandler.validateBasics(msg, context)) {
-            return;
-        }
+        ClientPacketHandler.enqueue(msg, ctx.get(), () -> Client.handle(msg));
+    }
 
-        context.enqueueWork(() -> {
+    private static class Client {
+        private static void handle(OpenVillageInfoScreen msg) {
             Minecraft mc = Minecraft.getInstance();
             LedgerScreen screen = new LedgerScreen(Component.translatable("villagetale.gui.village_info.title"));
             screen.setLeftPage(new VillageInfoPage(screen, msg.villageId));
             screen.setRightPage(new ZoneListPage(screen, msg.villageId));
             mc.setScreen(screen);
-        }).whenComplete((r, e) -> {
-            if (e != null) {
-                throw new RuntimeException("Failed to handle OpenVillageInfoScreen", e);
-            }
-        });
+        }
     }
 
     public UUID getVillageId() {

@@ -45,19 +45,14 @@ public class OpenVillagerConversionScreen extends BasePacket {
     }
 
     public static void handle(OpenVillagerConversionScreen msg, Supplier<NetworkEvent.Context> ctx) {
-        NetworkEvent.Context context = ctx.get();
-        if (!ClientPacketHandler.validateBasics(msg, context)) {
-            return;
-        }
+        ClientPacketHandler.enqueue(msg, ctx.get(), () -> Client.handle(msg));
+    }
 
-        context.enqueueWork(() -> {
+    private static class Client {
+        private static void handle(OpenVillagerConversionScreen msg) {
             Minecraft mc = Minecraft.getInstance();
             mc.setScreen(new VillagerConversionScreen(msg.villagerEntityId));
-        }).whenComplete((r, e) -> {
-            if (e != null) {
-                throw new RuntimeException("Failed to handle OpenVillagerConversionScreen", e);
-            }
-        });
+        }
     }
 
     public int getVillagerEntityId() {

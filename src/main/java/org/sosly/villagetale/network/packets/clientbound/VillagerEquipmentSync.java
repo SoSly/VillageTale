@@ -56,23 +56,20 @@ public class VillagerEquipmentSync extends BasePacket {
     }
 
     public static void handle(VillagerEquipmentSync msg, Supplier<NetworkEvent.Context> ctx) {
-        NetworkEvent.Context context = ctx.get();
-        if (ClientPacketHandler.validateBasics(msg, context)) {
-            context.enqueueWork(() -> {
-                Minecraft mc = Minecraft.getInstance();
-                if (mc.level == null) {
-                    return;
-                }
+        ClientPacketHandler.enqueue(msg, ctx.get(), () -> Client.handle(msg));
+    }
 
-                Entity entity = mc.level.getEntity(msg.entityId);
-                if (entity instanceof LivingEntity livingEntity) {
-                    livingEntity.setItemInHand(msg.hand, msg.itemStack);
-                }
-            }).whenComplete((r, e) -> {
-                if (e != null) {
-                    throw new RuntimeException("Failed to handle VillagerEquipmentSync", e);
-                }
-            });
+    private static class Client {
+        private static void handle(VillagerEquipmentSync msg) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.level == null) {
+                return;
+            }
+
+            Entity entity = mc.level.getEntity(msg.entityId);
+            if (entity instanceof LivingEntity livingEntity) {
+                livingEntity.setItemInHand(msg.hand, msg.itemStack);
+            }
         }
     }
 

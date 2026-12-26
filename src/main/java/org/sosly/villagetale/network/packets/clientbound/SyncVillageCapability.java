@@ -55,20 +55,14 @@ public class SyncVillageCapability extends BasePacket {
     }
 
     public static void handle(SyncVillageCapability msg, Supplier<NetworkEvent.Context> ctx) {
-        NetworkEvent.Context context = ctx.get();
-        if (!ClientPacketHandler.validateBasics(msg, context)) {
-            return;
-        }
+        ClientPacketHandler.enqueue(msg, ctx.get(), () -> Client.handle(msg));
+    }
 
-        context.enqueueWork(() -> {
-            VillageCapability capability =
-                new VillageCapability();
+    private static class Client {
+        private static void handle(SyncVillageCapability msg) {
+            VillageCapability capability = new VillageCapability();
             capability.deserializeNBT(msg.villageData);
             VillageDataManager.getInstance().updateVillageData(capability.getUUID(), capability);
-        }).whenComplete((r, e) -> {
-            if (e != null) {
-                throw new RuntimeException("Failed to handle SyncVillageCapability", e);
-            }
-        });
+        }
     }
 }

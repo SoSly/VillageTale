@@ -58,26 +58,18 @@ public class VillageBoundary extends BasePacket {
     }
 
     public static void handle(VillageBoundary msg, Supplier<NetworkEvent.Context> ctx) {
-        NetworkEvent.Context context = ctx.get();
-        if (ClientPacketHandler.validateBasics(msg, context)) {
-            context.enqueueWork(() -> {
-                Minecraft mc = Minecraft.getInstance();
-                if (mc.level == null) {
-                    return;
-                }
+        ClientPacketHandler.enqueue(msg, ctx.get(), () -> Client.handle(msg));
+    }
 
-                VillageBoundaryData data = new VillageBoundaryData(
-                    mc.level,
-                    msg.villageId,
-                    msg.centerChunk,
-                    msg.squadius
-                );
-                BoundaryDataStorage.getInstance().addVillage(mc.level.dimension(), data);
-            }).whenComplete((r, e) -> {
-                if (e != null) {
-                    throw new RuntimeException("Failed to handle VillageBoundary", e);
-                }
-            });
+    private static class Client {
+        private static void handle(VillageBoundary msg) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.level == null) {
+                return;
+            }
+
+            VillageBoundaryData data = new VillageBoundaryData(mc.level, msg.villageId, msg.centerChunk, msg.squadius);
+            BoundaryDataStorage.getInstance().addVillage(mc.level.dimension(), data);
         }
     }
 

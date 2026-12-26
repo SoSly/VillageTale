@@ -60,23 +60,20 @@ public class VillagerProfessionSync extends BasePacket {
     }
 
     public static void handle(VillagerProfessionSync msg, Supplier<NetworkEvent.Context> ctx) {
-        NetworkEvent.Context context = ctx.get();
-        if (ClientPacketHandler.validateBasics(msg, context)) {
-            context.enqueueWork(() -> {
-                Minecraft mc = Minecraft.getInstance();
-                if (mc.level == null) {
-                    return;
-                }
+        ClientPacketHandler.enqueue(msg, ctx.get(), () -> Client.handle(msg));
+    }
 
-                Entity entity = mc.level.getEntity(msg.entityId);
-                if (entity != null) {
-                    ClientDataManager.cacheProfession(msg.entityId, msg.professionId);
-                }
-            }).whenComplete((r, e) -> {
-                if (e != null) {
-                    throw new RuntimeException("Failed to handle VillagerProfessionSync", e);
-                }
-            });
+    private static class Client {
+        private static void handle(VillagerProfessionSync msg) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.level == null) {
+                return;
+            }
+
+            Entity entity = mc.level.getEntity(msg.entityId);
+            if (entity != null) {
+                ClientDataManager.cacheProfession(msg.entityId, msg.professionId);
+            }
         }
     }
 

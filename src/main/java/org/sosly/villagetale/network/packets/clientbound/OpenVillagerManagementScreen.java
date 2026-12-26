@@ -122,19 +122,18 @@ public class OpenVillagerManagementScreen extends BasePacket {
     }
 
     public static void handle(OpenVillagerManagementScreen msg, Supplier<NetworkEvent.Context> ctx) {
-        NetworkEvent.Context context = ctx.get();
-        if (!ClientPacketHandler.validateBasics(msg, context)) {
-            return;
-        }
+        ClientPacketHandler.enqueue(msg, ctx.get(), () -> Client.handle(msg));
+    }
 
-        context.enqueueWork(() -> {
+    private static class Client {
+        private static void handle(OpenVillagerManagementScreen msg) {
             ClientDataManager.cacheRecipes(msg.villagerEntityId, msg.recipeCapacity, new HashSet<>(msg.knownRecipes));
             Minecraft mc = Minecraft.getInstance();
             VillagerManagementScreen screen = new VillagerManagementScreen(msg.villagerEntityId);
             screen.setLeftPage(new VillagerManagementPage(screen, msg.villagerEntityId, msg.villageId, msg.homeZoneId, msg.workZoneId, msg.activityLog));
             screen.setRightPage(new VillagerStatsPage(screen, msg.villageId, msg.health, msg.hunger, msg.physique, msg.endurance, msg.intellect, msg.activityLog));
             mc.setScreen(screen);
-        });
+        }
     }
 
     public int getVillagerEntityId() {
