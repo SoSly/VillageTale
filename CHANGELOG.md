@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Miners returning to work now descend the mine stairs instead of walking across the surface above their work spot.
 - Villagers keep fetching available supplies when another item is missing from storage.
 - Pressing Enter or Space no longer triggers buttons from a previous Ledger page or crashes the game after saving a zone.
 - Crafters keep the ingredients they need instead of repeatedly returning them to storage.

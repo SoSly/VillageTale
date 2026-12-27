@@ -26,6 +26,27 @@ public final class MineAccess {
         this.landing = landing;
     }
 
+    public BlockPos viaEntrance(Direction travel, BlockPos feet, BlockPos goal) {
+        BlockPos top = landing.relative(travel);
+        if (!(level.getBlockState(top).getBlock() instanceof StairBlock)) {
+            return feet.equals(landing.above()) ? goal : landing.above();
+        }
+        BlockPos entry = top.above();
+        if (!feet.equals(entry)) {
+            return entry;
+        }
+
+        BlockPos step = entry;
+        for (int i = 0; i < MineLayout.HEIGHT && step.getY() > goal.getY(); i++) {
+            BlockPos next = step.relative(travel).below();
+            if (!walkable(next, null, null) || !clearsStep(step, next, null, null)) {
+                break;
+            }
+            step = next;
+        }
+        return step.equals(entry) ? goal : step;
+    }
+
     public List<BlockPos> approaches(BlockPos worker) {
         List<BlockPos> positions = new ArrayList<>(connected(null, null));
         positions.sort(Comparator.comparingDouble(worker::distSqr));

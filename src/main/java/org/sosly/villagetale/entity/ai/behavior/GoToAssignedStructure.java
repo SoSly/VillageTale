@@ -12,12 +12,12 @@ import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.block.StairBlock;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.VillagesHelper;
+import org.sosly.villagetale.mine.MineAccess;
 import org.sosly.villagetale.mine.MineLayout;
 import org.sosly.villagetale.mine.MineWork;
 import org.sosly.villagetale.zone.type.Mineshaft;
@@ -110,17 +110,16 @@ public class GoToAssignedStructure extends VillagerBehavior {
             Mineshaft shaft = (Mineshaft) next.getType();
             if (shaft.parent().equals(from)) {
                 BlockPos goal = next == target ? approach : inside(next, shaft);
-                return here == null ? viaEntrance(level, next, shaft, feet, goal) : goal;
+                if (here != null) {
+                    return goal;
+                }
+                BlockPos landing = MineLayout.landing(MineLayout.origin(next), shaft);
+                MineAccess access = new MineAccess(level, next.getShape().getBounds(), landing);
+                return access.viaEntrance(shaft.travel(), feet, goal);
             }
             next = rooms.get(shaft.parent());
         }
         return here == null ? null : outside(here, (Mineshaft) here.getType());
-    }
-
-    private static BlockPos viaEntrance(BlockGetter level, IVillageZone room, Mineshaft shaft, BlockPos feet, BlockPos goal) {
-        BlockPos top = MineLayout.top(MineLayout.origin(room), shaft.travel());
-        BlockPos entry = level.getBlockState(top).getBlock() instanceof StairBlock ? top.above() : outside(room, shaft);
-        return feet.equals(entry) ? goal : entry;
     }
 
     private static BlockPos inside(IVillageZone room, Mineshaft shaft) {

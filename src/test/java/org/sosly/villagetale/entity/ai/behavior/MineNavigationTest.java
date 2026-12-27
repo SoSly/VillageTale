@@ -14,10 +14,12 @@ import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.mine.MineLayout;
 import org.sosly.villagetale.zone.Zone;
 import org.sosly.villagetale.zone.shape.Box;
+import org.sosly.villagetale.zone.type.MineEntrance;
 import org.sosly.villagetale.zone.type.Mineshaft;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.sosly.villagetale.entity.ai.behavior.GoToAssignedStructure.waypoint;
@@ -36,19 +38,42 @@ class MineNavigationTest {
     }
 
     @Test
-    void returnsToEntranceBeforePathfindingToWorkInFirstRoom() {
+    void descendsFromTheEntranceBeforeCrossingTheFirstRoom() {
         BlockPos storage = new BlockPos(20, 6, 10);
-        BlockPos task = new BlockPos(3, 2, 1);
-        for (Direction direction : List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST)) {
+        BlockPos task = new BlockPos(8, 1, 8);
+        for (Direction direction : MineEntrance.DIRECTIONS) {
             IVillageZone room = room(BlockPos.ZERO, entrance, 0, direction, true);
             List<IVillageZone> zones = List.of(room);
-            BlockPos top = MineLayout.top(BlockPos.ZERO, direction);
-            when(level.getBlockState(top)).thenReturn(Blocks.OAK_STAIRS.defaultBlockState());
+            BlockPos top = stairs(direction, MineLayout.HEIGHT);
+            BlockPos bottom = top.relative(direction, MineLayout.HEIGHT).below(MineLayout.HEIGHT - 1);
+            when(level.getBlockState(bottom.below())).thenReturn(Blocks.OAK_PLANKS.defaultBlockState());
             assertEquals(top.above(), waypoint(level, zones, room, storage, task));
-            assertEquals(task, waypoint(level, zones, room, top.above(), task));
-            assertEquals(task, waypoint(level, zones, room, new BlockPos(5, 3, 1), task));
+            assertEquals(bottom, waypoint(level, zones, room, top.above(), task));
+            assertEquals(task, waypoint(level, zones, room, bottom, task));
             assertNull(waypoint(level, zones, room, storage, null));
         }
+    }
+
+    @Test
+    void descendsOnlyAsFarAsTheExcavatedStepsAllow() {
+        List<IVillageZone> zones = List.of(first);
+        BlockPos top = stairs(Direction.WEST, 3);
+        BlockPos task = new BlockPos(10, 1, 8);
+        BlockPos lastStep = top.west(2).below();
+        assertEquals(lastStep, waypoint(level, zones, first, top.above(), task));
+        assertEquals(task, waypoint(level, zones, first, lastStep, task));
+        when(level.getBlockState(lastStep.above(2))).thenReturn(Blocks.STONE.defaultBlockState());
+        assertEquals(top.west(), waypoint(level, zones, first, top.above(), task));
+    }
+
+    @Test
+    void stopsAtTheWorkDepthAndDoesNotDescendForSurfaceWork() {
+        List<IVillageZone> zones = List.of(first);
+        BlockPos top = stairs(Direction.WEST, MineLayout.HEIGHT);
+        BlockPos task = top.west(2).below();
+        assertEquals(task, waypoint(level, zones, first, top.above(), task));
+        BlockPos surface = top.above().south();
+        assertEquals(surface, waypoint(level, zones, first, top.above(), surface));
     }
 
     @Test
@@ -70,8 +95,8 @@ class MineNavigationTest {
         BlockPos surface = new BlockPos(7, 6, 1);
         BlockPos upperLanding = new BlockPos(1, 1, 1);
         BlockPos lowerLanding = new BlockPos(14, -4, 1);
-        BlockPos top = new BlockPos(6, 5, 1);
-        when(level.getBlockState(top)).thenReturn(Blocks.OAK_STAIRS.defaultBlockState());
+        BlockPos top = stairs(Direction.WEST, MineLayout.HEIGHT);
+        when(level.getBlockState(upperLanding.below())).thenReturn(Blocks.OAK_PLANKS.defaultBlockState());
         assertEquals(top.above(), waypoint(level, zones, east, surface, task));
         assertEquals(upperLanding, waypoint(level, zones, east, top.above(), task));
         assertEquals(lowerLanding, waypoint(level, zones, east, upperLanding, task));
@@ -109,6 +134,15 @@ class MineNavigationTest {
         BlockPos junction = new BlockPos(15, -4, 7);
         assertEquals(junction, waypoint(level, zones, west, new BlockPos(20, -4, 7), task));
         assertEquals(task, waypoint(level, zones, west, junction, task));
+    }
+
+    private BlockPos stairs(Direction direction, int count) {
+        when(level.getBlockState(any())).thenReturn(Blocks.AIR.defaultBlockState());
+        BlockPos top = MineLayout.top(BlockPos.ZERO, direction);
+        for (int i = 0; i < count; i++) {
+            when(level.getBlockState(top.relative(direction, i).below(i))).thenReturn(Blocks.OAK_STAIRS.defaultBlockState());
+        }
+        return top;
     }
 
     private IVillageZone room(BlockPos origin, UUID parent, int sequence, Direction direction, boolean descending) {
