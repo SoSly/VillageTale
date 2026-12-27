@@ -15,12 +15,12 @@ import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.IWantedItem;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.ItemMatcher;
 
 public class HasItemsToDeposit extends VillagerSensor {
     private static final int NEARLY_FULL_THRESHOLD = 4;
     private static final int LARGE_QUANTITY_THRESHOLD = 16;
-    private static final int FOOD_TO_KEEP = 3;
 
     public HasItemsToDeposit() {
         super("has_items_to_deposit", 200);
@@ -38,7 +38,7 @@ public class HasItemsToDeposit extends VillagerSensor {
             return;
         }
 
-        Map<ResourceLocation, Integer> itemsToDeposit = calculateItemsToDeposit(villager);
+        Map<ResourceLocation, Integer> itemsToDeposit = InventoryHelper.itemsToDeposit(villager);
         if (itemsToDeposit.isEmpty()) {
             resetObservation();
             return;
@@ -56,13 +56,12 @@ public class HasItemsToDeposit extends VillagerSensor {
         int depositThreshold = Math.min(NEARLY_FULL_THRESHOLD, villager.getInventory().getContainerSize());
         boolean nearlyFull = usedSlots >= depositThreshold;
 
-        boolean hasLargeQuantityOfNonEssentials = hasLargeQuantityOfNonEssentials(villager);
+        if (nearlyFull || villager.getBrain().isActive(Activity.IDLE)) {
+            return true;
+        }
 
-        boolean hasExcessResources = hasExcessResources(villager);
-
-        boolean isEvening = villager.getBrain().isActive(Activity.IDLE);
-
-        return nearlyFull || hasLargeQuantityOfNonEssentials || hasExcessResources || isEvening;
+        List<IWantedItem> resources = ItemMatcher.resourcesToKeep(villager).getFor(villager);
+        return hasLargeQuantityOfNonEssentials(villager, resources) || hasExcessResources(villager, resources);
     }
 
     private int countUsedSlots(Villager villager) {
@@ -75,7 +74,7 @@ public class HasItemsToDeposit extends VillagerSensor {
         return usedSlots;
     }
 
-    private boolean hasLargeQuantityOfNonEssentials(Villager villager) {
+    private boolean hasLargeQuantityOfNonEssentials(Villager villager, List<IWantedItem> resources) {
         Map<ResourceLocation, Integer> itemCounts = new HashMap<>();
 
         for (int i = 0; i < villager.getInventory().getContainerSize(); i++) {
@@ -84,7 +83,7 @@ public class HasItemsToDeposit extends VillagerSensor {
                 continue;
             }
 
-            if (isEssentialItem(stack, villager)) {
+            if (isEssentialItem(stack, villager, resources)) {
                 continue;
             }
 
@@ -95,8 +94,7 @@ public class HasItemsToDeposit extends VillagerSensor {
         return itemCounts.values().stream().anyMatch(count -> count >= LARGE_QUANTITY_THRESHOLD);
     }
 
-    private boolean hasExcessResources(Villager villager) {
-        List<IWantedItem> wantedResources = ItemMatcher.RESOURCES.getFor(villager);
+    private boolean hasExcessResources(Villager villager, List<IWantedItem> wantedResources) {
         if (wantedResources.isEmpty()) {
             return false;
         }
@@ -119,71 +117,12 @@ public class HasItemsToDeposit extends VillagerSensor {
                 .anyMatch(entry -> entry.getValue() > entry.getKey().getAmount());
     }
 
-    private Map<ResourceLocation, Integer> calculateItemsToDeposit(Villager villager) {
-        Map<ResourceLocation, Integer> itemsToDeposit = new HashMap<>();
-        Map<ResourceLocation, Integer> allItems = new HashMap<>();
-
-        for (int i = 0; i < villager.getInventory().getContainerSize(); i++) {
-            ItemStack stack = villager.getInventory().getItem(i);
-            if (stack.isEmpty()) {
-                continue;
-            }
-
-            ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
-            allItems.merge(itemId, stack.getCount(), Integer::sum);
-        }
-
-        int foodKept = 0;
-
-        for (Map.Entry<ResourceLocation, Integer> entry : allItems.entrySet()) {
-            ResourceLocation itemId = entry.getKey();
-            int totalCount = entry.getValue();
-            ItemStack testStack = new ItemStack(BuiltInRegistries.ITEM.get(itemId));
-
-            List<IWantedItem> wantedResources = ItemMatcher.RESOURCES.getFor(villager);
-            IWantedItem matchingResource = wantedResources.stream()
-                    .filter(wanted -> wanted.getMatcher().test(testStack))
-                    .findFirst()
-                    .orElse(null);
-
-            if (matchingResource != null) {
-                int wantedAmount = matchingResource.getAmount();
-                if (totalCount > wantedAmount) {
-                    itemsToDeposit.put(itemId, totalCount - wantedAmount);
-                }
-                continue;
-            }
-
-            if (isEssentialItem(testStack, villager)) {
-                continue;
-            }
-
-            if (!testStack.isEdible() || foodKept >= FOOD_TO_KEEP) {
-                if (totalCount > 0) {
-                    itemsToDeposit.put(itemId, totalCount);
-                }
-                continue;
-            }
-
-            int toKeep = Math.min(totalCount, FOOD_TO_KEEP - foodKept);
-            foodKept += toKeep;
-            totalCount -= toKeep;
-
-            if (totalCount > 0) {
-                itemsToDeposit.put(itemId, totalCount);
-            }
-        }
-
-        return itemsToDeposit;
-    }
-
-    private boolean isEssentialItem(ItemStack stack, Villager villager) {
+    private boolean isEssentialItem(ItemStack stack, Villager villager, List<IWantedItem> resources) {
         List<IWantedItem> tools = ItemMatcher.PROFESSION_TOOL.getFor(villager);
         if (tools.stream().anyMatch(tool -> tool.getMatcher().test(stack))) {
             return true;
         }
 
-        List<IWantedItem> resources = ItemMatcher.RESOURCES.getFor(villager);
         return resources.stream().anyMatch(resource -> resource.getMatcher().test(stack));
     }
 

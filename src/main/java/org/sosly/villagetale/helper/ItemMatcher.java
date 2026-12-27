@@ -1,10 +1,7 @@
 package org.sosly.villagetale.helper;
 
 import com.mojang.datafixers.util.Pair;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.Container;
-import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
@@ -54,7 +51,8 @@ public enum ItemMatcher {
 
             List<ItemStack> filter = workplace.getFilter();
             if (filter.isEmpty()) {
-                return getProfessionDefault(villager);
+                List<IWantedItem> resources = villager.getProfession().getAlwaysWantedItems(villager);
+                return resources.isEmpty() ? RECIPE_INGREDIENTS.getFor(villager) : resources;
             }
 
             return List.of(new WantedItem(stack -> {
@@ -66,32 +64,15 @@ public enum ItemMatcher {
                 return false;
             }, 16, 0));
         }
-
-        private List<IWantedItem> getProfessionDefault(Villager villager) {
-            List<IWantedItem> resources = villager.getProfession()
-                    .getAlwaysWantedItems(villager);
-
-            if (!resources.isEmpty()) {
-                return resources;
-            }
-
-            Brain<Villager> brain = villager.getBrain();
-            if (!brain.hasMemoryValue(MemoryModuleTypes.CURRENT_RECIPE.get())) {
+    },
+    RECIPE_INGREDIENTS {
+        @Override
+        public List<IWantedItem> getFor(Villager villager) {
+            if (!(villager.level() instanceof ServerLevel level) || !villager.getBrain().hasMemoryValue(MemoryModuleTypes.CURRENT_RECIPE.get())) {
                 return List.of();
             }
 
-            ResourceLocation recipeId = villager.getBrain()
-                    .getMemory(MemoryModuleTypes.CURRENT_RECIPE.get())
-                    .orElse(null);
-            if (recipeId == null) {
-                return List.of();
-            }
-
-            Recipe<?> recipe = villager.level()
-                    .getRecipeManager()
-                    .byKey(recipeId)
-                    .orElse(null);
-
+            Recipe<?> recipe = VillagerHelper.getCurrentRecipe(level, villager);
             if (recipe == null) {
                 return List.of();
             }
@@ -132,33 +113,17 @@ public enum ItemMatcher {
             }
 
             List<IWantedItem> wantedItems = new ArrayList<>();
-            Container inventory = villager.getInventory();
-
             for (Pair<Ingredient, Integer> pair : ingredientMap.values()) {
-                Ingredient ingredient = pair.getFirst();
                 int neededCount = pair.getSecond();
-
-                int inventoryCount = countIngredientInInventory(inventory, ingredient);
-
-                if (inventoryCount < neededCount) {
-                    wantedItems.add(new WantedItem(ingredient::test, neededCount, neededCount - 1));
-                }
+                wantedItems.add(new WantedItem(pair.getFirst()::test, neededCount, neededCount - 1));
             }
-
             return wantedItems;
         }
-
-        private int countIngredientInInventory(Container inventory, Ingredient ingredient) {
-            int count = 0;
-            for (int i = 0; i < inventory.getContainerSize(); i++) {
-                ItemStack stack = inventory.getItem(i);
-                if (!stack.isEmpty() && ingredient.test(stack)) {
-                    count += stack.getCount();
-                }
-            }
-            return count;
-        }
     };
+
+    public static ItemMatcher resourcesToKeep(Villager villager) {
+        return villager.getBrain().hasMemoryValue(MemoryModuleTypes.CURRENT_RECIPE.get()) ? RECIPE_INGREDIENTS : RESOURCES;
+    }
 
     public static List<Predicate<ItemStack>> smithingInputs(SmithingTransformRecipe recipe) {
         return List.of(recipe::isTemplateIngredient, recipe::isBaseIngredient, recipe::isAdditionIngredient);

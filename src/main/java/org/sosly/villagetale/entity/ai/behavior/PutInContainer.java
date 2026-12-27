@@ -19,6 +19,7 @@ import org.sosly.villagetale.config.CommonConfig;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.ContainerHelper;
+import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
 import org.sosly.villagetale.zone.type.Storage;
 import net.minecraft.world.level.block.ChestBlock;
@@ -229,13 +230,14 @@ public class PutInContainer extends VillagerBehavior {
     }
 
     private void depositItems(ServerLevel level, Villager villager) {
-        Map<ResourceLocation, Integer> itemsToDeposit = villager.getBrain()
+        Map<ResourceLocation, Integer> requested = villager.getBrain()
             .getMemory(MemoryModuleTypes.ITEMS_TO_DEPOSIT.get()).orElse(null);
 
-        if (itemsToDeposit == null || itemsToDeposit.isEmpty()) {
+        if (requested == null || requested.isEmpty()) {
             return;
         }
 
+        Map<ResourceLocation, Integer> itemsToDeposit = InventoryHelper.limitDepositToSurplus(villager, requested);
         int countBefore = inventoryItemCount(villager.getInventory());
         Map<ResourceLocation, Integer> remaining = ContainerHelper.tryDepositFromInventory(
             level, this.targetContainer, villager.getInventory(), itemsToDeposit);

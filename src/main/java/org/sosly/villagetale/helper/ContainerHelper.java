@@ -245,7 +245,7 @@ public class ContainerHelper {
             }
 
             ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
-            Integer wantedAmount = itemsToDeposit.get(itemId);
+            Integer wantedAmount = remaining.get(itemId);
             if (wantedAmount == null || wantedAmount <= 0) {
                 continue;
             }

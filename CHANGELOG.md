@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Crafters keep the ingredients they need instead of repeatedly returning them to storage.
 - Tanners can now use crafting tables in Tanneries.
 - Villagers only take as many items from storage and workstations as they can carry.
 - Closing the Ledger ends the conversation so the villager can resume their routine.
