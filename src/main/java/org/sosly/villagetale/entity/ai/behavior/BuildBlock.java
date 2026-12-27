@@ -1,6 +1,7 @@
 package org.sosly.villagetale.entity.ai.behavior;
 
 import java.util.Map;
+import java.util.OptionalDouble;
 import java.util.function.BiFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -23,6 +24,7 @@ import org.sosly.villagetale.structure.StructurePlan;
 
 public class BuildBlock extends PhysicalWork {
     private static final float WORK_EXHAUSTION = 0.5F;
+    private static final int SWING_INTERVAL = 10;
     private final BiFunction<ServerLevel, Villager, ? extends ConstructionSite> resolve;
     private ConstructionSite site;
     private BlockPos pos;
@@ -63,12 +65,25 @@ public class BuildBlock extends PhysicalWork {
         if (held.isEmpty() || !site.safe(villager, pos, result)) {
             return false;
         }
-        return site.zone().claim(pos, villager.getUUID(), actionTicks(villager) + 2, level.getGameTime());
+        return claimWork(level, villager);
+    }
+
+    boolean claimWork(ServerLevel level, Villager villager) {
+        if (original.isAir()) {
+            duration = actionTicks(villager);
+        } else {
+            OptionalDouble ticks = playerBreakTicks(level, pos, original, held);
+            if (ticks.isEmpty()) {
+                return false;
+            }
+            duration = breakDuration(villager, ticks.getAsDouble());
+        }
+        return site.zone().claim(pos, villager.getUUID(), duration + 2, level.getGameTime());
     }
 
     @Override
     protected void onStart(ServerLevel level, Villager villager, long gameTime) {
-        markBusy(villager, startWork(gameTime, actionTicks(villager)));
+        markBusy(villager, startWork(gameTime, duration));
         villager.equipWorkItem(held);
     }
 
@@ -81,7 +96,8 @@ public class BuildBlock extends PhysicalWork {
     @Override
     protected void tick(ServerLevel level, Villager villager, long gameTime) {
         villager.getLookControl().setLookAt(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
-        if (++workTicks % 10 == 0) {
+        workTicks++;
+        if (workTicks % Math.min(duration, SWING_INTERVAL) == 0) {
             villager.swing(InteractionHand.MAIN_HAND);
             if (!original.isAir()) {
                 level.playSound(null, pos, original.getSoundType().getHitSound(), SoundSource.BLOCKS, 1, 1);

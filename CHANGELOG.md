@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Physique** lets villagers carry more and perform physical tasks faster and more reliably. Accidents while chopping trees, mining, or handling animals can cause injuries.
+- Villagers mine and chop trees faster with more effective tools. Harder blocks take longer to break, and villagers with 20 Physique work at about the same speed as a player using the same tool.
 - **Intellect** increases crafting speed, success rates, and the number of recipes a villager can learn. The Ledger shows how many recipe slots are in use.
 - **Endurance** increases maximum health, reduces exhaustion, and lets villagers work longer between breaks. Miners return to the entrance for breaks.
 - Crafting and hauling now make villagers hungry. Injured villagers seek food sooner and heal when well fed if natural regeneration is enabled.

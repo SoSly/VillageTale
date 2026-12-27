@@ -1,17 +1,21 @@
 package org.sosly.villagetale.entity.ai.behavior;
 
 import com.google.common.collect.ImmutableMap;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalDouble;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.IWantedItem;
@@ -24,6 +28,7 @@ import org.sosly.villagetale.helper.VillagesHelper;
 
 public class ChopTree extends PhysicalWork {
     private static final int MINIMUM_DURATION = 40;
+    private static final int MAXIMUM_DURATION = 1200;
     private static final float WORK_EXHAUSTION = 0.5f;
 
     private boolean claimed;
@@ -71,14 +76,22 @@ public class ChopTree extends PhysicalWork {
 
     @Override
     protected void onStart(@NotNull ServerLevel level, Villager villager, long gameTime) {
-        logs = tree.getBlocks().stream()
-                .filter(pos -> level.getBlockState(pos).is(BlockTags.LOGS))
-                .toList();
+        logs = new ArrayList<>();
+        double playerTicks = 0;
+        for (BlockPos pos : tree.getBlocks()) {
+            OptionalDouble ticks = logBreakTicks(level, pos);
+            if (ticks.isEmpty()) {
+                continue;
+            }
+            logs.add(pos);
+            playerTicks += ticks.getAsDouble();
+        }
         if (logs.isEmpty()) {
             return;
         }
 
-        int reservation = startWork(gameTime, multiActionTicks(villager, logs.size(), MINIMUM_DURATION));
+        int ticks = Mth.clamp(breakDuration(villager, playerTicks), MINIMUM_DURATION, MAXIMUM_DURATION);
+        int reservation = startWork(gameTime, ticks);
         claimed = workplace.claim(tree.getBase(), villager.getUUID(), reservation, gameTime);
         if (!claimed) {
             return;
@@ -112,7 +125,7 @@ public class ChopTree extends PhysicalWork {
 
     @Override
     protected boolean canStillUse(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
-        return claimed && workTicks < duration;
+        return claimed && workTicks < duration && !axe.isEmpty() && villager.getMainHandItem() == axe;
     }
 
     @Override
@@ -166,10 +179,18 @@ public class ChopTree extends PhysicalWork {
         }
     }
 
+    private OptionalDouble logBreakTicks(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        if (!state.is(BlockTags.LOGS)) {
+            return OptionalDouble.empty();
+        }
+        return playerBreakTicks(level, pos, state, axe);
+    }
+
     private int fellTree(ServerLevel level) {
         int logCount = 0;
         for (BlockPos log : logs) {
-            if (!level.getBlockState(log).is(BlockTags.LOGS) || !level.destroyBlock(log, true)) {
+            if (logBreakTicks(level, log).isEmpty() || !level.destroyBlock(log, true)) {
                 continue;
             }
             logCount++;

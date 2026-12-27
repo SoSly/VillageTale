@@ -76,10 +76,10 @@ public class CommonConfig {
             .comment("Tree chopping difficulty per log")
             .defineInRange("treeDifficultyMultiplier", DEFAULT_TREE_DIFFICULTY_MULTIPLIER, 0, Integer.MAX_VALUE);
     private static final ForgeConfigSpec.IntValue BASE_ACTION_DURATION = BUILDER
-            .comment("Ticks per physical work action before Physique reduction")
+            .comment("Ticks per physical work action before Physique reduction, excluding mining and tree chopping")
             .defineInRange("baseActionDuration", DEFAULT_BASE_ACTION_DURATION, 0, Integer.MAX_VALUE);
     private static final ForgeConfigSpec.IntValue PHYSIQUE_SPEED_RATE = BUILDER
-            .comment("Ticks removed from each physical work action per Physique point")
+            .comment("Ticks removed from each physical work action per Physique point, excluding mining and tree chopping")
             .defineInRange("physiqueSpeedRate", DEFAULT_PHYSIQUE_SPEED_RATE, 0, Integer.MAX_VALUE);
 
     private static final double DEFAULT_ENDURANCE_EXHAUSTION_MULTIPLIER = 1.0;

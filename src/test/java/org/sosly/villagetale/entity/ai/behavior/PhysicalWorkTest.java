@@ -14,6 +14,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.entity.ai.Brain;
@@ -131,39 +132,100 @@ class PhysicalWorkTest {
     }
 
     @Test
+    void miningUsesHardnessToolSpeedAndPhysiqueInsteadOfTheActionFloor() {
+        BlockState stone = Blocks.STONE.defaultBlockState();
+        BlockState deepslate = Blocks.DEEPSLATE.defaultBlockState();
+        ItemStack tool = mock(ItemStack.class);
+        when(tool.isCorrectToolForDrops(any())).thenReturn(true);
+        when(tool.getDestroySpeed(stone)).thenReturn(4.0F);
+        when(tool.getDestroySpeed(deepslate)).thenReturn(4.0F);
+        double stoneTicks = PhysicalWork.playerBreakTicks(level, BlockPos.ZERO, stone, tool).orElseThrow();
+        assertEquals(44, PhysicalWork.breakDuration(villager, stoneTicks));
+        stats.setPhysique(10);
+        assertEquals(29, PhysicalWork.breakDuration(villager, stoneTicks));
+        stats.setPhysique(20);
+        assertEquals(12, PhysicalWork.breakDuration(villager, stoneTicks));
+        double deepslateTicks = PhysicalWork.playerBreakTicks(level, BlockPos.ZERO, deepslate, tool).orElseThrow();
+        assertEquals(23, PhysicalWork.breakDuration(villager, deepslateTicks));
+        when(tool.getDestroySpeed(stone)).thenReturn(8.0F);
+        double fasterTicks = PhysicalWork.playerBreakTicks(level, BlockPos.ZERO, stone, tool).orElseThrow();
+        assertEquals(6, PhysicalWork.breakDuration(villager, fasterTicks));
+        assertEquals(1, PhysicalWork.breakDuration(villager, 0));
+    }
+
+    @Test
+    void excavationRejectsInsufficientToolsAndUnbreakableBlocksBeforeClaiming() throws ReflectiveOperationException {
+        ItemStack tool = mock(ItemStack.class);
+        when(tool.getDestroySpeed(any())).thenReturn(8.0F);
+        BlockState ore = Blocks.DIAMOND_ORE.defaultBlockState();
+        BuildBlock work = prepareBuild(ore, Blocks.AIR.defaultBlockState(), tool);
+        assertFalse(work.claimWork(level, villager));
+        when(tool.isCorrectToolForDrops(ore)).thenReturn(true);
+        assertTrue(work.claimWork(level, villager));
+        BlockState bedrock = Blocks.BEDROCK.defaultBlockState();
+        when(tool.isCorrectToolForDrops(bedrock)).thenReturn(true);
+        assertFalse(prepareBuild(bedrock, Blocks.AIR.defaultBlockState(), tool).claimWork(level, villager));
+    }
+
+    @Test
+    void treeTimingRoundsOnceAndOnlyCountsHarvestableLogs() throws ReflectiveOperationException {
+        BlockState log = logState();
+        when(level.getBlockState(any())).thenReturn(log);
+        BlockState protectedLog = logState();
+        when(protectedLog.requiresCorrectToolForDrops()).thenReturn(true);
+        when(level.getBlockState(BlockPos.ZERO.above(6))).thenReturn(protectedLog);
+        when(level.getBlockState(BlockPos.ZERO.above(7))).thenReturn(Blocks.OAK_LEAVES.defaultBlockState());
+        ItemStack axe = mock(ItemStack.class);
+        when(axe.getDestroySpeed(any())).thenReturn(2.0F);
+        when(axe.getMaxDamage()).thenReturn(59);
+        ChopTree work = chopTree(8, axe, 693);
+        work.onStart(level, villager, 0L);
+        assertEquals(693, work.duration);
+        when(level.getBlockState(BlockPos.ZERO.above(5))).thenReturn(protectedLog);
+        when(level.destroyBlock(any(), eq(true))).thenReturn(true);
+        tick(work, 1, 693);
+        verify(level, times(5)).destroyBlock(any(), eq(true));
+        verify(level, never()).destroyBlock(BlockPos.ZERO.above(5), true);
+        verify(level, never()).destroyBlock(BlockPos.ZERO.above(6), true);
+    }
+
+    @Test
+    void trainedVillagerUsesAxeSpeedAndKeepsTheTreeMinimum() throws ReflectiveOperationException {
+        BlockState log = logState();
+        when(level.getBlockState(any())).thenReturn(log);
+        stats.setPhysique(20);
+        ChopTree work = chopTree(6, new ItemStack(Items.DIAMOND_AXE), 45);
+        work.onStart(level, villager, 0L);
+        assertEquals(45, work.duration);
+        ChopTree shortTree = chopTree(4, new ItemStack(Items.DIAMOND_AXE), 40);
+        shortTree.onStart(level, villager, 0L);
+        assertEquals(40, shortTree.duration);
+    }
+
+    @Test
     void longTreeAttemptAllowsTravelAndStillFellsTreeOnFailure() throws ReflectiveOperationException {
-        ChopTree work = mock(ChopTree.class, CALLS_REAL_METHODS);
-        IVillageZone zone = mock(IVillageZone.class);
-        UUID id = UUID.randomUUID();
-        when(villager.getUUID()).thenReturn(id);
-        when(zone.claim(BlockPos.ZERO, id, 802, 0L)).thenReturn(true);
-        Set<BlockPos> logs = IntStream.range(0, 16).mapToObj(BlockPos.ZERO::above).collect(Collectors.toSet());
-        BlockState log = mock(BlockState.class);
-        when(log.is(BlockTags.LOGS)).thenReturn(true);
+        BlockState log = logState();
         when(level.getBlockState(any())).thenReturn(log);
         when(level.destroyBlock(any(), eq(true))).thenReturn(true);
-        ItemStack axe = new ItemStack(Items.IRON_AXE);
-        set(work, "tree", new Tree(logs, BlockPos.ZERO));
-        set(work, "workplace", zone);
-        set(work, "axe", axe);
-        doNothing().when(work).markBusy(any(), anyInt());
+        ItemStack axe = new ItemStack(Items.WOODEN_AXE);
+        ChopTree work = chopTree(16, axe, 1200);
         CommonConfig.treeDifficultyMultiplier = 2;
         when(roll.nextInt(100)).thenReturn(68);
 
         work.onStart(level, villager, 0L);
-        verify(work).markBusy(villager, 802);
-        assertFalse(work.timedOut(800));
-        assertTrue(work.timedOut(801));
-        tick(work, 201, 799);
+        verify(work).markBusy(villager, 1402);
+        assertFalse(work.timedOut(1400));
+        assertTrue(work.timedOut(1401));
+        tick(work, 201, 1399);
         verifyNoInteractions(roll);
         verify(level, never()).destroyBlock(any(), eq(true));
-        work.tickOrStop(level, villager, 800);
+        work.tickOrStop(level, villager, 1400);
         verify(level, times(16)).destroyBlock(any(), eq(true));
         verify(villager).hurt(injury, 16.0F);
         verify(villager.getBrain()).setActiveActivityIfPossible(Activity.PANIC);
         verify(food).addExhaustion(8.0F);
         assertEquals(16, axe.getDamageValue());
-        assertFalse(work.canStillUse(level, villager, 801));
+        assertFalse(work.canStillUse(level, villager, 1401));
     }
 
     @Test
@@ -382,11 +444,19 @@ class PhysicalWorkTest {
     @Test
     void excavationMishapStillBreaksOneBlockAndCostsOneHealth() throws ReflectiveOperationException {
         ItemStack tool = mock(ItemStack.class);
-        BuildBlock work = build(Blocks.STONE.defaultBlockState(), Blocks.AIR.defaultBlockState(), tool);
+        stats.setPhysique(20);
+        BlockState stone = Blocks.STONE.defaultBlockState();
+        when(tool.isCorrectToolForDrops(stone)).thenReturn(true);
+        when(tool.getDestroySpeed(stone)).thenReturn(8.0F);
+        BuildBlock work = build(stone, Blocks.AIR.defaultBlockState(), tool);
+        verify(work).markBusy(villager, 208);
         when(roll.nextInt(100)).thenReturn(99);
         when(level.destroyBlock(BlockPos.ZERO, false, villager)).thenReturn(true);
         when(level.getGameRules()).thenReturn(mock(GameRules.class));
-        tick(work, 1, 39);
+        tick(work, 1, 5);
+        verify(level, never()).destroyBlock(BlockPos.ZERO, false, villager);
+        work.tickOrStop(level, villager, 6);
+        verify(villager).swing(InteractionHand.MAIN_HAND);
         verify(level).destroyBlock(BlockPos.ZERO, false, villager);
         verify(tool).hurtAndBreak(eq(1), eq(villager), any());
         verify(villager).hurt(injury, 1.0F);
@@ -394,9 +464,45 @@ class PhysicalWorkTest {
         verify(food).addExhaustion(0.5F);
     }
 
+    private BlockState logState() {
+        BlockState log = mock(BlockState.class);
+        when(log.is(BlockTags.LOGS)).thenReturn(true);
+        when(log.is(BlockTags.MINEABLE_WITH_AXE)).thenReturn(true);
+        when(log.getDestroySpeed(eq(level), any())).thenReturn(2.0F);
+        return log;
+    }
+
+    private ChopTree chopTree(int count, ItemStack axe, int ticks) throws ReflectiveOperationException {
+        ChopTree work = mock(ChopTree.class, CALLS_REAL_METHODS);
+        IVillageZone zone = mock(IVillageZone.class);
+        UUID id = UUID.randomUUID();
+        when(villager.getUUID()).thenReturn(id);
+        when(villager.getMainHandItem()).thenReturn(axe);
+        when(zone.claim(BlockPos.ZERO, id, ticks + 202, 0L)).thenReturn(true);
+        Set<BlockPos> logs = IntStream.range(0, count).mapToObj(BlockPos.ZERO::above).collect(Collectors.toSet());
+        set(work, "tree", new Tree(logs, BlockPos.ZERO));
+        set(work, "workplace", zone);
+        set(work, "axe", axe);
+        doNothing().when(work).markBusy(any(), anyInt());
+        return work;
+    }
+
     private BuildBlock build(BlockState original, BlockState result, ItemStack held) throws ReflectiveOperationException {
+        BuildBlock work = prepareBuild(original, result, held);
+        assertTrue(work.claimWork(level, villager));
+        work.onStart(level, villager, 0L);
+        return work;
+    }
+
+    private BuildBlock prepareBuild(BlockState original, BlockState result, ItemStack held) throws ReflectiveOperationException {
         BuildBlock work = mock(BuildBlock.class, CALLS_REAL_METHODS);
         ConstructionSite site = mock(ConstructionSite.class);
+        IVillageZone zone = mock(IVillageZone.class);
+        UUID id = UUID.randomUUID();
+        when(villager.getUUID()).thenReturn(id);
+        when(site.zone()).thenReturn(zone);
+        when(zone.claim(eq(BlockPos.ZERO), eq(id), anyInt(), eq(0L))).thenReturn(true);
+        doNothing().when(work).markBusy(any(), anyInt());
         StructurePlan plan = mock(StructurePlan.class);
         when(plan.expected(BlockPos.ZERO)).thenReturn(result);
         when(site.plan()).thenReturn(plan);
@@ -410,7 +516,6 @@ class PhysicalWorkTest {
         set(work, "original", original);
         set(work, "result", result);
         set(work, "held", held);
-        work.startWork(0, PhysicalWork.actionTicks(villager));
         return work;
     }
 
