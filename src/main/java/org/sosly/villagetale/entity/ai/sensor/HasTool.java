@@ -11,6 +11,7 @@ import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.IWantedItem;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.StorageSearch;
 
 public class HasTool extends VillagerSensor {
 
@@ -30,16 +31,17 @@ public class HasTool extends VillagerSensor {
         observe(level, villager, missingTools.isEmpty() ? "ready" : "missing");
         boolean hasExistingWant = villager.getBrain().hasMemoryValue(MemoryModuleTypes.WANTED_ITEM.get());
 
-        if (!missingTools.isEmpty() && !hasExistingWant) {
-            villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.WANTED_ITEM.get(), missingTools.get(0), 2400L);
-            villager.getBrain().eraseMemory(MemoryModuleTypes.ALREADY_SCANNED_STORAGES.get());
-            villager.getBrain().eraseMemory(MemoryModuleTypes.FOUND_ITEM.get());
-
-            VillageTale.LOGGER.debug("HasTool set WANTED_ITEM to PROFESSION_TOOL for villager {}", villager.getId());
+        if (!hasExistingWant) {
+            for (IWantedItem tool : missingTools) {
+                if (StorageSearch.request(villager.getBrain(), tool, level.getGameTime())) {
+                    VillageTale.LOGGER.debug("HasTool set WANTED_ITEM to PROFESSION_TOOL for villager {}", villager.getId());
+                    return;
+                }
+            }
             return;
         }
 
-        if (missingTools.isEmpty() && hasExistingWant) {
+        if (missingTools.isEmpty()) {
             IWantedItem currentWant = villager.getBrain().getMemory(MemoryModuleTypes.WANTED_ITEM.get()).orElse(null);
             if (currentWant != null && isToolWant(currentWant, requiredTools)) {
                 villager.getBrain().eraseMemory(MemoryModuleTypes.WANTED_ITEM.get());
@@ -81,6 +83,7 @@ public class HasTool extends VillagerSensor {
     public Set<MemoryModuleType<?>> requires() {
         return ImmutableSet.of(
             MemoryModuleTypes.WANTED_ITEM.get(),
+            MemoryModuleTypes.COULD_NOT_FIND_ITEM.get(),
             MemoryModuleTypes.ALREADY_SCANNED_STORAGES.get(),
             MemoryModuleTypes.FOUND_ITEM.get()
         );

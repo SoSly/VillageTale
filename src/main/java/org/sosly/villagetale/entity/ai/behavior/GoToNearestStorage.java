@@ -15,9 +15,9 @@ import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.IWantedItem;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.config.CommonConfig;
-import org.sosly.villagetale.data.TimedWantedItem;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.StorageSearch;
 import org.sosly.villagetale.helper.VillagesHelper;
 import org.sosly.villagetale.zone.type.Storage;
 
@@ -137,27 +137,13 @@ public class GoToNearestStorage extends VillagerBehavior {
         return nearestZoneCenter;
     }
 
-    private boolean isInCouldNotFindList(ServerLevel level, Villager villager, IWantedItem wantedItem) {
-        List<TimedWantedItem> couldNotFind = villager.getBrain().getMemory(MemoryModuleTypes.COULD_NOT_FIND_ITEM.get())
-            .orElse(null);
-
-        if (couldNotFind == null || couldNotFind.isEmpty()) {
-            return false;
-        }
-
-        long currentTime = level.getGameTime();
-        return couldNotFind.stream()
-            .filter(item -> !item.isExpired(currentTime))
-            .anyMatch(item -> item.matches(wantedItem));
-    }
-
     private BlockPos findStorageForWantedItem(ServerLevel level, Villager villager, UUID villageId) {
         IWantedItem wantedItem = villager.getBrain().getMemory(MemoryModuleTypes.WANTED_ITEM.get()).orElse(null);
         if (wantedItem == null) {
             return null;
         }
 
-        if (isInCouldNotFindList(level, villager, wantedItem)) {
+        if (StorageSearch.isOnCooldown(villager.getBrain(), wantedItem, level.getGameTime())) {
             return null;
         }
 

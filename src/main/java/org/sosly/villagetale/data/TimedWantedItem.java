@@ -24,9 +24,6 @@ public class TimedWantedItem {
     }
     
     public boolean matches(IWantedItem other) {
-        if (other == null) {
-            return false;
-        }
-        return item.getClass().equals(other.getClass());
+        return other != null && item.getSearchKey().equals(other.getSearchKey());
     }
 }

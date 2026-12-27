@@ -12,6 +12,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.sosly.villagetale.VillageTale;
@@ -22,10 +23,10 @@ import org.sosly.villagetale.api.capability.IVillagesCapability;
 import org.sosly.villagetale.capability.Capabilities;
 import org.sosly.villagetale.config.CommonConfig;
 import org.sosly.villagetale.data.FoundItem;
-import org.sosly.villagetale.data.TimedWantedItem;
 import org.sosly.villagetale.data.VillageInfo;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.StorageSearch;
 import org.sosly.villagetale.helper.ContainerHelper;
 import org.sosly.villagetale.zone.type.Storage;
 import net.minecraft.world.level.block.ChestBlock;
@@ -40,7 +41,7 @@ public class IsItemInStorage extends VillagerSensor {
 
     @Override
     protected void doTick(ServerLevel level, Villager villager) {
-        cleanupExpiredCouldNotFind(level, villager);
+        StorageSearch.expire(villager.getBrain(), level.getGameTime());
 
         if (villager.getBrain().hasMemoryValue(MemoryModuleTypes.FOUND_ITEM.get())) {
             return;
@@ -123,16 +124,17 @@ public class IsItemInStorage extends VillagerSensor {
                 continue;
             }
             
-            ResourceLocation itemId = ContainerHelper.getFirstMatchingItemId(level, containerPos, wantedItem.getMatcher());
-            if (itemId == null) {
+            ItemStack stack = ContainerHelper.getFirstMatchingItem(level, containerPos, wantedItem.getMatcher());
+            if (stack.isEmpty()) {
                 continue;
             }
 
+            ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
             FoundItem foundItem = new FoundItem(containerPos, itemId);
             villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.FOUND_ITEM.get(), foundItem, 2400L);
-            villager.getBrain().eraseMemory(MemoryModuleTypes.ALREADY_SCANNED_STORAGES.get());
+            StorageSearch.found(villager.getBrain(), wantedItem, stack);
 
-            observeNamed(level, villager, "found", BuiltInRegistries.ITEM.get(itemId).getDescriptionId());
+            observeNamed(level, villager, "found", stack.getItem().getDescriptionId());
             VillageTale.LOGGER.debug("IsItemInStorage found item {} at {} for villager {}",
                 itemId, containerPos, villager.getId());
             return;
@@ -185,47 +187,11 @@ public class IsItemInStorage extends VillagerSensor {
             .orElse(new ArrayList<>());
 
         if (alreadyScanned.size() >= totalStorageZones && totalStorageZones > 0) {
-            addToCouldNotFindList(level, villager, wantedItem);
-            villager.getBrain().eraseMemory(MemoryModuleTypes.ALREADY_SCANNED_STORAGES.get());
+            StorageSearch.failed(villager.getBrain(), wantedItem, level.getGameTime());
 
             observe(level, villager, "missing");
             VillageTale.LOGGER.debug("IsItemInStorage checked all {} storage zones, could not find item for villager {}",
                 totalStorageZones, villager.getId());
-        }
-    }
-
-    private void addToCouldNotFindList(ServerLevel level, Villager villager, IWantedItem wantedItem) {
-        List<TimedWantedItem> couldNotFind = villager.getBrain().getMemory(MemoryModuleTypes.COULD_NOT_FIND_ITEM.get())
-            .orElse(new ArrayList<>());
-
-        List<TimedWantedItem> updatedList = new ArrayList<>(couldNotFind);
-        TimedWantedItem timedItem = new TimedWantedItem(wantedItem, level.getGameTime() + 18000L);
-        updatedList.add(timedItem);
-
-        villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.COULD_NOT_FIND_ITEM.get(), updatedList, 18000L);
-    }
-
-    private void cleanupExpiredCouldNotFind(ServerLevel level, Villager villager) {
-        List<TimedWantedItem> couldNotFind = villager.getBrain().getMemory(MemoryModuleTypes.COULD_NOT_FIND_ITEM.get())
-            .orElse(null);
-
-        if (couldNotFind == null || couldNotFind.isEmpty()) {
-            return;
-        }
-
-        long currentTime = level.getGameTime();
-        List<TimedWantedItem> filtered = couldNotFind.stream()
-            .filter(item -> !item.isExpired(currentTime))
-            .toList();
-
-        if (filtered.size() >= couldNotFind.size()) {
-            return;
-        }
-
-        if (filtered.isEmpty()) {
-            villager.getBrain().eraseMemory(MemoryModuleTypes.COULD_NOT_FIND_ITEM.get());
-        } else {
-            villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.COULD_NOT_FIND_ITEM.get(), filtered, 18000L);
         }
     }
 

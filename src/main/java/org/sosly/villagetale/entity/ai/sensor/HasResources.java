@@ -9,6 +9,7 @@ import net.minecraft.world.item.ItemStack;
 import org.sosly.villagetale.api.IWantedItem;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.StorageSearch;
 import org.sosly.villagetale.helper.ItemMatcher;
 
 public class HasResources extends VillagerSensor {
@@ -26,30 +27,19 @@ public class HasResources extends VillagerSensor {
             return;
         }
 
-        IWantedItem neededItem = null;
+        IWantedItem currentWant = villager.getBrain().getMemory(MemoryModuleTypes.WANTED_ITEM.get()).orElse(null);
+        boolean low = false;
         for (IWantedItem wanted : requiredResources) {
-            int count = countResources(villager, wanted);
-            if (count <= wanted.getMinimum()) {
-                neededItem = wanted;
+            if (countResources(villager, wanted) > wanted.getMinimum()) {
+                continue;
+            }
+            low = true;
+            if (currentWant != null || StorageSearch.request(villager.getBrain(), wanted, level.getGameTime())) {
                 break;
             }
         }
 
-        observe(level, villager, neededItem == null ? "stocked" : "low");
-        boolean hasExistingWant = villager.getBrain().hasMemoryValue(MemoryModuleTypes.WANTED_ITEM.get());
-
-        if (neededItem != null && !hasExistingWant) {
-            villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.WANTED_ITEM.get(), neededItem, 2400L);
-            villager.getBrain().eraseMemory(MemoryModuleTypes.ALREADY_SCANNED_STORAGES.get());
-            villager.getBrain().eraseMemory(MemoryModuleTypes.FOUND_ITEM.get());
-            return;
-        }
-
-        if (!hasExistingWant) {
-            return;
-        }
-
-        IWantedItem currentWant = villager.getBrain().getMemory(MemoryModuleTypes.WANTED_ITEM.get()).orElse(null);
+        observe(level, villager, low ? "low" : "stocked");
         if (currentWant == null) {
             return;
         }
@@ -75,6 +65,7 @@ public class HasResources extends VillagerSensor {
     public Set<MemoryModuleType<?>> requires() {
         return ImmutableSet.of(
             MemoryModuleTypes.WANTED_ITEM.get(),
+            MemoryModuleTypes.COULD_NOT_FIND_ITEM.get(),
             MemoryModuleTypes.ALREADY_SCANNED_STORAGES.get(),
             MemoryModuleTypes.FOUND_ITEM.get()
         );

@@ -122,19 +122,19 @@ public class ContainerHelper {
         return false;
     }
 
-    public static ResourceLocation getFirstMatchingItemId(ServerLevel level, BlockPos containerPos, Predicate<ItemStack> itemMatcher) {
+    public static ItemStack getFirstMatchingItem(ServerLevel level, BlockPos containerPos, Predicate<ItemStack> itemMatcher) {
         Container container = getContainer(level, containerPos);
         if (container == null) {
-            return null;
+            return ItemStack.EMPTY;
         }
 
         for (int i = 0; i < container.getContainerSize(); i++) {
             ItemStack stack = container.getItem(i);
-            if (itemMatcher.test(stack)) {
-                return BuiltInRegistries.ITEM.getKey(stack.getItem());
+            if (!stack.isEmpty() && itemMatcher.test(stack)) {
+                return stack;
             }
         }
-        return null;
+        return ItemStack.EMPTY;
     }
 
     public static int depositItemToContainer(ServerLevel level, BlockPos containerPos, ItemStack itemToDeposit, int maxAmount) {

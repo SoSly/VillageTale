@@ -13,8 +13,14 @@ public interface IWantedItem {
      * An empty wanted item that matches nothing and wants zero quantity.
      * Used as a default value when no specific item is needed.
      */
-    IWantedItem EMPTY = new WantedItem(stack -> false, 0, 0);
+    IWantedItem EMPTY = new WantedItem("villagetale:empty", stack -> false, 0, 0);
 
+    /**
+     * Stable identity of the storage search, independent of quantity and minimum.
+     * Use the same key when rebuilding a request, including any parameters that
+     * change which stacks its predicate accepts.
+     */
+    String getSearchKey();
 
     /**
      * Gets the desired quantity of this item to fetch from storage.

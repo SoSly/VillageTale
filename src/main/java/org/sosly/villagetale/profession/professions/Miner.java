@@ -58,6 +58,6 @@ public class Miner extends AbstractProfession {
             return List.of();
         }
         Item item = state.getBlock().asItem();
-        return List.of(new WantedItem(stack -> stack.is(item), 1, 0));
+        return List.of(new WantedItem(item, 1, 0));
     }
 }

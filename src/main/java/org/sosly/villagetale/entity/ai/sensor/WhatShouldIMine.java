@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.sosly.villagetale.data.WantedItem;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.StorageSearch;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.mine.MineTarget;
 import org.sosly.villagetale.mine.MineWork;
@@ -63,7 +64,7 @@ public class WhatShouldIMine extends VillagerSensor {
         BlockState expected = work.plan().expected(pos);
         if (level.getBlockState(pos).isAir() && MineTarget.material(villager, expected).isEmpty()) {
             Item material = expected.getBlock().asItem();
-            request(villager, new WantedItem(stack -> stack.is(material), 1, 0));
+            StorageSearch.request(brain, new WantedItem(material, 1, 0), level.getGameTime());
         }
     }
 
@@ -97,14 +98,8 @@ public class WhatShouldIMine extends VillagerSensor {
         } else {
             observeNamed(level, villager, "tool", state.getBlock().getDescriptionId());
         }
-        request(villager, new WantedItem(canHarvest, 1, 0));
-    }
-
-    private void request(Villager villager, WantedItem want) {
-        var brain = villager.getBrain();
-        brain.setMemoryWithExpiry(MemoryModuleTypes.WANTED_ITEM.get(), want, 2400);
-        brain.eraseMemory(MemoryModuleTypes.ALREADY_SCANNED_STORAGES.get());
-        brain.eraseMemory(MemoryModuleTypes.FOUND_ITEM.get());
+        String key = "villagetale:pickaxe_for/" + BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        StorageSearch.request(villager.getBrain(), new WantedItem(key, canHarvest, 1, 0), level.getGameTime());
     }
 
     @Override
@@ -112,6 +107,6 @@ public class WhatShouldIMine extends VillagerSensor {
         return Set.of(MemoryModuleTypes.CURRENT_STRUCTURE.get(), MemoryModuleTypes.WHICH_BLOCK_TO_BUILD.get(),
                 MemoryModuleTypes.WORK_POS.get(), MemoryModuleTypes.WANTED_ITEM.get(), MemoryModuleTypes.BUSY.get(),
                 MemoryModuleTypes.ITEMS_TO_DEPOSIT.get(), MemoryModuleTypes.ALREADY_SCANNED_STORAGES.get(),
-                MemoryModuleTypes.FOUND_ITEM.get(), MemoryModuleType.WALK_TARGET);
+                MemoryModuleTypes.FOUND_ITEM.get(), MemoryModuleTypes.COULD_NOT_FIND_ITEM.get(), MemoryModuleType.WALK_TARGET);
     }
 }

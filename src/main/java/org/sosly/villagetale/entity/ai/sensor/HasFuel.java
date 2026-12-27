@@ -13,6 +13,7 @@ import org.sosly.villagetale.data.matchers.ItemOrTagMatcher;
 import org.sosly.villagetale.data.WantedItem;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.StorageSearch;
 
 public class HasFuel extends VillagerSensor {
     private static final int MINIMUM_FUEL = 0;
@@ -41,10 +42,8 @@ public class HasFuel extends VillagerSensor {
             return;
         }
 
-        IWantedItem fuelWanted = new WantedItem(fuelMatcher::matches, TARGET_FUEL, MINIMUM_FUEL);
-        villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.WANTED_ITEM.get(), fuelWanted, 2400L);
-        villager.getBrain().eraseMemory(MemoryModuleTypes.ALREADY_SCANNED_STORAGES.get());
-        villager.getBrain().eraseMemory(MemoryModuleTypes.FOUND_ITEM.get());
+        IWantedItem fuelWanted = new WantedItem(fuelMatcher, TARGET_FUEL, MINIMUM_FUEL);
+        StorageSearch.request(villager.getBrain(), fuelWanted, level.getGameTime());
     }
 
     private int countFuel(Villager villager, ItemOrTagMatcher fuelMatcher) {
@@ -63,6 +62,7 @@ public class HasFuel extends VillagerSensor {
         return ImmutableSet.of(
             MemoryModuleTypes.WORKSTATION_NEEDS_FUEL.get(),
             MemoryModuleTypes.WANTED_ITEM.get(),
+            MemoryModuleTypes.COULD_NOT_FIND_ITEM.get(),
             MemoryModuleTypes.ALREADY_SCANNED_STORAGES.get(),
             MemoryModuleTypes.FOUND_ITEM.get()
         );

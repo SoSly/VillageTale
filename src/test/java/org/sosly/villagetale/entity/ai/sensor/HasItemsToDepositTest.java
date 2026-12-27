@@ -32,12 +32,14 @@ import org.sosly.villagetale.data.WantedItem;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.entity.VillagerInventory;
+import org.sosly.villagetale.entity.ai.StorageSearch;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
 import org.sosly.villagetale.profession.professions.Blacksmith;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -61,7 +63,8 @@ class HasItemsToDepositTest {
         Bootstrap.bootStrap();
         memories = List.of(MemoryModuleTypes.VILLAGE, MemoryModuleTypes.CURRENT_RECIPE,
                 MemoryModuleTypes.ITEMS_TO_DEPOSIT, MemoryModuleTypes.WANTED_ITEM,
-                MemoryModuleTypes.FOUND_ITEM, MemoryModuleTypes.ALREADY_SCANNED_STORAGES);
+                MemoryModuleTypes.FOUND_ITEM, MemoryModuleTypes.ALREADY_SCANNED_STORAGES,
+                MemoryModuleTypes.COULD_NOT_FIND_ITEM);
         Field value = RegistryObject.class.getDeclaredField("value");
         value.setAccessible(true);
         for (var memory : memories) {
@@ -113,6 +116,21 @@ class HasItemsToDepositTest {
         scan();
         assertFalse(brain.hasMemoryValue(MemoryModuleTypes.WANTED_ITEM.get()));
         assertTrue(deposits().isEmpty());
+    }
+
+    @Test
+    void rebuildingARecipeSkipsTheMissingIngredientUntilItsCooldownExpires() {
+        carrying(ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY);
+        scan();
+        var first = brain.getMemory(MemoryModuleTypes.WANTED_ITEM.get()).orElseThrow();
+        StorageSearch.failed(brain, first, 0);
+        scan();
+        var second = brain.getMemory(MemoryModuleTypes.WANTED_ITEM.get()).orElseThrow();
+        assertNotEquals(first.getSearchKey(), second.getSearchKey());
+        StorageSearch.failed(brain, second, 100);
+        when(level.getGameTime()).thenReturn(18000L);
+        scan();
+        assertEquals(first.getSearchKey(), brain.getMemory(MemoryModuleTypes.WANTED_ITEM.get()).orElseThrow().getSearchKey());
     }
 
     @Test
@@ -175,7 +193,7 @@ class HasItemsToDepositTest {
     @Test
     void retainsThreeFoodAndProfessionToolsAlongsideIngredients() {
         IProfession profession = mock(IProfession.class);
-        when(profession.getTools()).thenReturn(List.of(new WantedItem(stack -> stack.is(Items.IRON_AXE), 1, 0)));
+        when(profession.getTools()).thenReturn(List.of(new WantedItem(Items.IRON_AXE, 1, 0)));
         when(villager.getProfession()).thenReturn(profession);
         carrying(new ItemStack(Items.BREAD, 5), new ItemStack(Items.IRON_AXE),
                 new ItemStack(Items.IRON_INGOT, 2), new ItemStack(Items.STICK));

@@ -8,6 +8,7 @@ import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.IWantedItem;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.StorageSearch;
 import org.sosly.villagetale.helper.ItemMatcher;
 
 import java.util.List;
@@ -31,13 +32,9 @@ public class HasFood extends VillagerSensor {
 
         if (needsFood && (!hasExistingWant || isStarving)) {
             List<IWantedItem> foodWants = ItemMatcher.FOOD.getFor(villager);
-            if (!foodWants.isEmpty()) {
-                villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.WANTED_ITEM.get(), foodWants.get(0), 2400L);
+            if (!foodWants.isEmpty() && StorageSearch.request(villager.getBrain(), foodWants.get(0), level.getGameTime())) {
+                VillageTale.LOGGER.debug("HasFood set WANTED_ITEM to FOOD for villager {}", villager.getId());
             }
-            villager.getBrain().eraseMemory(MemoryModuleTypes.ALREADY_SCANNED_STORAGES.get());
-            villager.getBrain().eraseMemory(MemoryModuleTypes.FOUND_ITEM.get());
-
-            VillageTale.LOGGER.debug("HasFood set WANTED_ITEM to FOOD for villager {}", villager.getId());
             return;
         }
 
@@ -80,6 +77,7 @@ public class HasFood extends VillagerSensor {
             MemoryModuleTypes.IS_HUNGRY.get(),
             MemoryModuleTypes.IS_STARVING.get(),
             MemoryModuleTypes.WANTED_ITEM.get(),
+            MemoryModuleTypes.COULD_NOT_FIND_ITEM.get(),
             MemoryModuleTypes.ALREADY_SCANNED_STORAGES.get(),
             MemoryModuleTypes.FOUND_ITEM.get()
         );

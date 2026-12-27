@@ -18,7 +18,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 
 public enum ItemMatcher {
     PROFESSION_TOOL {
@@ -30,7 +29,7 @@ public enum ItemMatcher {
     FOOD {
         @Override
         public List<IWantedItem> getFor(Villager villager) {
-            return List.of(new WantedItem(ItemStack::isEdible, 3, 0));
+            return List.of(new WantedItem("villagetale:food", ItemStack::isEdible, 3, 0));
         }
     },
     RESOURCES {
@@ -55,7 +54,7 @@ public enum ItemMatcher {
                 return resources.isEmpty() ? RECIPE_INGREDIENTS.getFor(villager) : resources;
             }
 
-            return List.of(new WantedItem(stack -> {
+            return List.of(new WantedItem(WantedItem.itemsKey(filter.stream()), stack -> {
                 for (ItemStack wanted : filter) {
                     if (ItemStack.isSameItem(wanted, stack)) {
                         return true;
@@ -78,9 +77,13 @@ public enum ItemMatcher {
             }
 
             if (recipe instanceof SmithingTransformRecipe upgrade) {
-                return smithingInputs(upgrade).stream()
-                        .<IWantedItem>map(input -> new WantedItem(input, 1, 0))
-                        .toList();
+                List<Predicate<ItemStack>> inputs = smithingInputs(upgrade);
+                List<IWantedItem> wanted = new ArrayList<>();
+                for (int i = 0; i < inputs.size(); i++) {
+                    String key = "villagetale:smithing/" + upgrade.getId() + "/" + i;
+                    wanted.add(new WantedItem(key, inputs.get(i), 1, 0));
+                }
+                return wanted;
             }
 
             Map<String, Pair<Ingredient, Integer>> ingredientMap = new HashMap<>();
@@ -95,14 +98,8 @@ public enum ItemMatcher {
                     continue;
                 }
 
-                String key = Arrays.stream(items)
-                        .map(stack -> stack.getItem().toString())
-                        .sorted()
-                        .collect(Collectors.joining(","));
-
-                if (key.isEmpty()) {
-                    continue;
-                }
+                String key = ingredient.isSimple() ? WantedItem.itemsKey(Arrays.stream(items))
+                        : "villagetale:ingredient/" + ingredient.toJson();
 
                 if (ingredientMap.containsKey(key)) {
                     Pair<Ingredient, Integer> pair = ingredientMap.get(key);
@@ -113,9 +110,10 @@ public enum ItemMatcher {
             }
 
             List<IWantedItem> wantedItems = new ArrayList<>();
-            for (Pair<Ingredient, Integer> pair : ingredientMap.values()) {
+            for (var entry : ingredientMap.entrySet()) {
+                Pair<Ingredient, Integer> pair = entry.getValue();
                 int neededCount = pair.getSecond();
-                wantedItems.add(new WantedItem(pair.getFirst()::test, neededCount, neededCount - 1));
+                wantedItems.add(new WantedItem(entry.getKey(), pair.getFirst()::test, neededCount, neededCount - 1));
             }
             return wantedItems;
         }

@@ -49,7 +49,7 @@ public class Herder extends AbstractProfession {
 
         IVillageZone workplace = VillagesHelper.getWorkplaceZone(serverLevel, villager);
         if (workplace == null || workplace.getEntityTypeFilter().isEmpty()) {
-            return List.of(new WantedItem(stack -> stack.is(Items.LEAD), 2, 1));
+            return List.of(new WantedItem(Items.LEAD, 2, 1));
         }
 
         List<ItemOrTagMatcher> foodMatchers = new ArrayList<>();
@@ -67,14 +67,14 @@ public class Herder extends AbstractProfession {
         }
 
         List<IWantedItem> result = new ArrayList<>();
-        result.add(new WantedItem(stack -> stack.is(Items.LEAD), 1, 0));
+        result.add(new WantedItem(Items.LEAD, 1, 0));
 
         for (ItemOrTagMatcher matcher : foodMatchers) {
-            result.add(new WantedItem(matcher::matches, 16, 0));
+            result.add(new WantedItem(matcher, 16, 0));
         }
 
         for (ItemOrTagMatcher matcher : toolMatchers) {
-            result.add(new WantedItem(matcher::matches, 1, 0));
+            result.add(new WantedItem(matcher, 1, 0));
         }
 
         return result;
