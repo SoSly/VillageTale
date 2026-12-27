@@ -112,7 +112,7 @@ public class CommonConfig {
 
     private static final double DEFAULT_PHYSIQUE_GAIN_WEIGHT = 0.5;
     private static final double DEFAULT_INTELLECT_GAIN_WEIGHT = 1.0;
-    private static final double DEFAULT_ENDURANCE_GAIN_WEIGHT = 4.0;
+    private static final double DEFAULT_ENDURANCE_GAIN_WEIGHT = 2.0;
     private static final int DEFAULT_STAT_GAIN_DIFFICULTY = 4;
 
     private static final ForgeConfigSpec.DoubleValue PHYSIQUE_GAIN_WEIGHT = BUILDER

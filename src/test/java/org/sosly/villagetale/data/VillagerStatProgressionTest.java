@@ -26,7 +26,7 @@ class VillagerStatProgressionTest {
         assertRoll(0.10, PHYSIQUE, 3, 2, 2);
         assertRoll(0.17, INTELLECT, 2, 3, 2);
         assertRoll(0.30, ENDURANCE, 2, 2, 3);
-        assertRoll(0.42, null, 2, 2, 2);
+        assertRoll(0.33, null, 2, 2, 2);
     }
 
     @Test
@@ -64,10 +64,10 @@ class VillagerStatProgressionTest {
         VillagerStatProgression progression = new VillagerStatProgression();
         VillagerStats stats = new VillagerStats();
         recordWork(progression, 0, 0, 0.5F);
-        assertEquals(Optional.of(ENDURANCE), progression.evaluate(FIRST_NIGHT, stats, randomAt(0.004)));
+        assertEquals(Optional.of(ENDURANCE), progression.evaluate(FIRST_NIGHT, stats, randomAt(0.002)));
 
         recordWork(progression, 0, 0, 0.5F);
-        assertTrue(progression.evaluate(NEXT_NIGHT, stats, randomAt(0.005)).isEmpty());
+        assertTrue(progression.evaluate(NEXT_NIGHT, stats, randomAt(0.0025)).isEmpty());
         assertTrue(progression.evaluate(64000L, stats, randomAt(0.0)).isEmpty());
     }
 
