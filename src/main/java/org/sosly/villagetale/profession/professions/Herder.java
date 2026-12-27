@@ -70,11 +70,11 @@ public class Herder extends AbstractProfession {
         result.add(new WantedItem(Items.LEAD, 1, 0));
 
         for (ItemOrTagMatcher matcher : foodMatchers) {
-            result.add(new WantedItem(matcher, 16, 0));
+            result.add(new WantedItem(matcher, 16, 0, "villagetale.wanted.feed"));
         }
 
         for (ItemOrTagMatcher matcher : toolMatchers) {
-            result.add(new WantedItem(matcher, 1, 0));
+            result.add(new WantedItem(matcher, 1, 0, "villagetale.wanted.tool"));
         }
 
         return result;

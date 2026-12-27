@@ -189,7 +189,7 @@ public class IsItemInStorage extends VillagerSensor {
         if (alreadyScanned.size() >= totalStorageZones && totalStorageZones > 0) {
             StorageSearch.failed(villager.getBrain(), wantedItem, level.getGameTime());
 
-            observe(level, villager, "missing");
+            observeNamed(level, villager, "missing", wantedItem.getDescriptionId());
             VillageTale.LOGGER.debug("IsItemInStorage checked all {} storage zones, could not find item for villager {}",
                 totalStorageZones, villager.getId());
         }

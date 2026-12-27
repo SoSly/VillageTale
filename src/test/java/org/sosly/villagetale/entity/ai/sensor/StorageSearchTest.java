@@ -1,6 +1,7 @@
 package org.sosly.villagetale.entity.ai.sensor;
 
 import com.google.common.collect.ImmutableList;
+import com.google.gson.JsonParser;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,6 +33,9 @@ import org.sosly.villagetale.entity.ai.StorageSearch;
 import org.sosly.villagetale.entity.ai.behavior.GoToNearestStorage;
 import org.sosly.villagetale.helper.ItemMatcher;
 import org.sosly.villagetale.helper.VillagesHelper;
+import org.sosly.villagetale.profession.professions.Miner;
+import org.sosly.villagetale.zone.type.Farmland;
+import org.sosly.villagetale.zone.type.Forest;
 import org.sosly.villagetale.zone.type.Storage;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -95,6 +99,35 @@ class StorageSearchTest {
     }
 
     @Test
+    void minerRequestsAPickaxeWithoutSpecifyingATier() {
+        Miner miner = new Miner();
+        miner.onDatapackReload(JsonParser.parseString("""
+                {"tools":[{"items":["#minecraft:pickaxes"]}]}
+                """).getAsJsonObject());
+        when(villager.getProfession()).thenReturn(miner);
+        new HasTool().doTick(level, villager);
+        var request = brain.getMemory(MemoryModuleTypes.WANTED_ITEM.get()).orElseThrow();
+        assertEquals("villagetale.wanted.pickaxe", request.getDescriptionId());
+        assertEquals("#minecraft:pickaxes", request.getSearchKey());
+    }
+
+    @Test
+    void filtersNameOneItemOrDescribeTheWorkplaceCategory() {
+        IVillageZone workplace = mock(IVillageZone.class);
+        try (var villages = mockStatic(VillagesHelper.class)) {
+            villages.when(() -> VillagesHelper.getWorkplaceZone(level, villager)).thenReturn(workplace);
+            when(workplace.getType()).thenReturn(new Farmland());
+            when(workplace.getFilter()).thenReturn(List.of(new ItemStack(Items.CARROT)));
+            assertEquals(Items.CARROT.getDescriptionId(), ItemMatcher.RESOURCES.getFor(villager).get(0).getDescriptionId());
+            when(workplace.getFilter()).thenReturn(List.of(new ItemStack(Items.CARROT), new ItemStack(Items.POTATO)));
+            assertEquals("villagetale.wanted.crops", ItemMatcher.RESOURCES.getFor(villager).get(0).getDescriptionId());
+            when(workplace.getType()).thenReturn(new Forest());
+            when(workplace.getFilter()).thenReturn(List.of(new ItemStack(Items.BIRCH_SAPLING), new ItemStack(Items.OAK_SAPLING)));
+            assertEquals("villagetale.wanted.saplings", ItemMatcher.RESOURCES.getFor(villager).get(0).getDescriptionId());
+        }
+    }
+
+    @Test
     void missingHoeReleasesTheSearchAndVillagerWalksForSeeds() {
         when(profession.getTools()).thenReturn(List.of(hoe));
         when(profession.getAlwaysWantedItems(villager)).thenReturn(List.of(hoe, seeds));
@@ -153,6 +186,7 @@ class StorageSearchTest {
     @Test
     void findingBreadAlsoClearsMissingFoodButNotMissingTools() {
         var food = ItemMatcher.FOOD.getFor(villager).get(0);
+        assertEquals("villagetale.wanted.food", food.getDescriptionId());
         var bread = new WantedItem(Items.BREAD, 1, 0);
         StorageSearch.failed(brain, food, 0);
         StorageSearch.failed(brain, hoe, 0);

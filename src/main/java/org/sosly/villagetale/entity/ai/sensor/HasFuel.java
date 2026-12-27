@@ -42,7 +42,7 @@ public class HasFuel extends VillagerSensor {
             return;
         }
 
-        IWantedItem fuelWanted = new WantedItem(fuelMatcher, TARGET_FUEL, MINIMUM_FUEL);
+        IWantedItem fuelWanted = new WantedItem(fuelMatcher, TARGET_FUEL, MINIMUM_FUEL, "villagetale.wanted.fuel");
         StorageSearch.request(villager.getBrain(), fuelWanted, level.getGameTime());
     }
 

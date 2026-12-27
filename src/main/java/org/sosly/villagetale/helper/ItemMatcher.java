@@ -11,6 +11,8 @@ import org.sosly.villagetale.api.IWantedItem;
 import org.sosly.villagetale.data.WantedItem;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.zone.type.Farmland;
+import org.sosly.villagetale.zone.type.Forest;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -29,7 +31,7 @@ public enum ItemMatcher {
     FOOD {
         @Override
         public List<IWantedItem> getFor(Villager villager) {
-            return List.of(new WantedItem("villagetale:food", ItemStack::isEdible, 3, 0));
+            return List.of(new WantedItem("villagetale:food", ItemStack::isEdible, 3, 0, "villagetale.wanted.food"));
         }
     },
     RESOURCES {
@@ -61,10 +63,26 @@ public enum ItemMatcher {
                     }
                 }
                 return false;
-            }, 16, 0));
+            }, 16, 0, filterDescription(workplace, filter)));
+        }
+
+        private String filterDescription(IVillageZone workplace, List<ItemStack> filter) {
+            if (filter.size() == 1) {
+                return filter.get(0).getDescriptionId();
+            }
+            if (workplace.getType() instanceof Farmland) {
+                return "villagetale.wanted.crops";
+            }
+            if (workplace.getType() instanceof Forest) {
+                return "villagetale.wanted.saplings";
+            }
+            return "villagetale.wanted.filtered";
         }
     },
     RECIPE_INGREDIENTS {
+        private final List<String> smithingDescriptions = List.of("villagetale.wanted.template",
+                "villagetale.wanted.base", "villagetale.wanted.addition");
+
         @Override
         public List<IWantedItem> getFor(Villager villager) {
             if (!(villager.level() instanceof ServerLevel level) || !villager.getBrain().hasMemoryValue(MemoryModuleTypes.CURRENT_RECIPE.get())) {
@@ -81,7 +99,7 @@ public enum ItemMatcher {
                 List<IWantedItem> wanted = new ArrayList<>();
                 for (int i = 0; i < inputs.size(); i++) {
                     String key = "villagetale:smithing/" + upgrade.getId() + "/" + i;
-                    wanted.add(new WantedItem(key, inputs.get(i), 1, 0));
+                    wanted.add(new WantedItem(key, inputs.get(i), 1, 0, smithingDescriptions.get(i)));
                 }
                 return wanted;
             }
@@ -113,7 +131,9 @@ public enum ItemMatcher {
             for (var entry : ingredientMap.entrySet()) {
                 Pair<Ingredient, Integer> pair = entry.getValue();
                 int neededCount = pair.getSecond();
-                wantedItems.add(new WantedItem(entry.getKey(), pair.getFirst()::test, neededCount, neededCount - 1));
+                ItemStack[] choices = pair.getFirst().getItems();
+                String name = choices.length == 1 ? choices[0].getDescriptionId() : "villagetale.wanted.ingredient";
+                wantedItems.add(new WantedItem(entry.getKey(), pair.getFirst()::test, neededCount, neededCount - 1, name));
             }
             return wantedItems;
         }

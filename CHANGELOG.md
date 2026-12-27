@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Set separate breeding and culling limits for each Pen in the Ledger. Herders check for room before breeding animals. When a Pen exceeds its culling limit, Butchers take only adults and leave at least two animals of each species.
 
 **Villagers & the Mayor's Ledger**
-- Select **View Log** to see what a villager has been doing and what's holding up their work, from a missing tool to an unsafe mine site.
+- Select **View Log** to see what a villager has been doing and what's holding up their work. When villagers can't find supplies in storage, they name the missing item or the kind of supply they need.
 - The Ledger shows each villager's Physique, Intellect, and Endurance. Each stat starts between 1 and 4 and can reach 20.
 - When villagers go to sleep, the day's work gives them a chance to gain one stat point. A chime and colored sparks mark the gain: red for Physique, blue for Intellect, and gold for Endurance.
 - New settings let you adjust stat growth, carrying and recipe limits, work speed and difficulty, exhaustion, breaks, and activity log length.

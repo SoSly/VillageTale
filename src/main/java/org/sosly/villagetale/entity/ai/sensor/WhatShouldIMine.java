@@ -99,7 +99,8 @@ public class WhatShouldIMine extends VillagerSensor {
             observeNamed(level, villager, "tool", state.getBlock().getDescriptionId());
         }
         String key = "villagetale:pickaxe_for/" + BuiltInRegistries.BLOCK.getKey(state.getBlock());
-        StorageSearch.request(villager.getBrain(), new WantedItem(key, canHarvest, 1, 0), level.getGameTime());
+        var upgrade = new WantedItem(key, canHarvest, 1, 0, "villagetale.wanted.stronger_pickaxe");
+        StorageSearch.request(villager.getBrain(), upgrade, level.getGameTime());
     }
 
     @Override

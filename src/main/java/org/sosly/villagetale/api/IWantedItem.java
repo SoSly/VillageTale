@@ -22,6 +22,11 @@ public interface IWantedItem {
      */
     String getSearchKey();
 
+    /** Translation key for the item or category requested, independent of search identity. */
+    default String getDescriptionId() {
+        return "villagetale.wanted.supplies";
+    }
+
     /**
      * Gets the desired quantity of this item to fetch from storage.
      * @return The amount to fetch when needed

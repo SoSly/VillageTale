@@ -8,6 +8,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.sosly.villagetale.data.matchers.ItemOrTagMatcher;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -16,6 +17,19 @@ class TimedWantedItemTest {
     static void bootstrap() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+    }
+
+    @Test
+    void descriptionsUseItemTranslationKeysWithoutChangingSearchIdentity() {
+        var stairs = new WantedItem(Items.OAK_STAIRS, 1, 0);
+        assertEquals("block.minecraft.oak_stairs", stairs.getDescriptionId());
+        assertEquals(stairs.getDescriptionId(), selector("minecraft:oak_stairs").getDescriptionId());
+        var matcher = new ItemOrTagMatcher();
+        matcher.getItems().add(Items.COAL);
+        matcher.getItems().add(Items.CHARCOAL);
+        var fuel = new WantedItem(matcher, 3, 0, "villagetale.wanted.fuel");
+        assertEquals("villagetale.wanted.fuel", fuel.getDescriptionId());
+        assertTrue(new TimedWantedItem(fuel, 18000).matches(selector("minecraft:charcoal", "minecraft:coal")));
     }
 
     @Test

@@ -202,5 +202,23 @@
   "villagetale.gui.villager_log.view": "Tagebuch ansehen",
   "villagetale.gui.villager_log.title": "Tagebuch",
   "villagetale.gui.villager_log.empty": "Ich habe noch nichts zu berichten.",
-  "villagetale.gui.back": "Zurück"
+  "villagetale.gui.back": "Zurück",
+
+  "villagetale.event.observation.is_item_in_storage.missing": "Das habe ich im Lager nicht gefunden: %s.",
+  "villagetale.wanted.pickaxe": "eine Spitzhacke",
+  "villagetale.wanted.stronger_pickaxe": "eine stärkere Spitzhacke",
+  "villagetale.wanted.axe": "eine Axt",
+  "villagetale.wanted.hoe": "eine Feldhacke",
+  "villagetale.wanted.tool": "ein geeignetes Werkzeug",
+  "villagetale.wanted.crops": "geeignete Pflanzen für den Anbau",
+  "villagetale.wanted.saplings": "passende Setzlinge",
+  "villagetale.wanted.food": "etwas zu essen",
+  "villagetale.wanted.feed": "geeignetes Tierfutter",
+  "villagetale.wanted.fuel": "geeigneten Brennstoff",
+  "villagetale.wanted.ingredient": "eine passende Zutat für mein Rezept",
+  "villagetale.wanted.template": "eine passende Schmiedevorlage",
+  "villagetale.wanted.base": "einen passenden Gegenstand zum Aufwerten",
+  "villagetale.wanted.addition": "das Material für die Aufwertung",
+  "villagetale.wanted.filtered": "etwas, das zum Filter meiner Arbeitszone passt",
+  "villagetale.wanted.supplies": "passendes Arbeitsmaterial"
 }

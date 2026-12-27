@@ -116,7 +116,7 @@ public abstract class AbstractProfession implements IProfession {
         matcher.loadFromJson(toolObj.getAsJsonArray("items"));
         int min = toolObj.has("min") ? toolObj.get("min").getAsInt() : 1;
         int amount = toolObj.has("amount") ? toolObj.get("amount").getAsInt() : 1;
-        return new WantedItem(matcher, amount, min);
+        return new WantedItem(matcher, amount, min, "villagetale.wanted.tool");
     }
 
     private IWantedItem parseWantedItem(JsonObject wantedObj) {
