@@ -1,6 +1,7 @@
 package org.sosly.villagetale.gui;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Renderable;
@@ -86,6 +87,24 @@ public class LedgerScreen extends Screen {
 
     public <T extends GuiEventListener & Renderable & NarratableEntry> void pRemoveWidget(T widget) {
         this.removeWidget(widget);
+    }
+
+    @Override
+    protected void removeWidget(GuiEventListener widget) {
+        if (getFocused() == widget) {
+            setFocused(null);
+        } else if (widget.isFocused()) {
+            widget.setFocused(false);
+        }
+        super.removeWidget(widget);
+    }
+
+    @Override
+    public void setFocused(@Nullable GuiEventListener widget) {
+        if (widget != null && !children().contains(widget)) {
+            return;
+        }
+        super.setFocused(widget);
     }
 
     @Override
