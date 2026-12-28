@@ -23,6 +23,12 @@ Build a Town Hall, craft a Ledger, and start recruiting vanilla villagers into y
 
 Your villagers aren't machines. They wake up hungry, eat breakfast, work through the day, and take evening breaks to socialize before bed. Teach crafters new recipes and watch them produce what your village needs, as long as they have the materials and aren't too hungry to work.
 
+### What's new in 0.2.0-alpha: Durban Deep
+
+- **From ore to tools:** Choose a depth and stair direction at the Mine Entrance. Miners dig and light the Mineshaft, Smelters turn raw metals into ingots at the Foundry, and Blacksmiths craft tools and armor at the Smithy.
+- **Villager growth:** Check the Mayor's Ledger to see who's best suited to each job. Physique helps villagers carry more and work faster with their hands. Intellect helps them learn more recipes and craft more reliably. Endurance lets them work longer between breaks. A day's work can earn a stat point when a villager goes to sleep.
+- **Activity Log:** Wondering why the Smithy is quiet? Open the Blacksmith's page in the Ledger and select **View Log** to see what they've been doing and which supplies they couldn't find.
+
 ### Getting Started
 1. Craft a Mayor's Ledger to manage your village
 2. Build a Town Hall to establish your village

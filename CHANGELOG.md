@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased](https://github.com/SoSly/VillageTale)
+## [Release 0.2.0-alpha](https://github.com/SoSly/VillageTale/releases/tag/0.2.0-alpha)
 
 ### Added
 
@@ -32,7 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Villagers take damage when they starve. On Hard difficulty, starvation can kill them.
 - Complex recipes take longer and are more likely to fail. A failed attempt costs one random ingredient.
 - Changing a villager's profession clears all learned recipes. Villagers who know more recipes than their limit allows forget the excess at random.
-- Learned recipes are now saved directly with each villager. You may need to reteach recipes in worlds from 0.1.0-alpha.
+- Learned recipes are now saved directly with each villager.
 - Carpenters can now learn to make bows, crossbows, and fishing rods.
 
 ### Fixed
