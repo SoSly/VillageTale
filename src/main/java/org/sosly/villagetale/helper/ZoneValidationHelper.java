@@ -15,15 +15,30 @@ public class ZoneValidationHelper {
 
     public static Optional<Component> validateSelection(VillageInfo village, LevelHeightAccessor level, IZoneShape shape) {
         AABB bounds = shape.getBounds();
-        if (shape instanceof Route route && route.getPath().isEmpty()
-                || shape instanceof Cylinder cylinder && (cylinder.getRadius() < 1 || cylinder.getHeight() < 1)
-                || bounds.getXsize() < 1 || bounds.getYsize() < 1 || bounds.getZsize() < 1) {
+        if (!isValidShape(shape, bounds)) {
             return Optional.of(Component.translatable("villagetale.ledger.invalid_zone"));
         }
-        if (!isBoxWithinBoundary(village, bounds) || bounds.minY < level.getMinBuildHeight() || bounds.maxY > level.getMaxBuildHeight()) {
+        if (!isBoxWithinBoundary(village, bounds) || !isWithinBuildHeight(level, bounds)) {
             return Optional.of(Component.translatable("villagetale.command.zone.outside_boundary"));
         }
         return Optional.empty();
+    }
+
+    private static boolean isValidShape(IZoneShape shape, AABB bounds) {
+        if (bounds.getXsize() < 1 || bounds.getYsize() < 1 || bounds.getZsize() < 1) {
+            return false;
+        }
+        if (shape instanceof Route route) {
+            return !route.getPath().isEmpty();
+        }
+        if (shape instanceof Cylinder cylinder) {
+            return cylinder.getRadius() >= 1 && cylinder.getHeight() >= 1;
+        }
+        return true;
+    }
+
+    private static boolean isWithinBuildHeight(LevelHeightAccessor level, AABB bounds) {
+        return bounds.minY >= level.getMinBuildHeight() && bounds.maxY <= level.getMaxBuildHeight();
     }
 
     public static boolean isPositionWithinBoundary(VillageInfo village, BlockPos pos) {

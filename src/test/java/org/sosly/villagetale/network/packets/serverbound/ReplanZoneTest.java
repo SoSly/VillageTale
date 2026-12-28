@@ -89,6 +89,8 @@ class ReplanZoneTest {
         pen.setEntityTypeFilter(Set.of(new ResourceLocation("minecraft:cow")));
         assertTrue(pen.setConfiguration(Pen.BREEDING_LIMIT, 3));
         assertTrue(pen.setConfiguration(Pen.CULLING_LIMIT, 20));
+        assertFalse(replan(new Box(new AABB(-2, 1, -2, 0, 1, 0))));
+        assertSame(original, pen.getShape());
         Box smaller = new Box(new AABB(-2, 1, -2, 0, 3, 0));
         assertTrue(replan(smaller));
         assertSame(pen, village.getZones().get(0));
@@ -159,6 +161,7 @@ class ReplanZoneTest {
     void cylinderCanResizeButNotShiftItsHorizontalCenter() {
         Zone pen = zone(new Cylinder(BlockPos.ZERO, 1, 1), new Pen());
         assertFalse(replan(new Cylinder(BlockPos.ZERO, 0, 1)));
+        assertFalse(replan(new Cylinder(BlockPos.ZERO, 1, -1)));
         assertFalse(replan(new Cylinder(BlockPos.ZERO.east(), 1, 2)));
         Cylinder larger = new Cylinder(BlockPos.ZERO.below(), 3, 4);
         assertTrue(replan(larger));
