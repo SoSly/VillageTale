@@ -2,6 +2,7 @@ package org.sosly.villagetale.entity.ai.behavior;
 
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.ai.behavior.Behavior;
@@ -12,7 +13,7 @@ import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.event.VillagerActivityEvent;
 
-abstract class VillagerBehavior extends Behavior<Villager> {
+public abstract class VillagerBehavior extends Behavior<Villager> {
     private static final float ITEM_TRANSFER_EXHAUSTION = 0.1F;
     private final String identifier;
     private int itemsCarried;
@@ -61,6 +62,15 @@ abstract class VillagerBehavior extends Behavior<Villager> {
             data.put(VillagerActivity.HUNGER_GAINED, hungerGained);
         }
         VillagerActivityEvent.publish(villager, VillagerActivity.Type.BEHAVIOR_STOP, identifier, gameTime, data);
+    }
+
+    public static Component greeting(Villager villager) {
+        for (var behavior : villager.getBrain().getRunningBehaviors()) {
+            if (behavior instanceof VillagerBehavior active && active.loggedStart) {
+                return Component.translatable("villagetale.event.behavior_start." + active.identifier);
+            }
+        }
+        return Component.translatable("villagetale.talk.hello");
     }
 
     protected boolean shouldLogStart(Villager villager) {

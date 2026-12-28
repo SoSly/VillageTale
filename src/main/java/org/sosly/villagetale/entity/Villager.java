@@ -80,6 +80,7 @@ import org.sosly.villagetale.entity.ai.SensorTypes;
 import org.sosly.villagetale.entity.ai.behavior.TakeBreak;
 import org.sosly.villagetale.entity.ai.goals.VillagerGoalPackages;
 import org.sosly.villagetale.entity.ai.navigation.VillagerGroundPathNavigation;
+import org.sosly.villagetale.event.VillagerInteractionHandler;
 import org.sosly.villagetale.helper.VillagesHelper;
 import org.sosly.villagetale.network.packets.clientbound.VillagerEquipmentSync;
 import org.sosly.villagetale.network.packets.clientbound.VillagerProfessionSync;
@@ -763,7 +764,9 @@ public class Villager extends PathfinderMob {
 
     @Override
     protected void pickUpItem(@NotNull ItemEntity itemEntity) {
-        this.collectItem(itemEntity);
+        if (!VillagerInteractionHandler.paused(this)) {
+            this.collectItem(itemEntity);
+        }
     }
 
     public int collectItem(ItemEntity itemEntity) {

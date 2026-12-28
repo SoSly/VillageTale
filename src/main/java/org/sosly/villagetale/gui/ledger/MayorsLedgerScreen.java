@@ -79,31 +79,11 @@ public final class MayorsLedgerScreen extends LedgerSheet {
         }
         zones.clear();
         village.getZones().forEach(zone -> zones.put(zone.getUUID(), zone));
-        tabs();
+        tabs(TABS, current.ordinal(), index -> switchTo(Section.values()[index]));
         switch (current) {
             case VILLAGE -> villageRecord();
             case PEOPLE -> residents();
             default -> places();
-        }
-    }
-
-    private void tabs() {
-        int selected = current.ordinal();
-        int y = 11;
-        for (Section section : Section.values()) {
-            int index = section.ordinal();
-            String label = tr(TABS[index]);
-            int height = Math.min(77, font.width(label) + 10);
-            int top = y;
-            if (section == current) {
-                draw(graphics -> LedgerArt.book(graphics, selected));
-            }
-            draw(graphics -> LedgerArt.tab(graphics, font, index, selected, top, height, label));
-            int start = section == current ? 363 : 369;
-            Control tab = control(start, top, 390 - start, height, label, () -> switchTo(section), (graphics, hover) -> { });
-            tab.highlight = false;
-            tab.tip = true;
-            y += height + 2;
         }
     }
 

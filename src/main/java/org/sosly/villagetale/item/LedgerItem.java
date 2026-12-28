@@ -1,17 +1,13 @@
 package org.sosly.villagetale.item;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -19,15 +15,12 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 import org.sosly.villagetale.api.capability.IVillageCapability;
-import org.sosly.villagetale.config.CommonConfig;
-import org.sosly.villagetale.data.VillagerActivityText;
-import org.sosly.villagetale.entity.MemoryModuleTypes;
+import org.sosly.villagetale.data.ResidentRecord;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.event.VillagerInteractionHandler;
 import org.sosly.villagetale.helper.LedgerAccess;
 import org.sosly.villagetale.network.packets.clientbound.OpenVillageInfoScreen;
-import org.sosly.villagetale.network.packets.clientbound.OpenVillagerConversionScreen;
-import org.sosly.villagetale.network.packets.clientbound.OpenVillagerManagementScreen;
+import org.sosly.villagetale.network.packets.clientbound.OpenResidentRecord;
 import org.sosly.villagetale.network.packets.clientbound.SyncVillageCapability;
 
 public class LedgerItem extends Item {
@@ -96,72 +89,15 @@ public class LedgerItem extends Item {
         return openVillageInfoScreen(context.getItemInHand(), serverPlayer);
     }
 
-    @Override
-    public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
-        if (player.level().isClientSide) {
-            return InteractionResult.SUCCESS;
-        }
-
-        if (!(player instanceof ServerPlayer serverPlayer)) {
-            return InteractionResult.FAIL;
-        }
-
-        // CHECKSTYLE:OFF RegexpSingleline - legitimate FQCN due to name collision with org.sosly.villagetale.entity.Villager
-        if (target instanceof net.minecraft.world.entity.npc.Villager vanillaVillager) {
-        // CHECKSTYLE:ON
-            VillagerInteractionHandler.beginConversation(serverPlayer, vanillaVillager);
-            OpenVillagerConversionScreen.send(serverPlayer, target.getId());
-            return InteractionResult.CONSUME;
-        }
-
-        if (!(target instanceof Villager villager)) {
-            return InteractionResult.PASS;
-        }
-
-        if (villager.getVillage().isEmpty()) {
-            return InteractionResult.FAIL;
-        }
-
-        IVillageCapability villageCapability = LedgerAccess.resolve(serverPlayer, villager.getVillage().get());
+    public static void openRecord(ServerPlayer serverPlayer, Villager villager) {
+        IVillageCapability villageCapability = villager.getVillage().map(id -> LedgerAccess.resolve(serverPlayer, id)).orElse(null);
         if (villageCapability == null) {
-            return InteractionResult.FAIL;
+            return;
         }
-
-        UUID homeZoneId = villager.getBrain().getMemory(MemoryModuleTypes.HOME_ZONE.get()).orElse(null);
-        UUID workZoneId = villager.getBrain().getMemory(MemoryModuleTypes.WORK_ZONE.get()).orElse(null);
-
-        List<ItemStack> inventory = new ArrayList<>();
-        for (int i = 0; i < villager.getInventory().getGeneralSlotCount(); i++) {
-            inventory.add(villager.getInventory().getItem(i));
-        }
-
-        for (ItemStack equipmentStack : villager.getHandSlots()) {
-            if (!equipmentStack.isEmpty()) {
-                inventory.add(equipmentStack);
-            }
-        }
-
-        for (ItemStack armorStack : villager.getArmorSlots()) {
-            if (!armorStack.isEmpty()) {
-                inventory.add(armorStack);
-            }
-        }
-
-        float health = villager.getHealth();
-        int hunger = villager.getFoodData().getFoodLevel();
-        int physique = villager.getStats().getPhysique();
-        int endurance = villager.getStats().getEndurance();
-        int intellect = villager.getStats().getIntellect();
-
-        List<ResourceLocation> knownRecipes = new ArrayList<>(villager.getRecipeKnowledge().known());
-        List<Component> activityLog = villager.getEventLog().newestFirst(CommonConfig.villagerEventLogCapacity).stream()
-            .map(VillagerActivityText::format)
-            .toList();
 
         VillagerInteractionHandler.beginConversation(serverPlayer, villager);
         SyncVillageCapability.open(serverPlayer, villageCapability);
-        OpenVillagerManagementScreen.send(serverPlayer, target.getId(), villager.getVillage().get(), homeZoneId, workZoneId, inventory, health, hunger, physique, endurance, intellect, villager.getRecipeKnowledge().getRecipeCapacity(), knownRecipes, activityLog);
-        return InteractionResult.CONSUME;
+        OpenResidentRecord.send(serverPlayer, ResidentRecord.collect(villager, villageCapability.getUUID()));
     }
 
     @Override

@@ -12,8 +12,8 @@ import java.util.Set;
 public class IsHungry extends VillagerSensor {
 
     private static final int MAX_FOOD_LEVEL = 20;
-    private static final int HUNGRY_THRESHOLD = 12;
-    private static final int STARVING_THRESHOLD = 6;
+    public static final int HUNGRY_THRESHOLD = 12;
+    public static final int STARVING_THRESHOLD = 6;
 
     public IsHungry() {
         super("is_hungry", 600);

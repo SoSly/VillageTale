@@ -231,6 +231,25 @@ abstract class LedgerSheet extends Screen {
         });
     }
 
+    final void tabs(String[] keys, int selected, Consumer<Integer> select) {
+        int y = 11;
+        for (int i = 0; i < keys.length; i++) {
+            int index = i;
+            String label = tr(keys[i]);
+            int height = Math.min(77, font.width(label) + 10);
+            int top = y;
+            if (index == selected) {
+                draw(graphics -> LedgerArt.book(graphics, selected));
+            }
+            draw(graphics -> LedgerArt.tab(graphics, font, index, selected, top, height, label));
+            int start = index == selected ? 363 : 369;
+            Control tab = control(start, top, 390 - start, height, label, () -> select.accept(index), (graphics, hover) -> { });
+            tab.highlight = false;
+            tab.tip = true;
+            y += height + 2;
+        }
+    }
+
     final void footer(int page, int pages, String summary, Consumer<Integer> turn) {
         int space = pages > 1 ? 104 : 156;
         int w = Math.min(font.width(summary), space);

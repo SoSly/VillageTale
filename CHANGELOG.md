@@ -16,7 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Set separate breeding and culling limits for each Pen in the Ledger. Herders check for room before breeding animals. When a Pen exceeds its culling limit, Butchers take only adults and leave at least two animals of each species.
 
 **Villagers & the Mayor's Ledger**
-- Select **View Log** to see what a villager has been doing and what's holding up their work. When villagers can't find supplies in storage, they name the missing item or the kind of supply they need.
+- Right-click residents without the Ledger to chat, exchange items, or teach recipes. Demonstrations use ingredients from your inventory without consuming them or creating an item.
+- Right-click a resident with the Ledger to open their Resident Record. Select **Log** to see their latest activities and spot problems such as missing supplies.
 - The Ledger shows each villager's Physique, Intellect, and Endurance. Each stat starts between 1 and 4 and can reach 20.
 - When villagers go to sleep, the day's work gives them a chance to gain one stat point. A chime and colored sparks mark the gain: red for Physique, blue for Intellect, and gold for Endurance.
 - New settings let you adjust stat growth, carrying and recipe limits, work speed and difficulty, exhaustion, breaks, and activity log length.
@@ -26,7 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Physique** lets villagers carry more and perform physical tasks faster and more reliably. Accidents while chopping trees, mining, or handling animals can cause injuries.
 - Villagers mine and chop trees faster with more effective tools. Harder blocks take longer to break, and villagers with 20 Physique work at about the same speed as a player using the same tool.
-- **Intellect** increases crafting speed, success rates, and the number of recipes a villager can learn. The Ledger shows how many recipe slots are in use.
+- **Intellect** increases crafting speed, success rates, and the number of recipes a villager can learn. Ask a resident **What can you make?** to check their recipe limit or ask them to forget a recipe.
 - **Endurance** increases maximum health, reduces exhaustion, and lets villagers work longer between breaks. Miners return to the entrance for breaks.
 - Crafting and hauling now make villagers hungry. Injured villagers seek food sooner and heal when well fed if natural regeneration is enabled.
 - Villagers take damage when they starve. On Hard difficulty, starvation can kill them.

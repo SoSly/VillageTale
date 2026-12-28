@@ -31,11 +31,23 @@ public final class LedgerAccess {
             player.sendSystemMessage(Component.translatable("villagetale.ledger.outside"));
             return null;
         }
-        IVillageCapability village = VillagesHelper.getVillageCapability(player.serverLevel(), id);
-        if (village == null || !id.equals(village.getUUID()) || !village.hasPermission(player.getUUID(), IVillageCapability.Permission.OWNER)) {
+        IVillageCapability village = ownedVillage(player, id);
+        if (village == null) {
             player.sendSystemMessage(Component.translatable("villagetale.ledger.denied"));
-            return null;
         }
         return village;
+    }
+
+    public static boolean canConverse(ServerPlayer player, UUID id) {
+        return player.serverLevel().getCapability(Capabilities.VILLAGES_CAPABILITY)
+                .map(villages -> villages.getVillageById(id))
+                .filter(info -> info.containsChunk(player.chunkPosition())).isPresent() && ownedVillage(player, id) != null;
+    }
+
+    @Nullable
+    private static IVillageCapability ownedVillage(ServerPlayer player, UUID id) {
+        IVillageCapability village = VillagesHelper.getVillageCapability(player.serverLevel(), id);
+        return village != null && id.equals(village.getUUID()) && village.hasPermission(player.getUUID(), IVillageCapability.Permission.OWNER)
+                ? village : null;
     }
 }

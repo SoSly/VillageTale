@@ -27,7 +27,8 @@ Your villagers aren't machines. They wake up hungry, eat breakfast, work through
 
 - **From ore to tools:** Choose a depth and stair direction at the Mine Entrance. Miners dig and light the Mineshaft, Smelters turn raw metals into ingots at the Foundry, and Blacksmiths craft tools and armor at the Smithy.
 - **Villager growth:** Check the Mayor's Ledger to see who's best suited to each job. Physique helps villagers carry more and work faster with their hands. Intellect helps them learn more recipes and craft more reliably. Endurance lets them work longer between breaks. A day's work can earn a stat point when a villager goes to sleep.
-- **Activity Log:** Wondering why the Smithy is quiet? Open the Blacksmith's page in the Ledger and select **View Log** to see what they've been doing and which supplies they couldn't find.
+- **Conversations:** Right-click a resident without the Ledger to chat or exchange items. Ask a crafter what they can make, or demonstrate a recipe with ingredients from your inventory. You keep the ingredients, and the demonstration doesn't craft an item.
+- **Resident Record:** Right-click a resident with the linked Ledger to see their stats. Select **Log** to see what they've been doing and which supplies they couldn't find. Change jobs and assignments in the Resident Register.
 
 ### Getting Started
 1. Craft a Mayor's Ledger to manage your village

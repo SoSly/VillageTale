@@ -23,6 +23,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.sosly.villagetale.network.packets.serverbound.EndVillagerConversation;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
@@ -59,6 +61,16 @@ class VillagerInteractionHandlerTest {
     @AfterEach
     void cleanUp() {
         VillagerInteractionHandler.endConversation(player, VILLAGER_ID);
+    }
+
+    @Test
+    void pausesOnlyTheTargetAndReleasesItWhenThePlayerMovesAway() {
+        VillagerInteractionHandler.beginConversation(player, villager);
+        assertTrue(VillagerInteractionHandler.paused(villager));
+        assertFalse(VillagerInteractionHandler.paused(mock(Mob.class)));
+        when(player.distanceToSqr(villager)).thenReturn(65.0);
+        tick();
+        assertFalse(VillagerInteractionHandler.paused(villager));
     }
 
     @Test

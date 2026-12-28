@@ -6,7 +6,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.network.packets.clientbound.OpenVillageInfoScreen;
 import org.sosly.villagetale.network.packets.clientbound.OpenVillagerConversionScreen;
-import org.sosly.villagetale.network.packets.clientbound.OpenVillagerManagementScreen;
+import org.sosly.villagetale.network.packets.clientbound.OpenResidentRecord;
 import org.sosly.villagetale.network.packets.clientbound.RemoveZoneBoundary;
 import org.sosly.villagetale.network.packets.clientbound.SyncVillageCapability;
 import org.sosly.villagetale.network.packets.clientbound.VillageBoundary;
@@ -27,7 +27,7 @@ import org.sosly.villagetale.network.packets.serverbound.UpdateZoneFilters;
 import org.sosly.villagetale.network.packets.serverbound.UpdateZoneName;
 
 public class NetworkHandler {
-    private static final String PROTOCOL_VERSION = "6";
+    private static final String PROTOCOL_VERSION = "7";
     private static final ResourceLocation CHANNEL_NAME = new ResourceLocation(VillageTale.MOD_ID, "main");
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(CHANNEL_NAME, () -> PROTOCOL_VERSION,
@@ -85,8 +85,8 @@ public class NetworkHandler {
         CHANNEL.registerMessage(packetId++, CreateZone.class,
                 CreateZone::encode, CreateZone::decode, CreateZone::handle);
 
-        CHANNEL.registerMessage(packetId++, OpenVillagerManagementScreen.class,
-                OpenVillagerManagementScreen::encode, OpenVillagerManagementScreen::decode, OpenVillagerManagementScreen::handle);
+        CHANNEL.registerMessage(packetId++, OpenResidentRecord.class,
+                OpenResidentRecord::encode, OpenResidentRecord::decode, OpenResidentRecord::handle);
 
         CHANNEL.registerMessage(packetId++, UpdateVillagerAssignment.class,
                 UpdateVillagerAssignment::encode, UpdateVillagerAssignment::decode, UpdateVillagerAssignment::handle);

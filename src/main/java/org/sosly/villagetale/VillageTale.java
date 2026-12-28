@@ -25,6 +25,7 @@ import org.sosly.villagetale.entity.ai.SensorTypes;
 import org.sosly.villagetale.event.RegisterProfessionsEvent;
 import org.sosly.villagetale.event.RegisterZoneTypesEvent;
 import org.sosly.villagetale.item.ItemTypes;
+import org.sosly.villagetale.menu.ResidentMenu;
 import org.sosly.villagetale.network.NetworkHandler;
 import org.sosly.villagetale.profession.ProfessionRegistry;
 import org.sosly.villagetale.zone.ZoneRegistry;
@@ -41,6 +42,7 @@ public class VillageTale {
 
         BlockTypes.register(modEventBus);
         ItemTypes.register(modEventBus);
+        ResidentMenu.TYPES.register(modEventBus);
         EntityTypes.register(modEventBus);
         MemoryModuleTypes.register(modEventBus);
         SensorTypes.register(modEventBus);

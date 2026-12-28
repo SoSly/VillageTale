@@ -4,7 +4,7 @@
   "package": "org.sosly.villagetale.mixin",
   "compatibilityLevel": "JAVA_17",
   "refmap": "villagetale.refmap.json",
-  "mixins": [],
+  "mixins": ["MobMixin"],
   "client": [
     "KeyboardHandlerMixin"
   ],

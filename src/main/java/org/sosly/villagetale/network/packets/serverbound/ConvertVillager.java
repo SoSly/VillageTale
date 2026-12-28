@@ -11,6 +11,8 @@ import net.minecraftforge.network.NetworkEvent;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.entity.EntityTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.event.VillagerInteractionHandler;
+import org.sosly.villagetale.item.LedgerItem;
 import org.sosly.villagetale.network.BasePacket;
 import org.sosly.villagetale.network.NetworkHandler;
 import org.sosly.villagetale.network.ServerPacketHandler;
@@ -18,7 +20,7 @@ import org.sosly.villagetale.network.ServerPacketHandler;
 import java.util.function.Supplier;
 
 public class ConvertVillager extends BasePacket {
-    private static final int EMERALD_COST = 10;
+    public static final int EMERALD_COST = 10;
 
     private final int villagerEntityId;
 
@@ -68,7 +70,10 @@ public class ConvertVillager extends BasePacket {
             // CHECKSTYLE:OFF RegexpSingleline - legitimate FQCN due to name collision with org.sosly.villagetale.entity.Villager
             if (!(entity instanceof net.minecraft.world.entity.npc.Villager vanillaVillager)) {
             // CHECKSTYLE:ON
-                player.sendSystemMessage(Component.literal("Invalid villager entity"));
+                return;
+            }
+            if (!VillagerInteractionHandler.talkingTo(player, vanillaVillager)
+                    || !(player.getMainHandItem().getItem() instanceof LedgerItem || player.getOffhandItem().getItem() instanceof LedgerItem)) {
                 return;
             }
 
@@ -98,7 +103,10 @@ public class ConvertVillager extends BasePacket {
 
             vtVillager.setFollowingPlayer(player.getUUID());
 
-            level.addFreshEntity(vtVillager);
+            if (!level.addFreshEntity(vtVillager)) {
+                refundEmeralds(player);
+                return;
+            }
             vanillaVillager.discard();
 
             player.sendSystemMessage(Component.translatable("villagetale.conversion.success"));
