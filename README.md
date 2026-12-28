@@ -23,21 +23,6 @@ Build a Town Hall, craft a Ledger, and start recruiting vanilla villagers into y
 
 Your villagers aren't machines. They wake up hungry, eat breakfast, work through the day, and take evening breaks to socialize before bed. Teach crafters new recipes and watch them produce what your village needs, as long as they have the materials and aren't too hungry to work.
 
-### What's new in 0.2.0-alpha: Durban Deep
-
-- **From ore to tools:** Choose a depth and stair direction at the Mine Entrance. Miners dig and light the Mineshaft, Smelters turn raw metals into ingots at the Foundry, and Blacksmiths craft tools and armor at the Smithy.
-- **Villager growth:** Check the Mayor's Ledger to see who's best suited to each job. Physique helps villagers carry more and work faster with their hands. Intellect helps them learn more recipes and craft more reliably. Endurance lets them work longer between breaks. A day's work can earn a stat point when a villager goes to sleep.
-- **Conversations:** Right-click a resident without the Ledger to chat or exchange items. Ask a crafter what they can make, or demonstrate a recipe with ingredients from your inventory. You keep the ingredients, and the demonstration doesn't craft an item.
-- **Resident Record:** Right-click a resident with the linked Ledger to see their stats. Select **Log** to see what they've been doing and which supplies they couldn't find. Change jobs and assignments in the Resident Register.
-
-### Getting Started
-1. Craft a Mayor's Ledger to manage your village
-2. Build a Town Hall to establish your village
-3. Hire vanilla villagers by right-clicking them with the Ledger
-4. Lead your recruits to the Town Hall and right-click it with the Ledger. Placing the book links it to the village and assigns your followers.
-5. Right-click the placed Ledger with an empty hand to open it, or sneak-right-click to take it with you.
-6. Choose **Add Zone** in the Ledger to mark work, home, and storage areas. You can leave the book on the Town Hall while you survey. For a Box or Cylinder, select two blocks, then aim at a face and use **Ctrl + Scroll** to resize it. Right-click to confirm. Sneak-right-click to cancel any selection. To finish a Route, right-click its last waypoint again.
-
 ## Requirements
 - **Minecraft:** 1.20.1
 - **NeoForge:** 47.1.100 or higher
