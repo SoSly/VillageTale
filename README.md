@@ -10,11 +10,11 @@
 
 [![VillageTale](src/main/resources/villagetale.png)](https://github.com/SoSly/VillageTale)
 
-Build a village where every life matters. Recruit villagers, teach them recipes, and watch them turn the ore from your mine into tools for the next shift.
+Build a village where every life matters. Villagers craft with real materials, develop relationships, start families, and create stories you never planned—from childhood games to final goodbyes.
 
 ## Vision
 
-Inspired by TekTopia, our goal for VillageTale is a village where work, family, and community shape each villager's story. Someday, we'd love to see villagers fall in love, raise children who learn through play, and grieve the friends they've lost.
+Village Tale brings Minecraft villages to life with villagers who wake up hungry, work until their tools break, fall in love, grieve their losses, and raise children who learn through play. Inspired by TekTopia, this mod creates a living settlement where emergent stories unfold from the intersection of work, family, and community. Build a village and watch as its stories write themselves—no more lifeless NPCs standing at workstations!
 
 ## Current Features
 **This mod is in early alpha. All features are subject to change and iteration.**
