@@ -22,6 +22,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.IZoneShape;
 import org.sosly.villagetale.api.IZoneType;
@@ -30,6 +31,7 @@ import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.network.packets.clientbound.ZoneBoundary;
 import org.sosly.villagetale.zone.type.MineEntrance;
 import org.sosly.villagetale.zone.type.Mineshaft;
+import org.sosly.villagetale.zone.type.Pen;
 
 public class Zone implements IVillageZone {
     private final Level level;
@@ -105,6 +107,11 @@ public class Zone implements IVillageZone {
     }
 
     public synchronized void setShape(IZoneShape shape) {
+        if (type instanceof Pen && this.shape != null && this.shape.getHorizontalArea() > 0) {
+            for (ZoneSetting setting : type.getSettings(shape)) {
+                configuration.put(setting.id(), Math.min(getConfiguration(setting.id()), setting.maximum()));
+            }
+        }
         this.shape = shape;
         markDirty();
     }
@@ -594,16 +601,17 @@ public class Zone implements IVillageZone {
 
     private void markDirty() {
         IVillageCapability currentVillage = village;
-        if (currentVillage == null || currentVillage.getChunk() == null) {
+        LevelChunk chunk = currentVillage == null ? null : currentVillage.getChunk();
+        if (chunk == null) {
             return;
         }
 
-        currentVillage.getChunk().setUnsaved(true);
-
-        if (type instanceof Mineshaft || level == null || level.isClientSide) {
+        chunk.setUnsaved(true);
+        Level owner = level != null ? level : chunk.getLevel();
+        if (type instanceof Mineshaft || owner == null || owner.isClientSide) {
             return;
         }
 
-        ZoneBoundary.sendToDimension(level.dimension(), id, currentVillage.getUUID(), shape);
+        ZoneBoundary.sendToDimension(owner.dimension(), id, currentVillage.getUUID(), shape);
     }
 }

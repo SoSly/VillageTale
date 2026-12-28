@@ -8,10 +8,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import org.junit.jupiter.api.BeforeAll;
@@ -21,6 +24,9 @@ import org.sosly.villagetale.api.IZoneShape;
 import org.sosly.villagetale.client.ZoneCreationManager.CreationMode;
 import org.sosly.villagetale.data.LedgerDetails;
 import org.sosly.villagetale.data.VillageInfo;
+import org.sosly.villagetale.zone.shape.Box;
+import org.sosly.villagetale.zone.shape.Cylinder;
+import org.sosly.villagetale.zone.shape.Point;
 import org.sosly.villagetale.zone.shape.Route;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -36,6 +42,52 @@ class ZoneCreationManagerTest {
     static void bootstrapMinecraft() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+    }
+
+    @Test
+    void replanAdjustsExistingBoundsWithoutMutatingTheOriginal() {
+        ZoneCreationManager manager = ZoneCreationManager.getInstance();
+        List<IZoneShape> selections = new ArrayList<>();
+        LevelHeightAccessor level = LevelHeightAccessor.create(-64, 384);
+        for (IZoneShape shape : List.of(new Box(new AABB(BlockPos.ZERO)), new Cylinder(BlockPos.ZERO, 2, 3))) {
+            AABB bounds = shape.getBounds();
+            manager.replan(UUID.randomUUID(), shape, selections::add);
+            assertEquals(CreationMode.ADJUSTING, manager.getMode());
+            assertEquals(bounds, manager.getPreviewShape(null).getBounds());
+            manager.getAdjustment().scroll(new ZoneAdjustment.Target(Direction.UP, true), 1, level);
+            assertEquals(bounds, shape.getBounds());
+            manager.confirm();
+            assertEquals(bounds.setMaxY(bounds.maxY + 1), selections.remove(0).getBounds());
+            assertNull(manager.getAdjustment());
+        }
+    }
+
+    @Test
+    void replanKeepsPointAndRouteReferencesSeparateFromSelections() {
+        ZoneCreationManager manager = ZoneCreationManager.getInstance();
+        UUID village = UUID.randomUUID();
+        List<IZoneShape> selections = new ArrayList<>();
+        Point point = new Point(BlockPos.ZERO);
+        manager.replan(village, point, selections::add);
+        assertEquals(point, manager.getReference());
+        manager.handleClick(BlockPos.ZERO.north());
+        assertEquals(BlockPos.ZERO.north(), selections.remove(0).getStartPosition());
+        assertNull(manager.getReference());
+
+        Route route = new Route();
+        route.addPoint(BlockPos.ZERO);
+        manager.replan(village, route, selections::add);
+        manager.handleClick(BlockPos.ZERO.east());
+        manager.cancel();
+        assertNull(manager.getReference());
+        assertTrue(selections.isEmpty());
+        manager.replan(village, route, selections::add);
+        assertEquals(route, manager.getReference());
+        manager.handleClick(BlockPos.ZERO.west());
+        manager.handleClick(BlockPos.ZERO.west());
+        assertEquals(List.of(BlockPos.ZERO.west()), ((Route) selections.get(0)).getPath());
+        assertEquals(List.of(BlockPos.ZERO), route.getPath());
+        assertNull(manager.getReference());
     }
 
     @Test

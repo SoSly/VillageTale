@@ -20,6 +20,7 @@ final class LedgerArt {
     static final int FAINT = 0x77573B;
     static final int WASH = 0x4297C7F4;
     private static final ResourceLocation CONTROLS = texture("controls");
+    private static final ResourceLocation ACTIONS = texture("actions");
     private static final ResourceLocation[] BOOKS = {texture("village"), texture("people"), texture("places")};
 
     private LedgerArt() {}
@@ -56,6 +57,15 @@ final class LedgerArt {
 
     static void sprite(GuiGraphics graphics, int x, int y, int u, int v, int width, int height) {
         graphics.blit(CONTROLS, x, y, u, v, width, height, 128, 160);
+    }
+
+    enum ActionIcon {
+        ADD, REPLAN, DELETE;
+
+        void draw(GuiGraphics graphics, int x, int y, boolean hover) {
+            int u = ordinal() * 18 + (hover ? 9 : 0);
+            graphics.blit(ACTIONS, x, y, u, 0, 9, 9, 54, 9);
+        }
     }
 
     static void checkbox(GuiGraphics graphics, int x, int y, boolean selected) {

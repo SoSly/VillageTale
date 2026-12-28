@@ -16,6 +16,8 @@ import org.sosly.villagetale.api.ZoneSetting;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.data.LedgerDetails;
 import org.sosly.villagetale.data.Resident;
+import org.sosly.villagetale.gui.ledger.LedgerArt.ActionIcon;
+import org.sosly.villagetale.gui.ledger.LedgerSheet.Action;
 import org.sosly.villagetale.network.packets.serverbound.AdjustZoneSetting;
 import org.sosly.villagetale.network.packets.serverbound.DeleteZone;
 import org.sosly.villagetale.network.packets.serverbound.UpdateZoneFilters;
@@ -59,11 +61,13 @@ final class ZoneRecord {
         return id;
     }
 
-    void layout(LedgerSheet sheet, IVillageCapability village, IVillageZone zone, LedgerDetails details, Runnable back) {
+    void layout(LedgerSheet sheet, IVillageCapability village, IVillageZone zone, LedgerDetails details, Runnable back, Runnable replan) {
         this.sheet = sheet;
         this.villageId = village.getUUID();
         this.zone = zone;
-        sheet.title(tr("zone_record"));
+        if (!(zone.getType() instanceof TownHall)) {
+            actions(replan);
+        }
         sheet.name(zone.getName(), value -> UpdateZoneName.send(villageId, id, value));
         sheet.back(back);
         pages.clear();
@@ -93,9 +97,6 @@ final class ZoneRecord {
         }
         for (ZoneSetting setting : zone.getType().getSettings(zone.getShape())) {
             facts.add(row -> setting(row, setting));
-        }
-        if (!(zone.getType() instanceof TownHall)) {
-            facts.add(this::delete);
         }
         paginateFacts();
         page = Math.min(page, pages.size() - 1);
@@ -247,24 +248,18 @@ final class ZoneRecord {
         button.tip = true;
     }
 
-    private void delete(int row) {
-        int y = TOP + row * ROW;
-        if (!confirming) {
-            String label = Component.translatable("villagetale.gui.zone_list.delete").getString();
-            sheet.control(LEFT, y, VALUE - LEFT, ROW, label, () -> {
-                confirming = true;
-                sheet.refresh();
-            }, (graphics, hover) -> sheet.text(graphics, label, LEFT + 5, y + 4, VALUE - LEFT - 10, RED));
+    private void actions(Runnable replan) {
+        if (confirming) {
+            sheet.confirm(tr("confirm_delete"), () -> DeleteZone.send(villageId, id), () -> confirmDeletion(false));
             return;
         }
-        sheet.label(tr("confirm_delete"), LEFT, y, VALUE - LEFT, RED);
-        String yes = Component.translatable("gui.yes").getString();
-        String no = Component.translatable("gui.no").getString();
-        sheet.control(VALUE, y, 70, ROW, yes, () -> DeleteZone.send(villageId, id),
-                (graphics, hover) -> sheet.text(graphics, yes, VALUE + 5, y + 4, 60, RED));
-        sheet.control(VALUE + 70, y, 70, ROW, no, () -> {
-            confirming = false;
-            sheet.refresh();
-        }, (graphics, hover) -> sheet.text(graphics, no, VALUE + 75, y + 4, 60, BLUE));
+        String delete = Component.translatable("villagetale.gui.zone_list.delete").getString();
+        sheet.actions(new Action(tr("replan_zone"), ActionIcon.REPLAN, replan),
+                new Action(delete, ActionIcon.DELETE, () -> confirmDeletion(true)));
+    }
+
+    private void confirmDeletion(boolean value) {
+        confirming = value;
+        sheet.refresh();
     }
 }

@@ -16,9 +16,11 @@ import org.sosly.villagetale.client.ZoneCreationManager;
 import org.sosly.villagetale.client.ZoneCreationManager.CreationMode;
 import org.sosly.villagetale.data.LedgerDetails;
 import org.sosly.villagetale.data.Resident;
+import org.sosly.villagetale.gui.ledger.LedgerArt.ActionIcon;
 import org.sosly.villagetale.gui.ledger.LedgerMenu.Choice;
 import org.sosly.villagetale.gui.ledger.Register.Row;
 import org.sosly.villagetale.helper.LedgerSession.Mode;
+import org.sosly.villagetale.network.packets.serverbound.ReplanZone;
 import org.sosly.villagetale.network.packets.serverbound.SetLedgerMode;
 import org.sosly.villagetale.network.packets.serverbound.UpdateVillageInfo;
 import org.sosly.villagetale.network.packets.serverbound.UpdateVillagerAssignment;
@@ -112,7 +114,6 @@ public final class MayorsLedgerScreen extends LedgerSheet {
     }
 
     private void villageRecord() {
-        title(tr("village_record"));
         name(village.getName(), value -> UpdateVillageInfo.send(id, value));
         table(new int[]{LEFT, 154, RIGHT}, false);
         List<IVillageZone> homes = zones.values().stream().filter(zone -> zone.getType() instanceof Home).toList();
@@ -126,7 +127,6 @@ public final class MayorsLedgerScreen extends LedgerSheet {
     }
 
     private void residents() {
-        title(tr("resident_register"));
         filter(tr("filter_residents"), people);
         headings(people, PEOPLE, "name", "profession", "home", "workplace");
         List<Row> rows = village.getResidents().values().stream().map(this::residentRow).toList();
@@ -213,10 +213,12 @@ public final class MayorsLedgerScreen extends LedgerSheet {
             return;
         }
         if (record != null && zones.containsKey(record.id())) {
-            record.layout(this, village, zones.get(record.id()), details, this::backToPlaces);
+            IVillageZone zone = zones.get(record.id());
+            record.layout(this, village, zone, details, this::backToPlaces, () -> replan(zone));
             return;
         }
-        title(tr("zone_register"));
+        String add = Component.translatable("villagetale.gui.add_zone.title").getString();
+        actions(new Action(add, ActionIcon.ADD, this::shapeMenu));
         filter(tr("filter_zones"), places);
         headings(places, PLACES, "zone_name", "type", "shape");
         List<Row> rows = zones.values().stream().map(zone -> new Row(zone.getUUID(), List.of(zone.getName(),
@@ -233,11 +235,14 @@ public final class MayorsLedgerScreen extends LedgerSheet {
             label(row.columns().get(1), PLACES[1], y, PLACES[2] - PLACES[1], INK);
             label(row.columns().get(2), PLACES[2], y, RIGHT - PLACES[2], INK);
         }
-        String add = Component.translatable("villagetale.gui.add_zone.title").getString();
-        control(LEFT, FOOT, 100, ROW, add, this::shapeMenu, (graphics, hover) -> {
-            LedgerArt.sprite(graphics, LEFT + 4, FOOT + 4, hover ? 73 : 64, 130, 9, 9);
-            text(graphics, add, LEFT + 17, FOOT + 4, 83, hover ? BLUE : FAINT);
+    }
+
+    private void replan(IVillageZone zone) {
+        ZoneCreationManager.getInstance().replan(id, zone.getShape(), shape -> {
+            ReplanZone.send(id, zone.getUUID(), shape);
+            minecraft.setScreen(this);
         });
+        onClose();
     }
 
     static String zoneType(ResourceLocation type) {
@@ -249,7 +254,7 @@ public final class MayorsLedgerScreen extends LedgerSheet {
     }
 
     private void shapeMenu() {
-        popup(LEFT, FOOT, 85, List.of(shapeChoice("box", CreationMode.BOX_FIRST_CORNER),
+        popup(RIGHT - 85, HEADER, 85, List.of(shapeChoice("box", CreationMode.BOX_FIRST_CORNER),
                 shapeChoice("cylinder", CreationMode.CYLINDER_CENTER), shapeChoice("point", CreationMode.POINT),
                 shapeChoice("route", CreationMode.ROUTE_WAYPOINTS)));
     }

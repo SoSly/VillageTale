@@ -1,11 +1,45 @@
 package org.sosly.villagetale.helper;
 
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.phys.AABB;
+import org.sosly.villagetale.api.IZoneShape;
 import org.sosly.villagetale.data.VillageInfo;
+import org.sosly.villagetale.zone.shape.Cylinder;
+import org.sosly.villagetale.zone.shape.Route;
 
 public class ZoneValidationHelper {
+
+    public static Optional<Component> validateSelection(VillageInfo village, LevelHeightAccessor level, IZoneShape shape) {
+        AABB bounds = shape.getBounds();
+        if (!isValidShape(shape, bounds)) {
+            return Optional.of(Component.translatable("villagetale.ledger.invalid_zone"));
+        }
+        if (!isBoxWithinBoundary(village, bounds) || !isWithinBuildHeight(level, bounds)) {
+            return Optional.of(Component.translatable("villagetale.command.zone.outside_boundary"));
+        }
+        return Optional.empty();
+    }
+
+    private static boolean isValidShape(IZoneShape shape, AABB bounds) {
+        if (bounds.getXsize() < 1 || bounds.getYsize() < 1 || bounds.getZsize() < 1) {
+            return false;
+        }
+        if (shape instanceof Route route) {
+            return !route.getPath().isEmpty();
+        }
+        if (shape instanceof Cylinder cylinder) {
+            return cylinder.getRadius() >= 1 && cylinder.getHeight() >= 1;
+        }
+        return true;
+    }
+
+    private static boolean isWithinBuildHeight(LevelHeightAccessor level, AABB bounds) {
+        return bounds.minY >= level.getMinBuildHeight() && bounds.maxY <= level.getMaxBuildHeight();
+    }
 
     public static boolean isPositionWithinBoundary(VillageInfo village, BlockPos pos) {
         if (village == null || pos == null) {

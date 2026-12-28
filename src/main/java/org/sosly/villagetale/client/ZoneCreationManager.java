@@ -26,6 +26,7 @@ public class ZoneCreationManager {
     private UUID villageId;
     private BlockPos startPos;
     private ZoneAdjustment adjustment;
+    private IZoneShape reference;
     private final List<BlockPos> routeWaypoints = new ArrayList<>();
     private Consumer<IZoneShape> selected;
 
@@ -45,8 +46,19 @@ public class ZoneCreationManager {
         this.villageId = villageId;
         this.startPos = null;
         this.adjustment = null;
+        this.reference = null;
         this.routeWaypoints.clear();
         sendMode(Mode.SURVEYING);
+    }
+
+    public void replan(UUID villageId, IZoneShape original, Consumer<IZoneShape> selected) {
+        if (original instanceof Box || original instanceof Cylinder) {
+            start(villageId, CreationMode.ADJUSTING, selected);
+            adjustment = new ZoneAdjustment(original);
+            return;
+        }
+        start(villageId, original instanceof Point ? CreationMode.POINT : CreationMode.ROUTE_WAYPOINTS, selected);
+        reference = original;
     }
 
     public boolean handleClick(BlockPos pos) {
@@ -101,6 +113,7 @@ public class ZoneCreationManager {
         this.villageId = null;
         this.startPos = null;
         this.adjustment = null;
+        this.reference = null;
         this.routeWaypoints.clear();
         sendMode(next);
     }
@@ -126,6 +139,10 @@ public class ZoneCreationManager {
 
     public ZoneAdjustment getAdjustment() {
         return adjustment;
+    }
+
+    public IZoneShape getReference() {
+        return reference;
     }
 
     public IZoneShape getPreviewShape(Vec3 cursorPos) {

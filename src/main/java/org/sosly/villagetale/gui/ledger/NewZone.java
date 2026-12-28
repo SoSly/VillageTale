@@ -8,16 +8,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.sosly.villagetale.api.IZoneShape;
 import org.sosly.villagetale.gui.ledger.LedgerMenu.Choice;
+import org.sosly.villagetale.gui.ledger.LedgerSheet.Action;
 import org.sosly.villagetale.network.packets.serverbound.CreateZone;
 import org.sosly.villagetale.zone.ZoneRegistry;
 import org.sosly.villagetale.zone.type.TownHall;
 
-import static org.sosly.villagetale.gui.ledger.LedgerArt.BLUE;
-import static org.sosly.villagetale.gui.ledger.LedgerArt.FOOT;
 import static org.sosly.villagetale.gui.ledger.LedgerArt.INK;
 import static org.sosly.villagetale.gui.ledger.LedgerArt.LEFT;
 import static org.sosly.villagetale.gui.ledger.LedgerArt.RIGHT;
-import static org.sosly.villagetale.gui.ledger.LedgerArt.ROW;
 import static org.sosly.villagetale.gui.ledger.LedgerArt.TOP;
 import static org.sosly.villagetale.gui.ledger.LedgerSheet.tr;
 
@@ -42,7 +40,6 @@ final class NewZone {
 
     void layout(LedgerSheet sheet, UUID villageId, Runnable back) {
         sheet.name(name, value -> name = value);
-        sheet.title(tr("new_zone"));
         sheet.table(new int[]{LEFT, 154, RIGHT}, false);
         sheet.fact(0, tr("type"), "");
         int row = 1;
@@ -62,9 +59,9 @@ final class NewZone {
             sheet.popup(154, TOP, 202, choices);
         });
         String save = Component.translatable("villagetale.gui.new_zone.save").getString();
-        sheet.control(RIGHT - 76, FOOT, 76, ROW, save, () -> {
+        sheet.actions(new Action(save, null, () -> {
             CreateZone.send(villageId, name, type, shape);
             back.run();
-        }, (graphics, hover) -> sheet.text(graphics, save, RIGHT - 70, FOOT + 4, 65, hover ? INK : BLUE));
+        }));
     }
 }

@@ -19,6 +19,7 @@ import org.sosly.villagetale.network.packets.serverbound.ConvertVillager;
 import org.sosly.villagetale.network.packets.serverbound.CreateZone;
 import org.sosly.villagetale.network.packets.serverbound.DeleteZone;
 import org.sosly.villagetale.network.packets.serverbound.EndVillagerConversation;
+import org.sosly.villagetale.network.packets.serverbound.ReplanZone;
 import org.sosly.villagetale.network.packets.serverbound.SetLedgerMode;
 import org.sosly.villagetale.network.packets.serverbound.UpdateVillageInfo;
 import org.sosly.villagetale.network.packets.serverbound.UpdateVillagerAssignment;
@@ -27,7 +28,7 @@ import org.sosly.villagetale.network.packets.serverbound.UpdateZoneFilters;
 import org.sosly.villagetale.network.packets.serverbound.UpdateZoneName;
 
 public class NetworkHandler {
-    private static final String PROTOCOL_VERSION = "8";
+    private static final String PROTOCOL_VERSION = "9";
     private static final ResourceLocation CHANNEL_NAME = new ResourceLocation(VillageTale.MOD_ID, "main");
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(CHANNEL_NAME, () -> PROTOCOL_VERSION,
@@ -99,6 +100,9 @@ public class NetworkHandler {
 
         CHANNEL.registerMessage(packetId++, AdjustZoneSetting.class,
                 AdjustZoneSetting::encode, AdjustZoneSetting::decode, AdjustZoneSetting::handle);
+
+        CHANNEL.registerMessage(packetId++, ReplanZone.class,
+                ReplanZone::encode, ReplanZone::decode, ReplanZone::handle);
 
         VillageTale.LOGGER.info("VillageTale registered {} network messages", packetId);
     }

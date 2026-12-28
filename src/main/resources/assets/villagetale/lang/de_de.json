@@ -209,6 +209,8 @@
   "villagetale.gui.zone_list.title": "Zonen",
   "villagetale.gui.zone_list.no_zones": "Keine Zonen in diesem Dorf",
   "villagetale.gui.zone_list.confirm_delete": "Zone '%s' löschen?",
+  "villagetale.ledger.replan_zone": "Zone neu planen",
+  "villagetale.ledger.confirm_delete": "Zone löschen?",
   "villagetale.gui.zone_list.delete": "Zone löschen",
 
   "villagetale.gui.add_zone.title": "Zone hinzufügen",
@@ -237,7 +239,6 @@
   "villagetale.gui.new_zone.save": "Speichern",
   "villagetale.gui.new_zone.cancel": "Abbrechen",
 
-  "villagetale.ledger.resident_record": "Einwohnerakte",
   "villagetale.ledger.next": "Nächste Seite",
   "villagetale.ledger.previous": "Vorherige Seite",
   "villagetale.ledger.page": "%s von %s",
@@ -253,7 +254,6 @@
   "villagetale.ledger.intellect": "Intellekt",
   "villagetale.ledger.endurance": "Ausdauer",
   "villagetale.ledger.entries": "%s Einträge",
-  "villagetale.gui.villager_log.title": "Tagebuch",
   "villagetale.gui.villager_log.empty": "Ich habe noch nichts zu berichten.",
   "villagetale.gui.back": "Zurück",
 

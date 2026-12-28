@@ -1,5 +1,6 @@
 package org.sosly.villagetale.network.packets.serverbound;
 
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
 import net.minecraft.nbt.CompoundTag;
@@ -24,8 +25,6 @@ import org.sosly.villagetale.network.packets.clientbound.SyncVillageCapability;
 import org.sosly.villagetale.network.packets.clientbound.ZoneBoundary;
 import org.sosly.villagetale.zone.Zone;
 import org.sosly.villagetale.zone.ZoneRegistry;
-import org.sosly.villagetale.zone.shape.Cylinder;
-import org.sosly.villagetale.zone.shape.Route;
 import org.sosly.villagetale.zone.type.Mineshaft;
 import org.sosly.villagetale.zone.type.TownHall;
 
@@ -112,15 +111,9 @@ public class CreateZone extends BasePacket {
             }
             shape.deserializeNBT(msg.shapeData);
 
-            if (shape instanceof Route route && route.getPath().isEmpty()
-                    || shape instanceof Cylinder cylinder && (cylinder.getRadius() < 1 || cylinder.getHeight() < 1)
-                    || shape.getBounds().getXsize() < 1 || shape.getBounds().getYsize() < 1 || shape.getBounds().getZsize() < 1) {
-                player.sendSystemMessage(Component.translatable("villagetale.ledger.invalid_zone"));
-                return;
-            }
-            if (!ZoneValidationHelper.isBoxWithinBoundary(village, shape.getBounds())
-                    || shape.getBounds().minY < level.getMinBuildHeight() || shape.getBounds().maxY > level.getMaxBuildHeight()) {
-                player.sendSystemMessage(Component.translatable("villagetale.command.zone.outside_boundary"));
+            Optional<Component> error = ZoneValidationHelper.validateSelection(village, level, shape);
+            if (error.isPresent()) {
+                player.sendSystemMessage(error.get());
                 return;
             }
             Zone zone = new Zone(level, UUID.randomUUID(), villageCapability, villageCapability.getZones().size(), shape, type);

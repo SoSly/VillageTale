@@ -69,9 +69,17 @@ public class BoundaryRenderer {
         }
 
         if (creationManager.isActive()) {
+            IZoneShape reference = creationManager.getReference();
+            if (reference != null) {
+                VertexConsumer lines = bufferSource.getBuffer(BoundaryRenderType.SELECTION_LINES);
+                if (reference instanceof Route route && route.getPath().size() == 1) {
+                    reference = new Point(route.getStartPosition());
+                }
+                renderShape(reference, poseStack, lines, cameraPos, 0.4f, 0.8f, 0.4f, 0.6f);
+            }
             IZoneShape preview = creationManager.getPreviewShape(getCursorPosition(mc));
             if (preview != null) {
-                VertexConsumer lines = bufferSource.getBuffer(preview instanceof Box || preview instanceof Cylinder
+                VertexConsumer lines = bufferSource.getBuffer(reference != null || preview instanceof Box || preview instanceof Cylinder
                         ? BoundaryRenderType.SELECTION_LINES : BoundaryRenderType.boundaryLines());
                 renderShape(preview, poseStack, lines, cameraPos, 0.9f, 0.7f, 0.2f, 0.6f);
             }
