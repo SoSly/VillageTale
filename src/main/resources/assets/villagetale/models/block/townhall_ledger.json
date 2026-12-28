@@ -1,0 +1,136 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "ledger": "villagetale:block/townhall_ledger",
+    "particle": "#ledger"
+  },
+  "elements": [
+    {
+      "name": "Folded front cover",
+      "from": [1.75, 16, 5.25],
+      "to": [13.25, 16.25, 13.75],
+      "rotation": {"angle": -22.5, "axis": "x", "origin": [8, 8, 8]},
+      "faces": {
+        "north": {"uv": [0, 12, 12, 13], "texture": "#ledger"},
+        "south": {"uv": [0, 12, 12, 13], "texture": "#ledger"},
+        "west": {"uv": [0, 12, 9, 13], "texture": "#ledger"}
+      }
+    },
+    {
+      "name": "Back cover",
+      "from": [1.5, 16.25, 5],
+      "to": [13.25, 16.5, 14],
+      "rotation": {"angle": -22.5, "axis": "x", "origin": [8, 8, 8]},
+      "faces": {
+        "up": {"uv": [0, 8, 12, 9], "rotation": 180, "texture": "#ledger"},
+        "north": {"uv": [0, 8, 12, 9], "texture": "#ledger"},
+        "south": {"uv": [0, 8, 12, 9], "texture": "#ledger"},
+        "west": {"uv": [0, 8, 9, 9], "texture": "#ledger"},
+        "down": {"uv": [0, 9, 12, 10], "texture": "#ledger"}
+      }
+    },
+    {
+      "name": "Parchment",
+      "from": [2, 16.5, 5.5],
+      "to": [13.25, 17.5, 13.5],
+      "rotation": {"angle": -22.5, "axis": "x", "origin": [8, 8, 8]},
+      "faces": {
+        "up": {"uv": [0, 0, 11, 8], "rotation": 180, "texture": "#ledger"},
+        "north": {"uv": [0, 10, 11, 12], "texture": "#ledger"},
+        "south": {"uv": [0, 10, 11, 12], "texture": "#ledger"},
+        "west": {"uv": [0, 10, 8, 12], "texture": "#ledger"}
+      }
+    },
+    {
+      "name": "Spine",
+      "from": [13.25, 16, 5],
+      "to": [14.25, 17.75, 14],
+      "rotation": {"angle": -22.5, "axis": "x", "origin": [8, 8, 8]},
+      "faces": {
+        "up": {"uv": [11, 0, 13, 8], "rotation": 180, "texture": "#ledger"},
+        "north": {"uv": [12, 0, 13, 1], "texture": "#ledger"},
+        "south": {"uv": [12, 0, 13, 1], "texture": "#ledger"},
+        "east": {"uv": [0, 12, 9, 13], "texture": "#ledger"},
+        "west": {"uv": [0, 12, 9, 13], "texture": "#ledger"}
+      }
+    },
+    {
+      "name": "Rolled edge",
+      "from": [14.25, 16.25, 5],
+      "to": [14.5, 17.5, 14],
+      "rotation": {"angle": -22.5, "axis": "x", "origin": [8, 8, 8]},
+      "faces": {
+        "up": {"uv": [12, 0, 13, 8], "rotation": 180, "texture": "#ledger"},
+        "north": {"uv": [0, 12, 1, 13], "texture": "#ledger"},
+        "south": {"uv": [0, 12, 1, 13], "texture": "#ledger"},
+        "east": {"uv": [0, 8, 9, 9], "texture": "#ledger"},
+        "down": {"uv": [0, 12, 9, 13], "texture": "#ledger"}
+      }
+    },
+    {
+      "name": "Red tab",
+      "from": [0.75, 17.3125, 12.125],
+      "to": [2, 17.5, 13.375],
+      "rotation": {"angle": -22.5, "axis": "x", "origin": [8, 8, 8]},
+      "faces": {
+        "up": {"uv": [14.5, 0, 16, 1], "rotation": 180, "texture": "#ledger"},
+        "north": {"uv": [15, 0, 16, 1], "texture": "#ledger"},
+        "south": {"uv": [15, 0, 16, 1], "texture": "#ledger"},
+        "west": {"uv": [15, 0, 16, 1], "texture": "#ledger"},
+        "down": {"uv": [15, 0, 16, 1], "texture": "#ledger"}
+      }
+    },
+    {
+      "name": "Teal tab",
+      "from": [0.75, 17.125, 10.5],
+      "to": [2, 17.3125, 11.75],
+      "rotation": {"angle": -22.5, "axis": "x", "origin": [8, 8, 8]},
+      "faces": {
+        "up": {"uv": [14.5, 1, 16, 2], "rotation": 180, "texture": "#ledger"},
+        "north": {"uv": [15, 1, 16, 2], "texture": "#ledger"},
+        "south": {"uv": [15, 1, 16, 2], "texture": "#ledger"},
+        "west": {"uv": [15, 1, 16, 2], "texture": "#ledger"},
+        "down": {"uv": [15, 1, 16, 2], "texture": "#ledger"}
+      }
+    },
+    {
+      "name": "Green tab",
+      "from": [0.75, 16.9375, 8.875],
+      "to": [2, 17.125, 10.125],
+      "rotation": {"angle": -22.5, "axis": "x", "origin": [8, 8, 8]},
+      "faces": {
+        "up": {"uv": [14.5, 2, 16, 3], "rotation": 180, "texture": "#ledger"},
+        "north": {"uv": [15, 2, 16, 3], "texture": "#ledger"},
+        "south": {"uv": [15, 2, 16, 3], "texture": "#ledger"},
+        "west": {"uv": [15, 2, 16, 3], "texture": "#ledger"},
+        "down": {"uv": [15, 2, 16, 3], "texture": "#ledger"}
+      }
+    },
+    {
+      "name": "Gold tab",
+      "from": [0.75, 16.75, 7.25],
+      "to": [2, 16.9375, 8.5],
+      "rotation": {"angle": -22.5, "axis": "x", "origin": [8, 8, 8]},
+      "faces": {
+        "up": {"uv": [14.5, 3, 16, 4], "rotation": 180, "texture": "#ledger"},
+        "north": {"uv": [15, 3, 16, 4], "texture": "#ledger"},
+        "south": {"uv": [15, 3, 16, 4], "texture": "#ledger"},
+        "west": {"uv": [15, 3, 16, 4], "texture": "#ledger"},
+        "down": {"uv": [15, 3, 16, 4], "texture": "#ledger"}
+      }
+    },
+    {
+      "name": "Lavender tab",
+      "from": [0.75, 16.5625, 5.625],
+      "to": [2, 16.75, 6.875],
+      "rotation": {"angle": -22.5, "axis": "x", "origin": [8, 8, 8]},
+      "faces": {
+        "up": {"uv": [14.5, 4, 16, 5], "rotation": 180, "texture": "#ledger"},
+        "north": {"uv": [15, 4, 16, 5], "texture": "#ledger"},
+        "south": {"uv": [15, 4, 16, 5], "texture": "#ledger"},
+        "west": {"uv": [15, 4, 16, 5], "texture": "#ledger"},
+        "down": {"uv": [15, 4, 16, 5], "texture": "#ledger"}
+      }
+    }
+  ]
+}

@@ -5,7 +5,6 @@ import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.sosly.villagetale.VillageTale;
-import org.sosly.villagetale.block.BlockTypes;
 import org.sosly.villagetale.entity.EntityTypes;
 import org.sosly.villagetale.renderer.entity.FishingBobberRenderer;
 import org.sosly.villagetale.renderer.entity.VillagerRenderer;
@@ -16,7 +15,6 @@ public class EntityRenderers {
 
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerBlockEntityRenderer(BlockTypes.TOWNHALL_ENTITY.get(), TownHallRenderer::new);
         event.registerEntityRenderer(EntityTypes.VILLAGER.get(), VillagerRenderer::new);
         event.registerEntityRenderer(EntityTypes.FISHING_BOBBER.get(), FishingBobberRenderer::new);
     }
