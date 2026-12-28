@@ -2,6 +2,7 @@ package org.sosly.villagetale.client;
 
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -96,6 +97,21 @@ public class ClientEventHandler {
     }
 
     @SubscribeEvent
+    public static void onZoneScroll(InputEvent.MouseScrollingEvent event) {
+        ZoneCreationManager manager = ZoneCreationManager.getInstance();
+        ZoneAdjustment adjustment = manager.getAdjustment();
+        if (adjustment == null || !Screen.hasControlDown()) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen != null || !canSelect(mc.player, manager.getVillageId())) {
+            return;
+        }
+        event.setCanceled(true);
+        adjustment.scroll(adjustment.target(mc.gameRenderer.getMainCamera()), event.getScrollDelta(), mc.level);
+    }
+
+    @SubscribeEvent
     public static void onZoneSelection(InputEvent.InteractionKeyMappingTriggered event) {
         if (!event.isUseItem() || event.getHand() != InteractionHand.MAIN_HAND) {
             return;
@@ -111,6 +127,11 @@ public class ClientEventHandler {
             manager.cancel();
             return;
         }
+        if (manager.getAdjustment() != null) {
+            event.setCanceled(true);
+            manager.confirm();
+            return;
+        }
         if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK
                 || !player.level().getWorldBorder().isWithinBounds(hit.getBlockPos())) {
             return;
@@ -118,6 +139,9 @@ public class ClientEventHandler {
 
         event.setCanceled(true);
         if (manager.handleClick(hit.getBlockPos())) {
+            if (manager.getAdjustment() != null) {
+                event.getKeyMapping().setDown(false);
+            }
             playClickEffects(player, hit.getBlockPos());
         }
     }

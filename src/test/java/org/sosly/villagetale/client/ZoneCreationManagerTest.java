@@ -57,6 +57,10 @@ class ZoneCreationManagerTest {
             for (CreationMode mode : List.of(CreationMode.BOX_FIRST_CORNER, CreationMode.CYLINDER_CENTER, CreationMode.ROUTE_WAYPOINTS)) {
                 manager.start(id, mode, selections::add);
                 manager.handleClick(BlockPos.ZERO);
+                if (mode != CreationMode.ROUTE_WAYPOINTS) {
+                    manager.handleClick(BlockPos.ZERO.east());
+                    assertEquals(CreationMode.ADJUSTING, manager.getMode());
+                }
                 ClientEventHandler.onClientTick(new TickEvent.ClientTickEvent(TickEvent.Phase.END));
                 assertFalse(manager.isActive());
                 assertNull(manager.getPreviewShape(Vec3.ZERO));

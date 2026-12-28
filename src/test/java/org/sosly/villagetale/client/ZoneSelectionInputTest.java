@@ -1,12 +1,17 @@
 package org.sosly.villagetale.client;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.SharedConstants;
+import net.minecraft.client.Camera;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -20,6 +25,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.InputEvent.InteractionKeyMappingTriggered;
+import net.minecraftforge.client.event.InputEvent.MouseScrollingEvent;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -87,7 +94,7 @@ class ZoneSelectionInputTest {
     }
 
     @Test
-    void bothBoxClicksConsumeUseBeforeTheNewZoneFormOpens() {
+    void boxStaysInTheWorldUntilASeparateUseConfirmsEvenInAir() {
         InteractionKeyMappingTriggered last = use();
         manager.start(id, CreationMode.BOX_FIRST_CORNER, shape -> {
             verify(last).setCanceled(true);
@@ -95,7 +102,11 @@ class ZoneSelectionInputTest {
         });
         click(BlockPos.ZERO);
         assertTrue(selections.isEmpty());
-        mc.hitResult = block(new BlockPos(3, 2, 1));
+        click(new BlockPos(3, 2, 1));
+        assertTrue(selections.isEmpty());
+        assertEquals(CreationMode.ADJUSTING, manager.getMode());
+        assertEquals(new AABB(0, 0, 0, 4, 3, 2), manager.getPreviewShape(null).getBounds());
+        mc.hitResult = BlockHitResult.miss(Vec3.ZERO, Direction.UP, BlockPos.ZERO);
         ClientEventHandler.onZoneSelection(last);
         assertFalse(manager.isActive());
         assertEquals(1, selections.size());
@@ -113,6 +124,8 @@ class ZoneSelectionInputTest {
         manager.start(id, CreationMode.CYLINDER_CENTER, selections::add);
         click(BlockPos.ZERO);
         click(BlockPos.ZERO.east());
+        assertEquals(1, selections.size());
+        click(BlockPos.ZERO.above(10));
         manager.start(id, CreationMode.ROUTE_WAYPOINTS, selections::add);
         click(BlockPos.ZERO);
         click(BlockPos.ZERO.above());
@@ -158,9 +171,73 @@ class ZoneSelectionInputTest {
         click(BlockPos.ZERO);
         when(mc.player.getMainHandItem()).thenReturn(ItemStack.EMPTY);
         click(BlockPos.ZERO.east());
+        click(BlockPos.ZERO);
         manager.start(id, CreationMode.POINT, selections::add);
         click(BlockPos.ZERO);
         assertEquals(List.of(Box.ID, Point.ID), selections.stream().map(IZoneShape::getID).toList());
+    }
+
+    @Test
+    void onlyControlScrollDuringAdjustmentConsumesTheWheelAndTheFormGetsThePreview() throws ReflectiveOperationException {
+        GameRenderer renderer = mock(GameRenderer.class);
+        Camera camera = mock(Camera.class);
+        when(renderer.getMainCamera()).thenReturn(camera);
+        when(camera.getPosition()).thenReturn(new Vec3(-4, 0.5, 0.5));
+        when(camera.getLookVector()).thenReturn(new Vector3f(1, 0, 0));
+        Field field = Minecraft.class.getField("gameRenderer");
+        field.setAccessible(true);
+        field.set(mc, renderer);
+        try (MockedStatic<Screen> screen = mockStatic(Screen.class)) {
+            screen.when(Screen::hasControlDown).thenReturn(true);
+            manager.start(id, CreationMode.BOX_FIRST_CORNER, selections::add);
+            click(BlockPos.ZERO);
+            verify(scroll(), never()).setCanceled(true);
+            click(BlockPos.ZERO.east());
+            screen.when(Screen::hasControlDown).thenReturn(false);
+            verify(scroll(), never()).setCanceled(true);
+            screen.when(Screen::hasControlDown).thenReturn(true);
+            verify(scroll()).setCanceled(true);
+            AABB expected = new AABB(-1, 0, 0, 2, 1, 1);
+            assertEquals(expected, manager.getPreviewShape(Vec3.ZERO).getBounds());
+            when(camera.getLookVector()).thenReturn(new Vector3f(-1, 0, 0));
+            verify(scroll()).setCanceled(true);
+            click(BlockPos.ZERO.above(12));
+            assertEquals(expected, selections.get(0).getBounds());
+            verify(scroll(), never()).setCanceled(true);
+        }
+    }
+
+    private MouseScrollingEvent scroll() {
+        MouseScrollingEvent event = mock(MouseScrollingEvent.class);
+        when(event.getScrollDelta()).thenReturn(-1.0);
+        ClientEventHandler.onZoneScroll(event);
+        return event;
+    }
+
+    @Test
+    void cylinderConfirmationPreservesTheAdjustedCenterRadiusAndHeight() {
+        manager.start(id, CreationMode.CYLINDER_CENTER, selections::add);
+        click(new BlockPos(-3, 12, 2));
+        click(new BlockPos(0, 10, 6));
+        ZoneAdjustment adjustment = manager.getAdjustment();
+        adjustment.scroll(new ZoneAdjustment.Target(Direction.DOWN, false), -1, mc.level);
+        adjustment.scroll(new ZoneAdjustment.Target(Direction.NORTH, false), 2, mc.level);
+        click(new BlockPos(8, 17, 5));
+        Cylinder selected = (Cylinder) selections.get(0);
+        assertEquals(new BlockPos(-3, 9, 2), selected.getBaseCenter());
+        assertEquals(3, selected.getRadius());
+        assertEquals(4, selected.getHeight());
+    }
+
+    @Test
+    void sneakUseDiscardsTheCompletedBoundary() {
+        manager.start(id, CreationMode.CYLINDER_CENTER, selections::add);
+        click(BlockPos.ZERO);
+        click(BlockPos.ZERO.east());
+        when(mc.player.isShiftKeyDown()).thenReturn(true);
+        click(BlockPos.ZERO);
+        assertFalse(manager.isActive());
+        assertTrue(selections.isEmpty());
     }
 
     @Test
@@ -192,6 +269,7 @@ class ZoneSelectionInputTest {
 
     private InteractionKeyMappingTriggered use() {
         InteractionKeyMappingTriggered event = mock(InteractionKeyMappingTriggered.class);
+        when(event.getKeyMapping()).thenReturn(mock(KeyMapping.class));
         when(event.isUseItem()).thenReturn(true);
         when(event.getHand()).thenReturn(InteractionHand.MAIN_HAND);
         return event;

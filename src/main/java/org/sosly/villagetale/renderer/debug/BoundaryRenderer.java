@@ -2,6 +2,7 @@ package org.sosly.villagetale.renderer.debug;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.phys.AABB;
@@ -16,6 +17,7 @@ import net.minecraftforge.fml.common.Mod;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.IZoneShape;
 import org.sosly.villagetale.client.BoundaryDataStorage;
+import org.sosly.villagetale.client.ZoneAdjustment;
 import org.sosly.villagetale.client.ZoneCreationManager;
 import org.sosly.villagetale.data.VillageBoundaryData;
 import org.sosly.villagetale.data.ZoneBoundaryData;
@@ -48,9 +50,8 @@ public class BoundaryRenderer {
         PoseStack poseStack = event.getPoseStack();
         MultiBufferSource.BufferSource bufferSource = mc.renderBuffers().bufferSource();
         Vec3 cameraPos = event.getCamera().getPosition();
-        VertexConsumer consumer = bufferSource.getBuffer(BoundaryRenderType.boundaryLines());
-
         if (storage.isOverlayEnabled()) {
+            VertexConsumer consumer = bufferSource.getBuffer(BoundaryRenderType.boundaryLines());
             BoundaryDataStorage.DimensionBoundaryData data = storage.getDimensionData(mc.level.dimension());
             if (data != null) {
                 for (VillageBoundaryData village : data.getVillages().values()) {
@@ -68,16 +69,34 @@ public class BoundaryRenderer {
         }
 
         if (creationManager.isActive()) {
-            Vec3 cursorPos = getCursorPosition(mc);
-            if (cursorPos != null) {
-                IZoneShape previewShape = creationManager.getPreviewShape(cursorPos);
-                if (previewShape != null) {
-                    renderShape(previewShape, poseStack, consumer, cameraPos, 0.9f, 0.7f, 0.2f, 0.6f);
-                }
+            IZoneShape preview = creationManager.getPreviewShape(getCursorPosition(mc));
+            if (preview != null) {
+                VertexConsumer lines = bufferSource.getBuffer(preview instanceof Box || preview instanceof Cylinder
+                        ? BoundaryRenderType.SELECTION_LINES : BoundaryRenderType.boundaryLines());
+                renderShape(preview, poseStack, lines, cameraPos, 0.9f, 0.7f, 0.2f, 0.6f);
+            }
+            if (creationManager.getAdjustment() != null) {
+                highlight(creationManager.getAdjustment(), event.getCamera(), poseStack, bufferSource);
             }
         }
 
         bufferSource.endBatch();
+    }
+
+    private static void highlight(ZoneAdjustment adjustment, Camera camera, PoseStack poseStack, MultiBufferSource buffers) {
+        ZoneAdjustment.Target target = adjustment.target(camera);
+        if (target == null) {
+            return;
+        }
+        VertexConsumer faces = buffers.getBuffer(BoundaryRenderType.SELECTION_FACE);
+        if (adjustment.shape() instanceof Cylinder cylinder) {
+            CylinderOutline outline = new CylinderOutline(cylinder.getBaseCenter(), cylinder.getRadius(), cylinder.getHeight(),
+                    0.9f, 0.7f, 0.2f, 0.25f);
+            outline.renderFace(poseStack, faces, camera.getPosition(), target.face());
+            return;
+        }
+        BoundaryOutline outline = new BoundaryOutline(adjustment.shape().getBounds(), 0.9f, 0.7f, 0.2f, 0.25f);
+        outline.renderFace(poseStack, faces, camera.getPosition(), target.face());
     }
 
     private static Vec3 getCursorPosition(Minecraft mc) {

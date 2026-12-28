@@ -2,6 +2,7 @@ package org.sosly.villagetale.renderer.debug;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.core.Direction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,6 +40,17 @@ class BoundaryOutlineTest {
         verify(mockConsumer, times(24)).vertex(anyDouble(), anyDouble(), anyDouble());
         verify(mockConsumer, times(24)).color(1.0f, 0.0f, 0.0f, 1.0f);
         verify(mockConsumer, times(24)).endVertex();
+    }
+
+    @Test
+    void highlightDrawsOnlyTheTargetedPlaneRelativeToTheCamera() {
+        BoundaryOutline outline = new BoundaryOutline(new AABB(10, 20, 30, 20, 30, 40), 1, 0, 0, 1);
+        outline.renderFace(new PoseStack(), mockConsumer, new Vec3(12, 22, 32), Direction.WEST);
+        verify(mockConsumer, times(4)).vertex(anyDouble(), anyDouble(), anyDouble());
+        verify(mockConsumer).vertex(-2, -2, -2);
+        verify(mockConsumer).vertex(-2, -2, 8);
+        verify(mockConsumer).vertex(-2, 8, 8);
+        verify(mockConsumer).vertex(-2, 8, -2);
     }
 
     @Test

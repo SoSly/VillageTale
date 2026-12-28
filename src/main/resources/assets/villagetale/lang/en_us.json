@@ -321,6 +321,11 @@
   "villagetale.gui.add_zone.point": "Point",
   "villagetale.gui.add_zone.route": "Route",
 
+  "villagetale.survey.box": "Box: %s × %s × %s blocks (X × Y × Z)",
+  "villagetale.survey.cylinder": "Cylinder: radius %s, height %s",
+  "villagetale.survey.adjust": "Aim at a face and Ctrl + Scroll to resize",
+  "villagetale.survey.confirm": "%1$s to confirm · %2$s + %1$s to cancel",
+
   "villagetale.gui.new_zone.title": "New Zone",
   "villagetale.gui.new_zone.default_name": "New Zone",
   "villagetale.gui.new_zone.type": "Type:",

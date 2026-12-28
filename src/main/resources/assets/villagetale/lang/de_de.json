@@ -217,6 +217,11 @@
   "villagetale.gui.add_zone.point": "Punkt",
   "villagetale.gui.add_zone.route": "Route",
 
+  "villagetale.survey.box": "Quader: %s × %s × %s Blöcke (X × Y × Z)",
+  "villagetale.survey.cylinder": "Zylinder: Radius %s, Höhe %s",
+  "villagetale.survey.adjust": "Fläche anvisieren und mit Strg + Mausrad verschieben",
+  "villagetale.survey.confirm": "%1$s zum Bestätigen · %2$s + %1$s zum Abbrechen",
+
   "villagetale.gui.new_zone.title": "Neue Zone",
   "villagetale.gui.new_zone.default_name": "Neue Zone",
   "villagetale.gui.new_zone.type": "Typ:",

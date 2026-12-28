@@ -36,7 +36,7 @@ Your villagers aren't machines. They wake up hungry, eat breakfast, work through
 3. Hire vanilla villagers by right-clicking them with the Ledger
 4. Lead your recruits to the Town Hall and right-click it with the Ledger. Placing the book links it to the village and assigns your followers.
 5. Right-click the placed Ledger with an empty hand to open it, or sneak-right-click to take it with you.
-6. Choose **Add Zone** in the Ledger to mark work, home, and storage areas. You can leave the book on the Town Hall while you survey. Sneak-right-click to cancel any selection. To finish a Route, right-click its last waypoint again.
+6. Choose **Add Zone** in the Ledger to mark work, home, and storage areas. You can leave the book on the Town Hall while you survey. For a Box or Cylinder, select two blocks, then aim at a face and use **Ctrl + Scroll** to resize it. Right-click to confirm. Sneak-right-click to cancel any selection. To finish a Route, right-click its last waypoint again.
 
 ## Requirements
 - **Minecraft:** 1.20.1

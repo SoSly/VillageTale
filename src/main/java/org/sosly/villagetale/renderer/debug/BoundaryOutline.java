@@ -2,6 +2,7 @@ package org.sosly.villagetale.renderer.debug;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.core.Direction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -25,7 +26,7 @@ public class BoundaryOutline {
         this.alpha = alpha;
     }
 
-    public void render(PoseStack poseStack, VertexConsumer consumer, Vec3 camera) {
+    private Vector4f[] corners(PoseStack poseStack, Vec3 camera) {
         AABB offsetBounds = bounds.move(camera.scale(-1));
         Matrix4f matrix = poseStack.last().pose();
 
@@ -50,6 +51,27 @@ public class BoundaryOutline {
             vertices[i].mul(matrix);
         }
 
+        return vertices;
+    }
+
+    void renderFace(PoseStack poseStack, VertexConsumer consumer, Vec3 camera, Direction face) {
+        Vector4f[] vertices = corners(poseStack, camera);
+        int[] indices = switch (face) {
+            case WEST -> new int[]{0, 3, 7, 4};
+            case EAST -> new int[]{1, 2, 6, 5};
+            case DOWN -> new int[]{0, 1, 2, 3};
+            case UP -> new int[]{4, 5, 6, 7};
+            case NORTH -> new int[]{0, 1, 5, 4};
+            case SOUTH -> new int[]{3, 2, 6, 7};
+        };
+        for (int index : indices) {
+            Vector4f vertex = vertices[index];
+            consumer.vertex(vertex.x(), vertex.y(), vertex.z()).color(red, green, blue, alpha).endVertex();
+        }
+    }
+
+    public void render(PoseStack poseStack, VertexConsumer consumer, Vec3 camera) {
+        Vector4f[] vertices = corners(poseStack, camera);
         drawEdge(consumer, vertices[0], vertices[1]);
         drawEdge(consumer, vertices[1], vertices[2]);
         drawEdge(consumer, vertices[2], vertices[3]);

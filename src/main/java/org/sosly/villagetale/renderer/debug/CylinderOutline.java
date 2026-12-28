@@ -3,6 +3,7 @@ package org.sosly.villagetale.renderer.debug;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
@@ -32,51 +33,49 @@ public class CylinderOutline {
 
     public void render(PoseStack poseStack, VertexConsumer consumer, Vec3 camera) {
         Matrix4f matrix = poseStack.last().pose();
-
-        Vec3 offsetCenter = new Vec3(center.getX(), center.getY(), center.getZ()).subtract(camera);
-        float centerX = (float) offsetCenter.x;
-        float centerY = (float) offsetCenter.y;
-        float centerZ = (float) offsetCenter.z;
-
-        renderCircle(matrix, consumer, centerX, centerY, centerZ, radius);
-        renderCircle(matrix, consumer, centerX, centerY + height, centerZ, radius);
-
-        for (int i = 0; i < 4; i++) {
-            double angle = (Math.PI * 2.0 / 4) * i;
-            float x = centerX + (float) (Math.cos(angle) * radius);
-            float z = centerZ + (float) (Math.sin(angle) * radius);
-
-            Vector4f bottom = new Vector4f(x, centerY, z, 1.0f).mul(matrix);
-            Vector4f top = new Vector4f(x, centerY + height, z, 1.0f).mul(matrix);
-
-            consumer.vertex(bottom.x(), bottom.y(), bottom.z())
-                .color(red, green, blue, alpha)
-                .endVertex();
-            consumer.vertex(top.x(), top.y(), top.z())
-                .color(red, green, blue, alpha)
-                .endVertex();
+        Vec3 bottom = Vec3.atLowerCornerOf(center).subtract(camera);
+        Vec3 top = bottom.add(0, height, 0);
+        for (int i = 0; i < SEGMENTS; i++) {
+            vertex(matrix, consumer, rim(bottom, i));
+            vertex(matrix, consumer, rim(bottom, i + 1));
+            vertex(matrix, consumer, rim(top, i));
+            vertex(matrix, consumer, rim(top, i + 1));
+        }
+        for (int i = 0; i < SEGMENTS; i += SEGMENTS / 4) {
+            vertex(matrix, consumer, rim(bottom, i));
+            vertex(matrix, consumer, rim(top, i));
         }
     }
 
-    private void renderCircle(Matrix4f matrix, VertexConsumer consumer, float centerX, float centerY, float centerZ, float radius) {
-        for (int i = 0; i < SEGMENTS; i++) {
-            double angle1 = (Math.PI * 2.0 / SEGMENTS) * i;
-            double angle2 = (Math.PI * 2.0 / SEGMENTS) * ((i + 1) % SEGMENTS);
-
-            float x1 = centerX + (float) (Math.cos(angle1) * radius);
-            float z1 = centerZ + (float) (Math.sin(angle1) * radius);
-            float x2 = centerX + (float) (Math.cos(angle2) * radius);
-            float z2 = centerZ + (float) (Math.sin(angle2) * radius);
-
-            Vector4f v1 = new Vector4f(x1, centerY, z1, 1.0f).mul(matrix);
-            Vector4f v2 = new Vector4f(x2, centerY, z2, 1.0f).mul(matrix);
-
-            consumer.vertex(v1.x(), v1.y(), v1.z())
-                .color(red, green, blue, alpha)
-                .endVertex();
-            consumer.vertex(v2.x(), v2.y(), v2.z())
-                .color(red, green, blue, alpha)
-                .endVertex();
+    void renderFace(PoseStack poseStack, VertexConsumer consumer, Vec3 camera, Direction face) {
+        Matrix4f matrix = poseStack.last().pose();
+        Vec3 bottom = Vec3.atLowerCornerOf(center).subtract(camera);
+        Vec3 top = bottom.add(0, height, 0);
+        if (face.getAxis().isVertical()) {
+            Vec3 cap = face == Direction.UP ? top : bottom;
+            for (int i = 0; i < SEGMENTS; i += 2) {
+                vertex(matrix, consumer, cap);
+                vertex(matrix, consumer, rim(cap, i));
+                vertex(matrix, consumer, rim(cap, i + 1));
+                vertex(matrix, consumer, rim(cap, i + 2));
+            }
+            return;
         }
+        for (int i = 0; i < SEGMENTS; i++) {
+            vertex(matrix, consumer, rim(bottom, i));
+            vertex(matrix, consumer, rim(bottom, i + 1));
+            vertex(matrix, consumer, rim(top, i + 1));
+            vertex(matrix, consumer, rim(top, i));
+        }
+    }
+
+    private Vec3 rim(Vec3 origin, int index) {
+        double angle = (Math.PI * 2.0 / SEGMENTS) * (index % SEGMENTS);
+        return origin.add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+    }
+
+    private void vertex(Matrix4f matrix, VertexConsumer consumer, Vec3 pos) {
+        Vector4f vertex = new Vector4f((float) pos.x, (float) pos.y, (float) pos.z, 1.0f).mul(matrix);
+        consumer.vertex(vertex.x(), vertex.y(), vertex.z()).color(red, green, blue, alpha).endVertex();
     }
 }

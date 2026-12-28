@@ -3,6 +3,7 @@ package org.sosly.villagetale.renderer.debug;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,6 +42,24 @@ class CylinderOutlineTest {
         verify(mockConsumer, times(expectedVertices)).vertex(anyDouble(), anyDouble(), anyDouble());
         verify(mockConsumer, times(expectedVertices)).color(1.0f, 0.0f, 0.0f, 1.0f);
         verify(mockConsumer, times(expectedVertices)).endVertex();
+    }
+
+    @Test
+    void highlightedCapIsAFlatDiskAtTheTopOfTheOutline() {
+        CylinderOutline outline = new CylinderOutline(new BlockPos(10, 64, 8), 3, 5, 1, 0, 0, 1);
+        outline.renderFace(new PoseStack(), mockConsumer, new Vec3(10, 60, 8), Direction.UP);
+        verify(mockConsumer, times(SEGMENTS * 2)).vertex(anyDouble(), eq(9.0), anyDouble());
+        verify(mockConsumer, times(SEGMENTS / 2)).vertex(0, 9, 0);
+    }
+
+    @Test
+    void highlightedSideConnectsBothRimsWithoutFillingTheCaps() {
+        CylinderOutline outline = new CylinderOutline(BlockPos.ZERO, 3, 5, 1, 0, 0, 1);
+        outline.renderFace(new PoseStack(), mockConsumer, Vec3.ZERO, Direction.NORTH);
+        verify(mockConsumer, times(SEGMENTS * 2)).vertex(anyDouble(), eq(0.0), anyDouble());
+        verify(mockConsumer, times(SEGMENTS * 2)).vertex(anyDouble(), eq(5.0), anyDouble());
+        verify(mockConsumer, times(2)).vertex(3, 0, 0);
+        verify(mockConsumer, times(2)).vertex(3, 5, 0);
     }
 
     @Test

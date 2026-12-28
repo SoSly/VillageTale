@@ -25,6 +25,7 @@ public class ZoneCreationManager {
     private CreationMode mode = CreationMode.INACTIVE;
     private UUID villageId;
     private BlockPos startPos;
+    private ZoneAdjustment adjustment;
     private final List<BlockPos> routeWaypoints = new ArrayList<>();
     private Consumer<IZoneShape> selected;
 
@@ -43,90 +44,43 @@ public class ZoneCreationManager {
         this.selected = selected;
         this.villageId = villageId;
         this.startPos = null;
+        this.adjustment = null;
         this.routeWaypoints.clear();
         sendMode(Mode.SURVEYING);
     }
 
     public boolean handleClick(BlockPos pos) {
-        return switch (mode) {
-            case BOX_FIRST_CORNER, BOX_SECOND_CORNER -> handleBoxClick(pos);
-            case POINT -> handlePointClick(pos);
-            case CYLINDER_CENTER, CYLINDER_DIMENSIONS -> handleCylinderClick(pos);
+        switch (mode) {
+            case BOX_FIRST_CORNER, CYLINDER_CENTER -> {
+                startPos = pos;
+                mode = mode == CreationMode.BOX_FIRST_CORNER ? CreationMode.BOX_SECOND_CORNER : CreationMode.CYLINDER_DIMENSIONS;
+            }
+            case BOX_SECOND_CORNER, CYLINDER_DIMENSIONS -> {
+                adjustment = new ZoneAdjustment(preview(pos));
+                mode = CreationMode.ADJUSTING;
+            }
+            case POINT -> finish(new Point(pos));
             case ROUTE_WAYPOINTS -> handleRouteClick(pos);
-            case INACTIVE -> false;
-        };
-    }
-
-    private boolean handleBoxClick(BlockPos pos) {
-        if (mode == CreationMode.BOX_FIRST_CORNER) {
-            this.startPos = pos;
-            this.mode = CreationMode.BOX_SECOND_CORNER;
-            return true;
+            case ADJUSTING -> confirm();
+            default -> {
+                return false;
+            }
         }
-
-        if (mode == CreationMode.BOX_SECOND_CORNER && startPos != null) {
-            AABB bounds = new AABB(
-                Math.min(startPos.getX(), pos.getX()),
-                Math.min(startPos.getY(), pos.getY()),
-                Math.min(startPos.getZ(), pos.getZ()),
-                Math.max(startPos.getX(), pos.getX()) + 1,
-                Math.max(startPos.getY(), pos.getY()) + 1,
-                Math.max(startPos.getZ(), pos.getZ()) + 1
-            );
-
-            finish(new Box(bounds));
-
-            return true;
-        }
-
-        return false;
-    }
-
-    private boolean handlePointClick(BlockPos pos) {
-        finish(new Point(pos));
-
         return true;
     }
 
-    private boolean handleCylinderClick(BlockPos pos) {
-        if (mode == CreationMode.CYLINDER_CENTER) {
-            this.startPos = pos;
-            this.mode = CreationMode.CYLINDER_DIMENSIONS;
-            return true;
-        }
-
-        if (mode == CreationMode.CYLINDER_DIMENSIONS && startPos != null) {
-            double dx = pos.getX() - startPos.getX();
-            double dz = pos.getZ() - startPos.getZ();
-            int radius = (int) Math.ceil(Math.sqrt(dx * dx + dz * dz));
-            int height = Math.abs(pos.getY() - startPos.getY()) + 1;
-
-            if (radius < 1) {
-                radius = 1;
-            }
-            if (height < 1) {
-                height = 1;
-            }
-
-            int minY = Math.min(startPos.getY(), pos.getY());
-            BlockPos baseCenter = new BlockPos(startPos.getX(), minY, startPos.getZ());
-            finish(new Cylinder(baseCenter, radius, height));
-
-            return true;
-        }
-
-        return false;
-    }
-
-    private boolean handleRouteClick(BlockPos pos) {
+    private void handleRouteClick(BlockPos pos) {
         if (routeWaypoints.isEmpty() || !pos.equals(routeWaypoints.get(routeWaypoints.size() - 1))) {
             routeWaypoints.add(pos);
-            return true;
+            return;
         }
         Route route = new Route();
         routeWaypoints.forEach(route::addPoint);
         finish(route);
-        return true;
+    }
+
+    void confirm() {
+        finish(adjustment.shape());
     }
 
     private void finish(IZoneShape shape) {
@@ -146,6 +100,7 @@ public class ZoneCreationManager {
         this.mode = CreationMode.INACTIVE;
         this.villageId = null;
         this.startPos = null;
+        this.adjustment = null;
         this.routeWaypoints.clear();
         sendMode(next);
     }
@@ -169,70 +124,41 @@ public class ZoneCreationManager {
         return mode;
     }
 
+    public ZoneAdjustment getAdjustment() {
+        return adjustment;
+    }
+
     public IZoneShape getPreviewShape(Vec3 cursorPos) {
+        if (adjustment != null) {
+            return adjustment.shape();
+        }
+        return cursorPos == null ? null : preview(BlockPos.containing(cursorPos));
+    }
+
+    private IZoneShape preview(BlockPos cursor) {
         return switch (mode) {
-            case BOX_SECOND_CORNER -> getBoxPreview(cursorPos);
-            case POINT -> getPointPreview(cursorPos);
-            case CYLINDER_DIMENSIONS -> getCylinderPreview(cursorPos);
-            case ROUTE_WAYPOINTS -> getRoutePreview(cursorPos);
+            case BOX_SECOND_CORNER -> new Box(new AABB(startPos, cursor).expandTowards(1, 1, 1));
+            case POINT -> new Point(cursor);
+            case CYLINDER_DIMENSIONS -> getCylinderPreview(cursor);
+            case ROUTE_WAYPOINTS -> getRoutePreview(cursor);
             default -> null;
         };
     }
 
-    private IZoneShape getBoxPreview(Vec3 cursorPos) {
-        if (startPos == null) {
-            return null;
-        }
-
-        BlockPos cursor = BlockPos.containing(cursorPos);
-        AABB bounds = new AABB(
-            Math.min(startPos.getX(), cursor.getX()),
-            Math.min(startPos.getY(), cursor.getY()),
-            Math.min(startPos.getZ(), cursor.getZ()),
-            Math.max(startPos.getX(), cursor.getX()) + 1,
-            Math.max(startPos.getY(), cursor.getY()) + 1,
-            Math.max(startPos.getZ(), cursor.getZ()) + 1
-        );
-        return new Box(bounds);
-    }
-
-    private IZoneShape getPointPreview(Vec3 cursorPos) {
-        BlockPos pos = BlockPos.containing(cursorPos);
-        return new Point(pos);
-    }
-
-    private IZoneShape getCylinderPreview(Vec3 cursorPos) {
-        if (startPos == null) {
-            return null;
-        }
-
-        BlockPos cursor = BlockPos.containing(cursorPos);
+    private Cylinder getCylinderPreview(BlockPos cursor) {
         double dx = cursor.getX() - startPos.getX();
         double dz = cursor.getZ() - startPos.getZ();
-        int radius = (int) Math.ceil(Math.sqrt(dx * dx + dz * dz));
+        int radius = Math.max(1, (int) Math.ceil(Math.sqrt(dx * dx + dz * dz)));
         int height = Math.abs(cursor.getY() - startPos.getY()) + 1;
-
-        if (radius < 1) {
-            radius = 1;
-        }
-        if (height < 1) {
-            height = 1;
-        }
-
         int minY = Math.min(startPos.getY(), cursor.getY());
         BlockPos baseCenter = new BlockPos(startPos.getX(), minY, startPos.getZ());
         return new Cylinder(baseCenter, radius, height);
     }
 
-    private IZoneShape getRoutePreview(Vec3 cursorPos) {
+    private Route getRoutePreview(BlockPos cursor) {
         Route route = new Route();
-        for (BlockPos waypoint : routeWaypoints) {
-            route.addPoint(waypoint);
-        }
-
-        BlockPos cursor = BlockPos.containing(cursorPos);
+        routeWaypoints.forEach(route::addPoint);
         route.addPoint(cursor);
-
         return route;
     }
 
@@ -243,6 +169,7 @@ public class ZoneCreationManager {
         POINT,
         CYLINDER_CENTER,
         CYLINDER_DIMENSIONS,
+        ADJUSTING,
         ROUTE_WAYPOINTS
     }
 }
