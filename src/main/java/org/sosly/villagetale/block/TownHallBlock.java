@@ -1,6 +1,7 @@
 package org.sosly.villagetale.block;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -17,6 +18,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -24,6 +26,7 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 import org.sosly.villagetale.VillageTale;
@@ -42,7 +45,18 @@ import net.minecraft.world.phys.AABB;
 public class TownHallBlock extends Block {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
 
-    private static final VoxelShape SHAPE = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 16.0D, 16.0D);
+    private static final VoxelShape NORTH_SOUTH_WALLS = Shapes.or(
+        Block.box(2, 2, 4, 3, 14, 12), Block.box(13, 2, 4, 14, 14, 12));
+    private static final VoxelShape EAST_WEST_WALLS = Shapes.or(
+        Block.box(4, 2, 2, 12, 14, 3), Block.box(4, 2, 13, 12, 14, 14));
+
+    // The lectern's outer side profile includes its base and stepped top, but not the center post.
+    private static final Map<Direction, VoxelShape> OUTLINES = Map.of(
+        Direction.NORTH, Shapes.or(LecternBlock.SHAPE_NORTH.getFaceShape(Direction.EAST), NORTH_SOUTH_WALLS),
+        Direction.SOUTH, Shapes.or(LecternBlock.SHAPE_SOUTH.getFaceShape(Direction.EAST), NORTH_SOUTH_WALLS),
+        Direction.EAST, Shapes.or(LecternBlock.SHAPE_EAST.getFaceShape(Direction.NORTH), EAST_WEST_WALLS),
+        Direction.WEST, Shapes.or(LecternBlock.SHAPE_WEST.getFaceShape(Direction.NORTH), EAST_WEST_WALLS)
+    );
 
     public TownHallBlock(Properties properties) {
         super(properties);
@@ -51,7 +65,12 @@ public class TownHallBlock extends Block {
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPE;
+        return OUTLINES.get(state.getValue(FACING));
+    }
+
+    @Override
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return Shapes.block();
     }
 
     @Override
