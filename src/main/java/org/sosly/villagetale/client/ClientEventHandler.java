@@ -1,19 +1,22 @@
 package org.sosly.villagetale.client;
 
+import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Vector3f;
@@ -41,13 +44,17 @@ public class ClientEventHandler {
         }
 
         Minecraft mc = Minecraft.getInstance();
-        if (!VillageDataManager.getInstance().canUse(mc.player, manager.getVillageId())
-                || !manager.getVillageId().equals(LedgerItem.getVillageUUID(mc.player.getMainHandItem()))) {
+        if (!canSelect(mc.player, manager.getVillageId())) {
             manager.cancel();
             return;
         }
         playAmbientSound(mc.player);
         createParticleSpark(mc.level, mc.player);
+    }
+
+    private static boolean canSelect(Player player, UUID villageId) {
+        return VillageDataManager.getInstance().canUse(player, villageId)
+                && villageId.equals(LedgerItem.getVillageUUID(player.getMainHandItem()));
     }
 
     private static void createParticleSpark(Level level, Player player) {
@@ -91,35 +98,34 @@ public class ClientEventHandler {
     }
 
     @SubscribeEvent
-    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (!event.getLevel().isClientSide) {
+    public static void onZoneSelection(InputEvent.InteractionKeyMappingTriggered event) {
+        if (!event.isUseItem() || event.getHand() != InteractionHand.MAIN_HAND) {
             return;
         }
-
         ZoneCreationManager manager = ZoneCreationManager.getInstance();
         if (!manager.isActive()) {
             return;
         }
-
-        Player player = event.getEntity();
-        if (!VillageDataManager.getInstance().canUse(player, manager.getVillageId())) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
+            return;
+        }
+        Player player = mc.player;
+        if (!canSelect(player, manager.getVillageId())) {
             manager.cancel();
             return;
         }
-
-        if (player.isCrouching() && manager.getMode() == ZoneCreationManager.CreationMode.ROUTE_WAYPOINTS) {
-            manager.finalizeRoute();
-            event.setCanceled(true);
-            event.setCancellationResult(InteractionResult.SUCCESS);
+        if (!player.level().getWorldBorder().isWithinBounds(hit.getBlockPos())) {
             return;
         }
 
-        BlockPos pos = event.getPos();
-
-        if (manager.handleClick(pos)) {
-            playClickEffects(player, pos);
-            event.setCanceled(true);
-            event.setCancellationResult(InteractionResult.SUCCESS);
+        event.setCanceled(true);
+        if (player.isCrouching() && manager.getMode() == ZoneCreationManager.CreationMode.ROUTE_WAYPOINTS) {
+            manager.finalizeRoute();
+            return;
+        }
+        if (manager.handleClick(hit.getBlockPos())) {
+            playClickEffects(player, hit.getBlockPos());
         }
     }
 
