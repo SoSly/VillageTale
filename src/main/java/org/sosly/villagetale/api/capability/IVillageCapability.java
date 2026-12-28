@@ -7,6 +7,7 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.sosly.villagetale.api.IVillageZone;
+import org.sosly.villagetale.data.Resident;
 
 /**
  * Capability for storing all data related to a single village.
@@ -99,11 +100,9 @@ public interface IVillageCapability {
      */
     Set<UUID> getVillagerUUIDs();
 
-    /**
-     * Adds a villager to this village.
-     * @param villager UUID to add to the village
-     */
-    void addVillagerByUUID(UUID villager);
+    Map<UUID, Resident> getResidents();
+
+    void putResident(Resident resident);
 
     /**
      * Removes a villager from this village.

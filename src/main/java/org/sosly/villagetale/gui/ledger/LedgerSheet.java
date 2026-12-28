@@ -1,0 +1,458 @@
+package org.sosly.villagetale.gui.ledger;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.sounds.SoundManager;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import org.lwjgl.glfw.GLFW;
+import org.sosly.villagetale.gui.components.NoShadowEditBox;
+import org.sosly.villagetale.gui.ledger.LedgerMenu.Choice;
+
+import static org.sosly.villagetale.gui.ledger.LedgerArt.BLUE;
+import static org.sosly.villagetale.gui.ledger.LedgerArt.FAINT;
+import static org.sosly.villagetale.gui.ledger.LedgerArt.FOOT;
+import static org.sosly.villagetale.gui.ledger.LedgerArt.HEIGHT;
+import static org.sosly.villagetale.gui.ledger.LedgerArt.INK;
+import static org.sosly.villagetale.gui.ledger.LedgerArt.LEFT;
+import static org.sosly.villagetale.gui.ledger.LedgerArt.RIGHT;
+import static org.sosly.villagetale.gui.ledger.LedgerArt.ROW;
+import static org.sosly.villagetale.gui.ledger.LedgerArt.TOP;
+import static org.sosly.villagetale.gui.ledger.LedgerArt.WIDTH;
+
+abstract class LedgerSheet extends Screen {
+    private final List<Consumer<GuiGraphics>> writing = new ArrayList<>();
+    private NoShadowEditBox field;
+    private String original;
+    private Consumer<String> save;
+    private LedgerMenu menu;
+    private String tooltip;
+    private int mouseX;
+    private int mouseY;
+    private int left;
+    private int top;
+    private float scale;
+    private boolean dirty;
+    private int heldTicks;
+    private Control held;
+    private long pointer;
+    private boolean pointing;
+
+    LedgerSheet() {
+        super(Component.translatable("item.villagetale.ledger"));
+    }
+
+    static String tr(String key, Object... args) {
+        return Component.translatable("villagetale.ledger." + key, args).getString();
+    }
+
+    abstract void layout();
+
+    abstract int section();
+
+    @Override
+    protected void init() {
+        scale = Math.min(1F, Math.min((float) width / WIDTH, (float) height / HEIGHT));
+        left = Math.round((width - WIDTH * scale) / 2);
+        top = Math.round((height - HEIGHT * scale) / 2);
+        held = null;
+        rebuild();
+    }
+
+    final void refresh() {
+        dirty = true;
+    }
+
+    final void navigate() {
+        commit();
+        field = null;
+        held = null;
+        menu = null;
+        refresh();
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1F));
+    }
+
+    private void rebuild() {
+        GuiEventListener focused = getFocused();
+        setFocused(null);
+        clearWidgets();
+        writing.clear();
+        dirty = false;
+        menu = null;
+        layout();
+        if (focused == field && field != null) {
+            setFocused(field);
+        } else if (focused instanceof Control old) {
+            children().stream().filter(child -> child instanceof Control next && next.getX() == old.getX()
+                    && next.getY() == old.getY() && next.active).findFirst().ifPresent(this::setFocused);
+        }
+        if (held != null) {
+            held = getFocused() instanceof Control next && next.repeat && next.getMessage().equals(held.getMessage()) ? next : null;
+        }
+    }
+
+    final void draw(Consumer<GuiGraphics> content) {
+        writing.add(content);
+    }
+
+    final void text(GuiGraphics graphics, String value, int x, int y, int width, int color) {
+        String shown = value;
+        if (font.width(value) > width) {
+            shown = font.plainSubstrByWidth(value, Math.max(0, width - font.width("..."))) + "...";
+            if (mouseX >= x - 4 && mouseX < x + width + 4 && mouseY >= y - 4 && mouseY < y + 12) {
+                tooltip = value;
+            }
+        }
+        graphics.drawString(font, shown, x, y, color, false);
+    }
+
+    final void fit(GuiGraphics graphics, String value, int x, int y, int width, int color) {
+        float factor = Math.max(.8F, Math.min(1F, (float) width / Math.max(1, font.width(value))));
+        graphics.pose().pushPose();
+        graphics.pose().translate(x, y, 0);
+        graphics.pose().scale(factor, 1, 1);
+        graphics.drawString(font, font.plainSubstrByWidth(value, Math.round(width / factor)), 0, 0, color, false);
+        graphics.pose().popPose();
+        if (font.width(value) * factor > width && mouseX >= x && mouseX < x + width && mouseY >= y - 4 && mouseY < y + 12) {
+            tooltip = value;
+        }
+    }
+
+    final void label(String value, int x, int y, int width, int color) {
+        draw(graphics -> text(graphics, value, x + 5, y + 4, width - 10, color));
+    }
+
+    final void title(String title) {
+        draw(graphics -> {
+            graphics.pose().pushPose();
+            float size = Math.min(1.25F, 132F / Math.max(1, font.width(title)));
+            graphics.pose().translate(RIGHT, 22, 0);
+            graphics.pose().scale(size, size, 1);
+            graphics.drawString(font, title, -font.width(title), 0, INK, false);
+            graphics.pose().popPose();
+        });
+    }
+
+    final void table(int[] columns, boolean headings) {
+        draw(graphics -> LedgerArt.table(graphics, columns, headings));
+    }
+
+    final void fact(int row, String key, String value) {
+        int y = TOP + row * ROW;
+        label(key, LEFT, y, 118, INK);
+        label(value, LEFT + 118, y, 202, INK);
+    }
+
+    final void name(String value, Consumer<String> onSave) {
+        writingLine(value, tr("name"), onSave, null);
+    }
+
+    final void filter(String prompt, Register register) {
+        writingLine(register.query(), prompt, null, value -> {
+            register.search(value);
+            refresh();
+        });
+        draw(graphics -> LedgerArt.sprite(graphics, LEFT + 3, 23, 110, 144, 8, 8));
+        if (!register.query().isEmpty()) {
+            control(LEFT + 161, 18, 18, 18, tr("clear"), () -> field.setValue(""),
+                    (graphics, hover) -> LedgerArt.sprite(graphics, LEFT + 164, 21, 110, 130, 12, 12));
+        }
+    }
+
+    private void writingLine(String value, String prompt, Consumer<String> onSave, Consumer<String> onChange) {
+        save = onSave;
+        if (field == null) {
+            int indent = onChange == null ? 4 : 15;
+            field = new NoShadowEditBox(font, LEFT + indent, 23, onChange == null ? 171 : 145, 10, Component.literal(prompt));
+            field.setMaxLength(onChange == null ? 64 : 128);
+            field.setTextColor(BLUE);
+            field.setValue(value);
+            field.moveCursorToStart();
+            original = value;
+            if (onChange != null) {
+                field.setResponder(onChange);
+            }
+        } else if (onSave != null && field.getValue().equals(original) && !original.equals(value)) {
+            original = value;
+            field.setValue(value);
+            field.moveCursorToStart();
+        }
+        addRenderableWidget(field);
+        draw(graphics -> {
+            for (int i = 0; i < 179; i += 6) {
+                graphics.fill(LEFT + i, 35, LEFT + i + 3, 36, 0xFF315982);
+            }
+            if (onChange != null && field.getValue().isEmpty() && !field.isFocused()) {
+                text(graphics, prompt, LEFT + 15, 23, 145, FAINT);
+            }
+            if (mouseX >= LEFT && mouseX < LEFT + 179 && mouseY >= 18 && mouseY < 36 && font.width(field.getValue()) > field.getWidth()) {
+                tooltip = field.getValue();
+            }
+        });
+    }
+
+    private void commit() {
+        if (field == null || save == null) {
+            return;
+        }
+        String value = field.getValue().strip();
+        if (!value.isBlank() && !value.equals(original)) {
+            save.accept(value);
+            original = value;
+        }
+        field.setValue(original);
+        field.moveCursorToStart();
+    }
+
+    @Override
+    public void setFocused(GuiEventListener next) {
+        if (field != null && field.isFocused() && next != field && !dirty) {
+            commit();
+        }
+        super.setFocused(next);
+    }
+
+    final void popup(int left, int top, int width, List<Choice> choices) {
+        if (!choices.isEmpty()) {
+            menu = new LedgerMenu(font, left, top, width, choices);
+        }
+    }
+
+    final void cell(int x, int y, int width, String value, int ink, Runnable action) {
+        control(x, y, width, ROW, value, action, (graphics, hover) -> {
+            text(graphics, value, x + 5, y + 4, width - 18, ink);
+            LedgerArt.triangle(graphics, x + width - 11, y + 7, hover ? INK : FAINT, false);
+        });
+    }
+
+    final void footer(int page, int pages, String summary, Consumer<Integer> turn) {
+        int space = pages > 1 ? 104 : 156;
+        int w = Math.min(font.width(summary), space);
+        draw(graphics -> text(graphics, summary, RIGHT - w - 4, FOOT + 4, space, FAINT));
+        if (pages < 2) {
+            return;
+        }
+        String count = tr("page", page + 1, pages);
+        int half = Math.min(26, (font.width(count) + 1) / 2);
+        draw(graphics -> fit(graphics, count, 196 - half, FOOT + 4, half * 2, INK));
+        arrow(196 - half - 24, page > 0, false, () -> turn.accept(page - 1));
+        arrow(196 + half + 2, page + 1 < pages, true, () -> turn.accept(page + 1));
+    }
+
+    private void arrow(int x, boolean active, boolean forward, Runnable action) {
+        Control arrow = control(x, FOOT, 22, ROW, tr(forward ? "next" : "previous"), action, (graphics, hover) -> {
+            graphics.setColor(1, 1, 1, active ? 1 : .35F);
+            LedgerArt.sprite(graphics, x + 2, FOOT + 3, hover ? 18 : 0, forward ? 130 : 140, 18, 10);
+            graphics.setColor(1, 1, 1, 1);
+        });
+        arrow.active = active;
+        arrow.tip = true;
+    }
+
+    final void back(Runnable action) {
+        String label = Component.translatable("villagetale.gui.back").getString();
+        control(LEFT, FOOT, Math.min(100, 26 + font.width(label)), ROW, label, action, (graphics, hover) -> {
+            LedgerArt.sprite(graphics, LEFT + 4, FOOT + 3, hover ? 50 : 36, 130, 14, 10);
+            text(graphics, label, LEFT + 22, FOOT + 4, 78, hover ? BLUE : INK);
+        });
+    }
+
+    final Control control(int x, int y, int width, int height, String label, Runnable action, Paint paint) {
+        return addRenderableWidget(new Control(x, y, width, height, label, action, paint));
+    }
+
+    @FunctionalInterface
+    interface Paint {
+        void draw(GuiGraphics graphics, boolean hover);
+    }
+
+    final class Control extends Button {
+        private final Paint paint;
+        boolean repeat;
+        boolean tip;
+        boolean highlight = true;
+        boolean link;
+
+        Control(int x, int y, int width, int height, String label, Runnable action, Paint paint) {
+            super(x, y, width, height, Component.literal(label), button -> action.run(), DEFAULT_NARRATION);
+            this.paint = paint;
+        }
+
+        @Override
+        public void renderWidget(GuiGraphics graphics, int x, int y, float partialTick) {
+            boolean focus = isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard();
+            boolean hover = active && menu == null && (isHovered() || focus);
+            if (hover && highlight) {
+                graphics.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), 0x1638261E);
+            }
+            paint.draw(graphics, hover);
+            if (!active) {
+                graphics.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), 0x89FFF9EE);
+            }
+            if (hover && focus) {
+                graphics.renderOutline(getX(), getY(), getWidth(), getHeight(), 0xFF426896);
+            }
+            if (hover && tip) {
+                tooltip = getMessage().getString();
+            }
+        }
+
+        @Override
+        public void onClick(double x, double y) {
+            if (repeat) {
+                held = this;
+                heldTicks = 0;
+            }
+            super.onClick(x, y);
+        }
+
+        @Override
+        public void playDownSound(SoundManager manager) {}
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int x, int y, float partialTick) {
+        if (dirty) {
+            rebuild();
+        }
+        mouseX = local(x, left);
+        mouseY = local(y, top);
+        tooltip = null;
+        renderBackground(graphics);
+        graphics.pose().pushPose();
+        graphics.pose().translate(left, top, 0);
+        graphics.pose().scale(scale, scale, 1);
+        LedgerArt.book(graphics, section());
+        writing.forEach(content -> content.accept(graphics));
+        super.render(graphics, mouseX, mouseY, partialTick);
+        updatePointer(menu == null && children().stream().anyMatch(child -> child instanceof Control button && button.link && button.isHovered()));
+        if (menu != null) {
+            tooltip = null;
+            graphics.pose().translate(0, 0, 100);
+            menu.render(this, graphics, mouseX, mouseY);
+        }
+        graphics.pose().popPose();
+        if (tooltip != null) {
+            graphics.renderTooltip(font, font.split(Component.literal(tooltip), Math.min(width - 20, 240)), x, y);
+        }
+    }
+
+    private void updatePointer(boolean show) {
+        if (show == pointing) {
+            return;
+        }
+        pointing = show;
+        if (show && pointer == 0) {
+            pointer = GLFW.glfwCreateStandardCursor(GLFW.GLFW_HAND_CURSOR);
+        }
+        GLFW.glfwSetCursor(minecraft.getWindow().getWindow(), show ? pointer : 0);
+    }
+
+    @Override
+    public void removed() {
+        held = null;
+        updatePointer(false);
+        if (pointer != 0) {
+            GLFW.glfwDestroyCursor(pointer);
+            pointer = 0;
+        }
+        super.removed();
+    }
+
+    private int local(double value, int offset) {
+        return (int) Math.floor((value - offset) / scale);
+    }
+
+    @Override
+    public boolean mouseClicked(double x, double y, int button) {
+        int mx = local(x, left);
+        int my = local(y, top);
+        if (menu != null) {
+            LedgerMenu current = menu;
+            menu = null;
+            if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+                current.click(mx, my);
+            }
+            return true;
+        }
+        if (field != null && my >= 18 && my < 36 && mx >= LEFT && mx < LEFT + (save == null ? 161 : 179)) {
+            mx = Math.max(field.getX(), Math.min(field.getX() + field.getWidth() - 1, mx));
+            my = field.getY();
+        } else if (field != null && field.isFocused()) {
+            setFocused(null);
+        }
+        return super.mouseClicked(mx, my, button);
+    }
+
+    @Override
+    public boolean mouseReleased(double x, double y, int button) {
+        held = null;
+        return super.mouseReleased(local(x, left), local(y, top), button);
+    }
+
+    @Override
+    public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
+        if (held != null && !held.isMouseOver(local(x, left), local(y, top))) {
+            held = null;
+        }
+        return super.mouseDragged(local(x, left), local(y, top), button, dx / scale, dy / scale);
+    }
+
+    @Override
+    public boolean mouseScrolled(double x, double y, double delta) {
+        if (menu != null) {
+            menu.scroll((int) -Math.signum(delta));
+            return true;
+        }
+        return super.mouseScrolled(local(x, left), local(y, top), delta);
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scanCode, int modifiers) {
+        if (menu != null) {
+            if (menu.key(key)) {
+                menu = null;
+            }
+            return true;
+        }
+        if (field != null && field.isFocused()) {
+            if (key == GLFW.GLFW_KEY_ESCAPE) {
+                field.setValue(save == null ? "" : original);
+                setFocused(null);
+                return true;
+            }
+            if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+                setFocused(null);
+                return true;
+            }
+        }
+        return super.keyPressed(key, scanCode, modifiers);
+    }
+
+    @Override
+    public void tick() {
+        if (field != null) {
+            field.tick();
+        }
+        if (held == null) {
+            return;
+        }
+        if (!minecraft.isWindowActive() || !held.active || !held.isFocused() || !held.isMouseOver(mouseX, mouseY)) {
+            held = null;
+        } else if (++heldTicks >= 10) {
+            held.onPress();
+        }
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+}

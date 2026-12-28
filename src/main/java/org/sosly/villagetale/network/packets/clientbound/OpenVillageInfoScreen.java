@@ -4,14 +4,11 @@ import java.util.UUID;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkEvent;
 import org.sosly.villagetale.VillageTale;
-import org.sosly.villagetale.gui.LedgerScreen;
-import org.sosly.villagetale.gui.pages.VillageInfoPage;
-import org.sosly.villagetale.gui.pages.ZoneListPage;
+import org.sosly.villagetale.gui.ledger.MayorsLedgerScreen;
 import org.sosly.villagetale.network.BasePacket;
 import org.sosly.villagetale.network.ClientPacketHandler;
 import org.sosly.villagetale.network.NetworkHandler;
@@ -53,11 +50,7 @@ public class OpenVillageInfoScreen extends BasePacket {
 
     private static class Client {
         private static void handle(OpenVillageInfoScreen msg) {
-            Minecraft mc = Minecraft.getInstance();
-            LedgerScreen screen = new LedgerScreen(Component.translatable("villagetale.gui.village_info.title"));
-            screen.setLeftPage(new VillageInfoPage(screen, msg.villageId));
-            screen.setRightPage(new ZoneListPage(screen, msg.villageId));
-            mc.setScreen(screen);
+            Minecraft.getInstance().setScreen(new MayorsLedgerScreen(msg.villageId));
         }
     }
 

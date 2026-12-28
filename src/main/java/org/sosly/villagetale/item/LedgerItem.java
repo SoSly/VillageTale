@@ -16,18 +16,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 import org.sosly.villagetale.api.capability.IVillageCapability;
-import org.sosly.villagetale.api.capability.IVillagesCapability;
-import org.sosly.villagetale.capability.Capabilities;
 import org.sosly.villagetale.config.CommonConfig;
-import org.sosly.villagetale.data.VillageInfo;
 import org.sosly.villagetale.data.VillagerActivityText;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.event.VillagerInteractionHandler;
+import org.sosly.villagetale.helper.LedgerAccess;
 import org.sosly.villagetale.network.packets.clientbound.OpenVillageInfoScreen;
 import org.sosly.villagetale.network.packets.clientbound.OpenVillagerConversionScreen;
 import org.sosly.villagetale.network.packets.clientbound.OpenVillagerManagementScreen;
@@ -88,7 +85,7 @@ public class LedgerItem extends Item {
             return InteractionResult.SUCCESS;
         }
 
-        if (!(context.getLevel() instanceof ServerLevel serverLevel)) {
+        if (!(context.getLevel() instanceof ServerLevel)) {
             return InteractionResult.FAIL;
         }
 
@@ -96,7 +93,7 @@ public class LedgerItem extends Item {
             return InteractionResult.FAIL;
         }
 
-        return openVillageInfoScreen(context.getItemInHand(), serverLevel, serverPlayer);
+        return openVillageInfoScreen(context.getItemInHand(), serverPlayer);
     }
 
     @Override
@@ -125,24 +122,7 @@ public class LedgerItem extends Item {
             return InteractionResult.FAIL;
         }
 
-        if (!(player.level() instanceof ServerLevel serverLevel)) {
-            return InteractionResult.FAIL;
-        }
-
-        IVillagesCapability villagesCapability = serverLevel.getCapability(Capabilities.VILLAGES_CAPABILITY).orElse(null);
-        if (villagesCapability == null) {
-            return InteractionResult.FAIL;
-        }
-
-        VillageInfo village = villagesCapability.getVillageById(villager.getVillage().get());
-        if (village == null) {
-            return InteractionResult.FAIL;
-        }
-
-        ChunkPos villageChunk = village.getVillageStartingChunk();
-        IVillageCapability villageCapability = serverLevel.getChunk(villageChunk.x, villageChunk.z)
-            .getCapability(Capabilities.VILLAGE_CAPABILITY).orElse(null);
-
+        IVillageCapability villageCapability = LedgerAccess.resolve(serverPlayer, villager.getVillage().get());
         if (villageCapability == null) {
             return InteractionResult.FAIL;
         }
@@ -179,7 +159,7 @@ public class LedgerItem extends Item {
             .toList();
 
         VillagerInteractionHandler.beginConversation(serverPlayer, villager);
-        SyncVillageCapability.send(serverPlayer, villageCapability, serverLevel.getServer());
+        SyncVillageCapability.open(serverPlayer, villageCapability);
         OpenVillagerManagementScreen.send(serverPlayer, target.getId(), villager.getVillage().get(), homeZoneId, workZoneId, inventory, health, hunger, physique, endurance, intellect, villager.getRecipeKnowledge().getRecipeCapacity(), knownRecipes, activityLog);
         return InteractionResult.CONSUME;
     }
@@ -192,7 +172,7 @@ public class LedgerItem extends Item {
             return InteractionResultHolder.success(stack);
         }
 
-        if (!(level instanceof ServerLevel serverLevel)) {
+        if (!(level instanceof ServerLevel)) {
             return InteractionResultHolder.fail(stack);
         }
 
@@ -200,7 +180,7 @@ public class LedgerItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
 
-        InteractionResult result = openVillageInfoScreen(stack, serverLevel, serverPlayer);
+        InteractionResult result = openVillageInfoScreen(stack, serverPlayer);
         if (result == InteractionResult.SUCCESS) {
             return InteractionResultHolder.success(stack);
         }
@@ -208,38 +188,19 @@ public class LedgerItem extends Item {
         return InteractionResultHolder.fail(stack);
     }
 
-    private InteractionResult openVillageInfoScreen(ItemStack stack, ServerLevel serverLevel, ServerPlayer serverPlayer) {
+    private InteractionResult openVillageInfoScreen(ItemStack stack, ServerPlayer serverPlayer) {
         UUID villageId = getVillageUUID(stack);
         if (villageId == null) {
             serverPlayer.sendSystemMessage(Component.literal("This ledger is not linked to a village"));
             return InteractionResult.FAIL;
         }
 
-        IVillagesCapability villagesCapability = serverLevel.getCapability(Capabilities.VILLAGES_CAPABILITY).orElse(null);
-        if (villagesCapability == null) {
-            return InteractionResult.FAIL;
-        }
-
-        VillageInfo village = villagesCapability.getVillageById(villageId);
-        if (village == null) {
-            serverPlayer.sendSystemMessage(Component.literal("This village no longer exists"));
-            return InteractionResult.FAIL;
-        }
-
-        ChunkPos villageChunk = village.getVillageStartingChunk();
-        IVillageCapability villageCapability = serverLevel.getChunk(villageChunk.x, villageChunk.z)
-                .getCapability(Capabilities.VILLAGE_CAPABILITY).orElse(null);
-
+        IVillageCapability villageCapability = LedgerAccess.resolve(serverPlayer, villageId);
         if (villageCapability == null) {
             return InteractionResult.FAIL;
         }
 
-        if (!villageCapability.hasPermission(serverPlayer.getUUID(), IVillageCapability.Permission.OWNER)) {
-            serverPlayer.sendSystemMessage(Component.literal("You do not have permission to view this village"));
-            return InteractionResult.FAIL;
-        }
-
-        SyncVillageCapability.send(serverPlayer, villageCapability, serverLevel.getServer());
+        SyncVillageCapability.open(serverPlayer, villageCapability);
         OpenVillageInfoScreen.send(serverPlayer, villageId);
 
         return InteractionResult.SUCCESS;

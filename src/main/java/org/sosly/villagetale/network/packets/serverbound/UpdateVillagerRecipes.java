@@ -12,6 +12,7 @@ import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.IProfession;
 import org.sosly.villagetale.data.RecipeKnowledge;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.helper.LedgerAccess;
 import org.sosly.villagetale.network.BasePacket;
 import org.sosly.villagetale.network.NetworkHandler;
 import org.sosly.villagetale.network.ServerPacketHandler;
@@ -72,6 +73,9 @@ public class UpdateVillagerRecipes extends BasePacket {
                 return;
             }
 
+            if (villager.getVillage().map(id -> LedgerAccess.resolve(player, id)).isEmpty()) {
+                return;
+            }
             RecipeKnowledge knowledge = villager.getRecipeKnowledge();
             if (!msg.learn) {
                 knowledge.forget(msg.recipeId);

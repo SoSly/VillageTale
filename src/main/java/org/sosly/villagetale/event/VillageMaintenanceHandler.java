@@ -91,6 +91,9 @@ public class VillageMaintenanceHandler {
     private static boolean shouldRemoveVillager(ServerLevel level, VillageInfo villageInfo, UUID villagerId) {
         Entity entity = level.getEntity(villagerId);
         
+        if (entity == null) {
+            return false;
+        }
         if (!(entity instanceof Villager villager)) {
             VillageTale.LOGGER.warn("Village {} has reference to missing villager {}", 
                 villageInfo.getVillageName(), villagerId);
@@ -119,20 +122,10 @@ public class VillageMaintenanceHandler {
         
         for (UUID missingVillager : missingVillagers) {
             villageCapability.removeVillagerByUUID(missingVillager);
-            removeVillagerFromZones(villageCapability, missingVillager);
         }
         
         VillageTale.LOGGER.info("Cleaned up {} missing villager references from village {}", 
             missingVillagers.size(), villageInfo.getVillageName());
-    }
-    
-    private static void removeVillagerFromZones(IVillageCapability villageCapability, UUID villagerId) {
-        for (IVillageZone zone : villageCapability.getZones()) {
-            if (zone.removeAssignedVillager(villagerId)) {
-                VillageTale.LOGGER.info("Removed missing villager {} from zone {}", 
-                    villagerId, zone.getName());
-            }
-        }
     }
     
     private static void cleanupExpiredZoneClaims(ServerLevel level, IVillageCapability villageCapability) {

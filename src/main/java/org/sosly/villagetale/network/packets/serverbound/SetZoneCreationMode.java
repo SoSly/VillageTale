@@ -1,15 +1,17 @@
 package org.sosly.villagetale.network.packets.serverbound;
 
+import java.util.UUID;
+import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
 import org.sosly.villagetale.VillageTale;
+import org.sosly.villagetale.helper.LedgerAccess;
+import org.sosly.villagetale.helper.ZoneCreationHelper;
+import org.sosly.villagetale.item.LedgerItem;
 import org.sosly.villagetale.network.BasePacket;
 import org.sosly.villagetale.network.NetworkHandler;
 import org.sosly.villagetale.network.ServerPacketHandler;
-import org.sosly.villagetale.helper.ZoneCreationHelper;
-
-import java.util.function.Supplier;
 
 public class SetZoneCreationMode extends BasePacket {
     private final boolean active;
@@ -54,8 +56,11 @@ public class SetZoneCreationMode extends BasePacket {
                 return;
             }
 
+            UUID id = LedgerItem.getVillageUUID(player.getMainHandItem());
+            if (msg.active && (id == null || LedgerAccess.resolve(player, id) == null)) {
+                return;
+            }
             ZoneCreationHelper.getInstance().setCreationMode(player.getUUID(), msg.active);
-            System.out.println("[SetZoneCreationMode] Server set zone creation mode to: " + msg.active + " for player " + player.getName().getString());
         });
     }
 

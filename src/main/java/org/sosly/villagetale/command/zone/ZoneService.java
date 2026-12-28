@@ -420,6 +420,7 @@ public class ZoneService {
                     villager.getBrain().setMemory(MemoryModuleTypes.WORK_ZONE.get(), zoneId);
                 }
 
+                villager.recordAssignments();
                 return Result.success(Component.translatable(
                         String.format("%s.command.zone.villager_assigned", VillageTale.MOD_ID), zone.getName()));
             }
@@ -462,6 +463,7 @@ public class ZoneService {
             }
         }
 
+        villager.recordAssignments();
         if (!removed) {
             return Result.failure(Component.translatable(
                     String.format("%s.command.zone.villager_not_assigned", VillageTale.MOD_ID)));

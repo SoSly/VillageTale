@@ -3,7 +3,6 @@ package org.sosly.villagetale.capability.village;
 import java.lang.ref.WeakReference;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -14,10 +13,13 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.capability.IVillageCapability;
+import org.sosly.villagetale.data.Resident;
+import org.sosly.villagetale.network.packets.clientbound.SyncVillageCapability;
 import org.sosly.villagetale.network.packets.clientbound.ZoneBoundary;
 import org.sosly.villagetale.zone.Zone;
 import org.sosly.villagetale.zone.type.MineEntrance;
@@ -32,7 +34,7 @@ public class VillageCapability implements IVillageCapability {
     private Map<ResourceLocation, Integer> ordinals = Collections.synchronizedMap(new HashMap<>());
     private String name;
     private Map<UUID, IVillageZone> zones = Collections.synchronizedMap(new HashMap<>());
-    private Set<UUID> villagers = Collections.synchronizedSet(new HashSet<>());
+    private final Map<UUID, Resident> residents = new HashMap<>();
     private Map<UUID, Permission> players = Collections.synchronizedMap(new HashMap<>());
     private WeakReference<LevelChunk> chunk;
 
@@ -98,6 +100,12 @@ public class VillageCapability implements IVillageCapability {
             zones.values().removeIf(child -> child.getType() instanceof Mineshaft shaft && zoneId.equals(shaft.entrance()));
         }
         zones.remove(zoneId);
+        residents.replaceAll((id, resident) -> {
+            if (zoneId.equals(resident.home())) {
+                return resident.withHome(null);
+            }
+            return zoneId.equals(resident.workplace()) ? resident.withWorkplace(null) : resident;
+        });
         markDirty();
         return true;
     }
@@ -112,27 +120,45 @@ public class VillageCapability implements IVillageCapability {
 
     @Override
     public Set<UUID> getVillagerUUIDs() {
-        return villagers;
+        return getResidents().keySet();
     }
 
     @Override
-    public void addVillagerByUUID(UUID villager) {
-        if (villagers.contains(villager)) {
+    public Map<UUID, Resident> getResidents() {
+        return Collections.unmodifiableMap(residents);
+    }
+
+    @Override
+    public void putResident(Resident resident) {
+        Resident previous = residents.put(resident.id(), resident);
+        if (resident.equals(previous)) {
             return;
         }
+        for (IVillageZone zone : getZones()) {
+            if (resident.assignedTo(zone.getUUID())) {
+                zone.addAssignedVillager(resident.id());
+            } else {
+                zone.removeAssignedVillager(resident.id());
+            }
+        }
+        residentsChanged();
+    }
 
-        villagers.add(villager);
+    private void residentsChanged() {
         markDirty();
+        LevelChunk owner = getChunk();
+        if (owner != null && owner.getLevel() instanceof ServerLevel server) {
+            SyncVillageCapability.residentsChanged(server, this);
+        }
     }
 
     @Override
     public boolean removeVillagerByUUID(UUID villager) {
-        if (!villagers.contains(villager)) {
+        if (residents.remove(villager) == null) {
             return false;
         }
-
-        villagers.remove(villager);
-        markDirty();
+        getZones().forEach(zone -> zone.removeAssignedVillager(villager));
+        residentsChanged();
         return true;
     }
 
@@ -153,7 +179,7 @@ public class VillageCapability implements IVillageCapability {
     }
 
     private void markDirty() {
-        LevelChunk chunk = this.chunk.get();
+        LevelChunk chunk = getChunk();
         if (chunk == null) {
             return;
         }
@@ -167,7 +193,7 @@ public class VillageCapability implements IVillageCapability {
         this.dimension = null;
         this.ordinals = null;
         this.zones = null;
-        this.villagers = null;
+        this.residents.clear();
         this.players = null;
         this.chunk = null;
     }
@@ -196,11 +222,7 @@ public class VillageCapability implements IVillageCapability {
         tag.put("zones", zoneList);
 
         ListTag villagerList = new ListTag();
-        for (UUID uuid : villagers) {
-            CompoundTag villagerTag = new CompoundTag();
-            villagerTag.putUUID("villager", uuid);
-            villagerList.add(villagerTag);
-        }
+        residents.values().forEach(resident -> villagerList.add(resident.serializeNBT()));
         tag.put("villagers", villagerList);
 
         ListTag playerList = new ListTag();
@@ -235,8 +257,8 @@ public class VillageCapability implements IVillageCapability {
         if (tag.contains("villagers")) {
             ListTag villagerList = tag.getList("villagers", 10);
             for (int i = 0; i < villagerList.size(); i++) {
-                UUID uuid = villagerList.getCompound(i).getUUID("villager");
-                villagers.add(uuid);
+                Resident resident = Resident.deserializeNBT(villagerList.getCompound(i));
+                residents.put(resident.id(), resident);
             }
         }
 

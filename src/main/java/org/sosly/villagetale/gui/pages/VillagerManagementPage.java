@@ -17,6 +17,7 @@ import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.gui.LedgerScreen;
 import org.sosly.villagetale.gui.components.LedgerIconButton;
 import org.sosly.villagetale.network.packets.serverbound.UpdateVillagerAssignment;
+import org.sosly.villagetale.network.packets.serverbound.UpdateVillagerAssignment.Field;
 import org.sosly.villagetale.profession.ProfessionRegistry;
 import org.sosly.villagetale.zone.type.Home;
 
@@ -345,10 +346,6 @@ public class VillagerManagementPage extends AbstractLedgerPage {
         }
 
         ResourceLocation newProfession = professions.get(currentProfessionIndex);
-        UUID homeZoneId = currentHomeZoneIndex >= 0 && currentHomeZoneIndex < homeZones.size()
-            ? homeZones.get(currentHomeZoneIndex).getUUID()
-            : null;
-
         updateWorkZones(villager);
         currentWorkZoneIndex = -1;
 
@@ -361,7 +358,7 @@ public class VillagerManagementPage extends AbstractLedgerPage {
 
         updateRecipeButtonVisibility();
 
-        UpdateVillagerAssignment.send(villagerEntityId, newProfession, homeZoneId, null, true);
+        UpdateVillagerAssignment.profession(villageId, villager.getUUID(), newProfession);
     }
 
     private void updateRecipeButtonVisibility() {
@@ -403,15 +400,10 @@ public class VillagerManagementPage extends AbstractLedgerPage {
             return;
         }
 
-        ResourceLocation profession = currentProfessionIndex >= 0 && currentProfessionIndex < professions.size()
-            ? professions.get(currentProfessionIndex)
-            : null;
-        UUID homeZoneId = homeZones.get(currentHomeZoneIndex).getUUID();
-        UUID workZoneId = currentWorkZoneIndex >= 0 && currentWorkZoneIndex < workZones.size()
-            ? workZones.get(currentWorkZoneIndex).getUUID()
-            : null;
-
-        UpdateVillagerAssignment.send(villagerEntityId, profession, homeZoneId, workZoneId, false);
+        Villager villager = getVillager();
+        if (villager != null) {
+            UpdateVillagerAssignment.assign(villageId, villager.getUUID(), Field.HOME, homeZones.get(currentHomeZoneIndex).getUUID());
+        }
     }
 
     private void cycleWorkZonePrevious() {
@@ -441,15 +433,10 @@ public class VillagerManagementPage extends AbstractLedgerPage {
             return;
         }
 
-        ResourceLocation profession = currentProfessionIndex >= 0 && currentProfessionIndex < professions.size()
-            ? professions.get(currentProfessionIndex)
-            : null;
-        UUID homeZoneId = currentHomeZoneIndex >= 0 && currentHomeZoneIndex < homeZones.size()
-            ? homeZones.get(currentHomeZoneIndex).getUUID()
-            : null;
-        UUID workZoneId = workZones.get(currentWorkZoneIndex).getUUID();
-
-        UpdateVillagerAssignment.send(villagerEntityId, profession, homeZoneId, workZoneId, false);
+        Villager villager = getVillager();
+        if (villager != null) {
+            UpdateVillagerAssignment.assign(villageId, villager.getUUID(), Field.WORKPLACE, workZones.get(currentWorkZoneIndex).getUUID());
+        }
     }
 
     private void openRecipeConfig() {

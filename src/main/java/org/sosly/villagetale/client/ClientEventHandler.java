@@ -8,7 +8,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
@@ -24,7 +23,6 @@ import org.sosly.villagetale.item.LedgerItem;
 @OnlyIn(Dist.CLIENT)
 @Mod.EventBusSubscriber(modid = VillageTale.MOD_ID, value = Dist.CLIENT)
 public class ClientEventHandler {
-    private static boolean wasActive = false;
 
     @SubscribeEvent
     public static void onClientDisconnect(ClientPlayerNetworkEvent.LoggingOut event) {
@@ -38,28 +36,18 @@ public class ClientEventHandler {
         }
 
         ZoneCreationManager manager = ZoneCreationManager.getInstance();
-        boolean isActive = manager.isActive();
-
-        if (isActive != wasActive) {
-            wasActive = isActive;
-        }
-
-        if (!isActive) {
+        if (!manager.isActive()) {
             return;
         }
 
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) {
+        if (!VillageDataManager.getInstance().canUse(mc.player, manager.getVillageId())
+                || !manager.getVillageId().equals(LedgerItem.getVillageUUID(mc.player.getMainHandItem()))) {
+            manager.cancel();
             return;
         }
-
         playAmbientSound(mc.player);
         createParticleSpark(mc.level, mc.player);
-
-        ItemStack mainHand = mc.player.getMainHandItem();
-        if (!(mainHand.getItem() instanceof LedgerItem)) {
-            manager.cancel();
-        }
     }
 
     private static void createParticleSpark(Level level, Player player) {
@@ -114,7 +102,8 @@ public class ClientEventHandler {
         }
 
         Player player = event.getEntity();
-        if (!(player.getMainHandItem().getItem() instanceof LedgerItem)) {
+        if (!VillageDataManager.getInstance().canUse(player, manager.getVillageId())) {
+            manager.cancel();
             return;
         }
 

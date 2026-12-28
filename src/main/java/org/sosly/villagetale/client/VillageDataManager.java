@@ -1,8 +1,11 @@
 package org.sosly.villagetale.client;
 
+import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.sosly.villagetale.api.capability.IVillageCapability;
+import org.sosly.villagetale.data.LedgerDetails;
+import org.sosly.villagetale.helper.LedgerAccess;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -12,6 +15,8 @@ import java.util.UUID;
 public class VillageDataManager {
     private static final VillageDataManager INSTANCE = new VillageDataManager();
     private final Map<UUID, IVillageCapability> villages = new HashMap<>();
+
+    private LedgerDetails details;
 
     private VillageDataManager() {
     }
@@ -28,7 +33,21 @@ public class VillageDataManager {
         return villages.get(villageId);
     }
 
+    public LedgerDetails details() {
+        return details;
+    }
+
+    public void setDetails(LedgerDetails details) {
+        this.details = details;
+    }
+
+    public boolean canUse(Player player, UUID id) {
+        return player != null && details != null && details.info().getVillageId().equals(id)
+                && details.dimension().equals(player.level().dimension().location()) && LedgerAccess.canUse(player, details.info());
+    }
+
     public void clear() {
+        details = null;
         villages.clear();
     }
 }

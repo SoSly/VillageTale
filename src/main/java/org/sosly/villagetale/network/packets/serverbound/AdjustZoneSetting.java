@@ -8,7 +8,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.capability.IVillageCapability;
-import org.sosly.villagetale.helper.VillagesHelper;
+import org.sosly.villagetale.helper.LedgerAccess;
 import org.sosly.villagetale.network.BasePacket;
 import org.sosly.villagetale.network.NetworkHandler;
 import org.sosly.villagetale.network.ServerPacketHandler;
@@ -53,9 +53,9 @@ public class AdjustZoneSetting extends BasePacket {
             if (player == null) {
                 return;
             }
-            IVillageCapability village = VillagesHelper.getVillageCapability(player.serverLevel(), msg.villageId);
+            IVillageCapability village = LedgerAccess.resolve(player, msg.villageId);
             if (village != null && msg.apply(village, player.getUUID())) {
-                SyncVillageCapability.send(player, village, player.server);
+                SyncVillageCapability.send(player, village);
             }
         });
     }

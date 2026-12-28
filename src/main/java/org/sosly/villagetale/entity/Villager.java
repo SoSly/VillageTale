@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -18,6 +19,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -67,6 +69,7 @@ import org.sosly.villagetale.capability.Capabilities;
 import org.sosly.villagetale.config.CommonConfig;
 import org.sosly.villagetale.data.LivingEntityFoodData;
 import org.sosly.villagetale.data.RecipeKnowledge;
+import org.sosly.villagetale.data.Resident;
 import org.sosly.villagetale.data.VillageInfo;
 import org.sosly.villagetale.data.VillagerActivityTotals;
 import org.sosly.villagetale.data.VillagerEventLog;
@@ -77,6 +80,7 @@ import org.sosly.villagetale.entity.ai.SensorTypes;
 import org.sosly.villagetale.entity.ai.behavior.TakeBreak;
 import org.sosly.villagetale.entity.ai.goals.VillagerGoalPackages;
 import org.sosly.villagetale.entity.ai.navigation.VillagerGroundPathNavigation;
+import org.sosly.villagetale.helper.VillagesHelper;
 import org.sosly.villagetale.network.packets.clientbound.VillagerEquipmentSync;
 import org.sosly.villagetale.network.packets.clientbound.VillagerProfessionSync;
 import org.sosly.villagetale.network.packets.clientbound.VillagerRecipesSync;
@@ -96,6 +100,7 @@ public class Villager extends PathfinderMob {
     private final List<ItemStack> pendingInventoryDrops = new ArrayList<>();
     private final RecipeKnowledge recipeKnowledge;
     private long lastRecipeCapacity;
+    private boolean restoreAssignments;
     private final VillagerStats stats;
     private final VillagerStatProgression statProgression = new VillagerStatProgression();
     private final VillagerEventLog eventLog = new VillagerEventLog();
@@ -236,6 +241,12 @@ public class Villager extends PathfinderMob {
 
     @Override
     public void tick() {
+        if (restoreAssignments && level() instanceof ServerLevel server) {
+            restoreAssignments = false;
+            getVillage().map(id -> VillagesHelper.getVillageCapability(server, id))
+                    .map(village -> village.getResidents().get(getUUID()))
+                    .ifPresent(resident -> applyAssignments(server, resident));
+        }
         if (!this.level().isClientSide()) {
             this.refreshRecipeCapacity();
             this.resizeInventory();
@@ -365,6 +376,7 @@ public class Villager extends PathfinderMob {
     public void readAdditionalSaveData(@NotNull CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         this.foodData.readAdditionalSaveData(tag);
+        restoreAssignments = tag.contains("VillageId");
         if (tag.contains("VillageId")) {
             UUID villageId = UUID.fromString(tag.getString("VillageId"));
             this.brain.setMemory(MemoryModuleTypes.VILLAGE.get(), villageId);
@@ -438,7 +450,9 @@ public class Villager extends PathfinderMob {
 
     @Override
     public void remove(@NotNull RemovalReason reason) {
-        clearVillage();
+        if (reason.shouldDestroy()) {
+            clearVillage();
+        }
         super.remove(reason);
     }
 
@@ -509,6 +523,11 @@ public class Villager extends PathfinderMob {
     }
 
     public void setProfession(ResourceLocation professionId) {
+        changeProfession(professionId);
+        recordAssignments();
+    }
+
+    private void changeProfession(ResourceLocation professionId) {
         IProfession profession = ProfessionRegistry.INSTANCE.getProfession(professionId).orElse(null);
         if (profession == null) {
             return;
@@ -542,6 +561,54 @@ public class Villager extends PathfinderMob {
         VillagerProfessionSync.sendToNearbyPlayers(this);
         if (professionChanged) {
             VillagerRecipesSync.sendToNearbyPlayers(this);
+        }
+    }
+
+    @Override
+    public void setCustomName(@Nullable Component name) {
+        super.setCustomName(name);
+        if (isAddedToWorld() && !restoreAssignments) {
+            recordAssignments();
+        }
+    }
+
+    public void recordAssignments() {
+        if (!(level() instanceof ServerLevel server)) {
+            return;
+        }
+        getVillage().map(id -> VillagesHelper.getVillageCapability(server, id))
+                .filter(village -> village.getVillagerUUIDs().contains(getUUID()))
+                .ifPresent(village -> village.putResident(resident()));
+    }
+
+    private Resident resident() {
+        return new Resident(getUUID(), getName().getString(), getProfession().getID(),
+                brain.getMemory(MemoryModuleTypes.HOME_ZONE.get()).orElse(null),
+                brain.getMemory(MemoryModuleTypes.WORK_ZONE.get()).orElse(null));
+    }
+
+    public void applyAssignments(ServerLevel server, Resident resident) {
+        Resident current = resident();
+        boolean changedProfession = !current.profession().equals(resident.profession());
+        if (changedProfession) {
+            changeProfession(resident.profession());
+        }
+        if (!Objects.equals(current.home(), resident.home())) {
+            brain.eraseMemory(MemoryModuleType.HOME);
+            brain.eraseMemory(MemoryModuleType.LAST_SLEPT);
+            brain.setMemory(MemoryModuleTypes.HOME_ZONE.get(), Optional.ofNullable(resident.home()));
+        }
+        if (changedProfession || !Objects.equals(current.workplace(), resident.workplace())) {
+            brain.eraseMemory(MemoryModuleTypes.WORK_POS.get());
+            brain.eraseMemory(MemoryModuleTypes.NEAREST_WORKSTATION.get());
+            brain.eraseMemory(MemoryModuleTypes.CURRENT_RECIPE.get());
+            brain.eraseMemory(MemoryModuleTypes.NEAREST_EMPTY_FARMLAND.get());
+            brain.eraseMemory(MemoryModuleTypes.NEAREST_HARVESTABLE_CROP.get());
+            brain.eraseMemory(MemoryModuleTypes.NEAREST_TILLABLE_SOIL.get());
+            brain.setMemory(MemoryModuleTypes.WORK_ZONE.get(), Optional.ofNullable(resident.workplace()));
+        }
+        if (!current.equals(resident)) {
+            refreshBrain(server);
         }
     }
 
@@ -597,13 +664,12 @@ public class Villager extends PathfinderMob {
             return;
         }
 
-        newVillageCapability.addVillagerByUUID(this.getUUID());
-
         this.brain.eraseMemory(MemoryModuleTypes.HOME_ZONE.get());
         this.brain.eraseMemory(MemoryModuleTypes.WORK_ZONE.get());
         this.brain.eraseMemory(MemoryModuleTypes.WORK_POS.get());
 
         this.brain.setMemory(MemoryModuleTypes.VILLAGE.get(), villageId);
+        newVillageCapability.putResident(resident());
         VillageTale.LOGGER.info("Villager {} assigned to village {}", this.getUUID(), villageId);
     }
 

@@ -10,21 +10,18 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraftforge.network.NetworkEvent;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.capability.IVillageCapability;
-import org.sosly.villagetale.api.capability.IVillagesCapability;
-import org.sosly.villagetale.capability.Capabilities;
-import org.sosly.villagetale.data.VillageInfo;
+import org.sosly.villagetale.helper.LedgerAccess;
 import org.sosly.villagetale.network.BasePacket;
 import org.sosly.villagetale.network.NetworkHandler;
 import org.sosly.villagetale.network.ServerPacketHandler;
 import org.sosly.villagetale.network.packets.clientbound.SyncVillageCapability;
+import org.sosly.villagetale.zone.type.AbstractZoneType;
 
 public class UpdateZoneFilters extends BasePacket {
     private final UUID villageId;
@@ -93,30 +90,8 @@ public class UpdateZoneFilters extends BasePacket {
                 return;
             }
 
-            ServerLevel level = player.serverLevel();
-            IVillagesCapability villagesCapability = level.getCapability(Capabilities.VILLAGES_CAPABILITY).orElse(null);
-            if (villagesCapability == null) {
-                player.sendSystemMessage(Component.literal("Failed to update zone filters: capability not found"));
-                return;
-            }
-
-            VillageInfo village = villagesCapability.getVillageById(msg.villageId);
-            if (village == null) {
-                player.sendSystemMessage(Component.literal("Village not found"));
-                return;
-            }
-
-            ChunkPos villageChunk = village.getVillageStartingChunk();
-            IVillageCapability villageCapability = level.getChunk(villageChunk.x, villageChunk.z)
-                    .getCapability(Capabilities.VILLAGE_CAPABILITY).orElse(null);
-
+            IVillageCapability villageCapability = LedgerAccess.resolve(player, msg.villageId);
             if (villageCapability == null) {
-                player.sendSystemMessage(Component.literal("Failed to update zone filters: capability not found"));
-                return;
-            }
-
-            if (!villageCapability.hasPermission(player.getUUID(), IVillageCapability.Permission.OWNER)) {
-                player.sendSystemMessage(Component.literal("You do not have permission to modify zones in this village"));
                 return;
             }
 
@@ -136,13 +111,14 @@ public class UpdateZoneFilters extends BasePacket {
                 msg.setEntityFilters(player, zone);
             }
 
-            SyncVillageCapability.send(player, villageCapability, player.server);
+            SyncVillageCapability.send(player, villageCapability);
         });
     }
 
     private void setItemFilters(ServerPlayer player, IVillageZone zone) {
-        if (!zone.getType().supportsItemFilters()) {
-            player.sendSystemMessage(Component.literal("This zone type does not support item filters"));
+        if (!(zone.getType() instanceof AbstractZoneType type) || !type.supportsItemFilters()
+                || !type.getItemFilter().getAllItemIds().containsAll(filters)) {
+            player.sendSystemMessage(Component.translatable("villagetale.ledger.invalid_filter"));
             return;
         }
 
@@ -155,8 +131,9 @@ public class UpdateZoneFilters extends BasePacket {
     }
 
     private void setEntityFilters(ServerPlayer player, IVillageZone zone) {
-        if (!zone.getType().supportsEntityFilters()) {
-            player.sendSystemMessage(Component.literal("This zone type does not support entity filters"));
+        if (!(zone.getType() instanceof AbstractZoneType type) || !type.supportsEntityFilters()
+                || !type.getEntityFilter().containsAll(filters)) {
+            player.sendSystemMessage(Component.translatable("villagetale.ledger.invalid_filter"));
             return;
         }
 

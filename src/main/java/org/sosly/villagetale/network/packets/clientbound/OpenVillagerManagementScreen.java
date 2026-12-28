@@ -129,7 +129,7 @@ public class OpenVillagerManagementScreen extends BasePacket {
         private static void handle(OpenVillagerManagementScreen msg) {
             ClientDataManager.cacheRecipes(msg.villagerEntityId, msg.recipeCapacity, new HashSet<>(msg.knownRecipes));
             Minecraft mc = Minecraft.getInstance();
-            VillagerManagementScreen screen = new VillagerManagementScreen(msg.villagerEntityId);
+            VillagerManagementScreen screen = new VillagerManagementScreen(msg.villagerEntityId, msg.villageId);
             screen.setLeftPage(new VillagerManagementPage(screen, msg.villagerEntityId, msg.villageId, msg.homeZoneId, msg.workZoneId, msg.activityLog));
             screen.setRightPage(new VillagerStatsPage(screen, msg.villageId, msg.health, msg.hunger, msg.physique, msg.endurance, msg.intellect, msg.activityLog));
             mc.setScreen(screen);

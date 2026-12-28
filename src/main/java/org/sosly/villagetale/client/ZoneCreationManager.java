@@ -3,17 +3,14 @@ package org.sosly.villagetale.client;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.sosly.villagetale.api.IZoneShape;
-import org.sosly.villagetale.gui.LedgerScreen;
-import org.sosly.villagetale.gui.pages.VillageInfoPage;
-import org.sosly.villagetale.gui.pages.NewZonePage;
 import org.sosly.villagetale.network.packets.serverbound.SetZoneCreationMode;
 import org.sosly.villagetale.zone.shape.Box;
 import org.sosly.villagetale.zone.shape.Cylinder;
@@ -27,7 +24,8 @@ public class ZoneCreationManager {
     private CreationMode mode = CreationMode.INACTIVE;
     private UUID villageId;
     private BlockPos startPos;
-    private List<BlockPos> routeWaypoints = new ArrayList<>();
+    private final List<BlockPos> routeWaypoints = new ArrayList<>();
+    private Consumer<IZoneShape> selected;
 
     private ZoneCreationManager() {
     }
@@ -39,29 +37,9 @@ public class ZoneCreationManager {
         return instance;
     }
 
-    public void startBoxCreation(UUID villageId) {
-        this.mode = CreationMode.BOX_FIRST_CORNER;
-        this.villageId = villageId;
-        this.startPos = null;
-        updatePlayerPersistentData(true);
-    }
-
-    public void startPointCreation(UUID villageId) {
-        this.mode = CreationMode.POINT;
-        this.villageId = villageId;
-        this.startPos = null;
-        updatePlayerPersistentData(true);
-    }
-
-    public void startCylinderCreation(UUID villageId) {
-        this.mode = CreationMode.CYLINDER_CENTER;
-        this.villageId = villageId;
-        this.startPos = null;
-        updatePlayerPersistentData(true);
-    }
-
-    public void startRouteCreation(UUID villageId) {
-        this.mode = CreationMode.ROUTE_WAYPOINTS;
+    public void start(UUID villageId, CreationMode mode, Consumer<IZoneShape> selected) {
+        this.mode = mode;
+        this.selected = selected;
         this.villageId = villageId;
         this.startPos = null;
         this.routeWaypoints.clear();
@@ -95,15 +73,7 @@ public class ZoneCreationManager {
                 Math.max(startPos.getZ(), pos.getZ()) + 1
             );
 
-            Box shape = new Box(bounds);
-
-            Minecraft mc = Minecraft.getInstance();
-            if (mc != null) {
-                LedgerScreen screen = new LedgerScreen(Component.translatable("villagetale.gui.new_zone.title"));
-                screen.setLeftPage(new VillageInfoPage(screen, villageId));
-                screen.setRightPage(new NewZonePage(screen, villageId, shape));
-                mc.setScreen(screen);
-            }
+            finish(new Box(bounds));
 
             return true;
         }
@@ -112,15 +82,7 @@ public class ZoneCreationManager {
     }
 
     private boolean handlePointClick(BlockPos pos) {
-        Point shape = new Point(pos);
-
-        Minecraft mc = Minecraft.getInstance();
-        if (mc != null) {
-            LedgerScreen screen = new LedgerScreen(Component.translatable("villagetale.gui.new_zone.title"));
-            screen.setLeftPage(new VillageInfoPage(screen, villageId));
-            screen.setRightPage(new NewZonePage(screen, villageId, shape));
-            mc.setScreen(screen);
-        }
+        finish(new Point(pos));
 
         return true;
     }
@@ -147,15 +109,7 @@ public class ZoneCreationManager {
 
             int minY = Math.min(startPos.getY(), pos.getY());
             BlockPos baseCenter = new BlockPos(startPos.getX(), minY, startPos.getZ());
-            Cylinder shape = new Cylinder(baseCenter, radius, height);
-
-            Minecraft mc = Minecraft.getInstance();
-            if (mc != null) {
-                LedgerScreen screen = new LedgerScreen(Component.translatable("villagetale.gui.new_zone.title"));
-                screen.setLeftPage(new VillageInfoPage(screen, villageId));
-                screen.setRightPage(new NewZonePage(screen, villageId, shape));
-                mc.setScreen(screen);
-            }
+            finish(new Cylinder(baseCenter, radius, height));
 
             return true;
         }
@@ -183,16 +137,17 @@ public class ZoneCreationManager {
             shape.addPoint(waypoint);
         }
 
-        Minecraft mc = Minecraft.getInstance();
-        if (mc != null) {
-            LedgerScreen screen = new LedgerScreen(Component.translatable("villagetale.gui.new_zone.title"));
-            screen.setLeftPage(new VillageInfoPage(screen, villageId));
-            screen.setRightPage(new NewZonePage(screen, villageId, shape));
-            mc.setScreen(screen);
-        }
+        finish(shape);
+    }
+
+    private void finish(IZoneShape shape) {
+        Consumer<IZoneShape> callback = selected;
+        cancel();
+        callback.accept(shape);
     }
 
     public void cancel() {
+        this.selected = null;
         this.mode = CreationMode.INACTIVE;
         this.villageId = null;
         this.startPos = null;
@@ -205,6 +160,10 @@ public class ZoneCreationManager {
         if (mc != null && mc.getConnection() != null) {
             SetZoneCreationMode.send(isActive);
         }
+    }
+
+    public UUID getVillageId() {
+        return villageId;
     }
 
     public boolean isActive() {

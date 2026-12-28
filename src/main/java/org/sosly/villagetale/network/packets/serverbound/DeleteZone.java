@@ -2,16 +2,14 @@ package org.sosly.villagetale.network.packets.serverbound;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraftforge.network.NetworkEvent;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.capability.IVillageCapability;
-import org.sosly.villagetale.api.capability.IVillagesCapability;
-import org.sosly.villagetale.capability.Capabilities;
-import org.sosly.villagetale.data.VillageInfo;
+import org.sosly.villagetale.data.Resident;
+import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.helper.LedgerAccess;
 import org.sosly.villagetale.network.BasePacket;
 import org.sosly.villagetale.network.NetworkHandler;
 import org.sosly.villagetale.network.ServerPacketHandler;
@@ -68,30 +66,8 @@ public class DeleteZone extends BasePacket {
                 return;
             }
 
-            ServerLevel level = player.serverLevel();
-            IVillagesCapability villagesCapability = level.getCapability(Capabilities.VILLAGES_CAPABILITY).orElse(null);
-            if (villagesCapability == null) {
-                player.sendSystemMessage(Component.literal("Failed to delete zone: capability not found"));
-                return;
-            }
-
-            VillageInfo village = villagesCapability.getVillageById(msg.villageId);
-            if (village == null) {
-                player.sendSystemMessage(Component.literal("Village not found"));
-                return;
-            }
-
-            ChunkPos villageChunk = village.getVillageStartingChunk();
-            IVillageCapability villageCapability = level.getChunk(villageChunk.x, villageChunk.z)
-                .getCapability(Capabilities.VILLAGE_CAPABILITY).orElse(null);
-
+            IVillageCapability villageCapability = LedgerAccess.resolve(player, msg.villageId);
             if (villageCapability == null) {
-                player.sendSystemMessage(Component.literal("Failed to delete zone: capability not found"));
-                return;
-            }
-
-            if (!villageCapability.hasPermission(player.getUUID(), IVillageCapability.Permission.OWNER)) {
-                player.sendSystemMessage(Component.literal("You do not have permission to delete zones in this village"));
                 return;
             }
 
@@ -110,11 +86,18 @@ public class DeleteZone extends BasePacket {
                 return;
             }
 
-            villageCapability.removeZone(msg.zoneId);
-            player.sendSystemMessage(Component.literal("Zone deleted: " + zone.getName()));
+            if (!villageCapability.removeZone(msg.zoneId)) {
+                return;
+            }
+            for (UUID id : zone.getAssignedVillagers()) {
+                Resident resident = villageCapability.getResidents().get(id);
+                if (resident != null && player.serverLevel().getEntity(id) instanceof Villager villager) {
+                    villager.applyAssignments(player.serverLevel(), resident);
+                }
+            }
 
             RemoveZoneBoundary.sendToPlayer(player, msg.zoneId);
-            SyncVillageCapability.send(player, villageCapability, player.server);
+            SyncVillageCapability.send(player, villageCapability);
         });
     }
 
