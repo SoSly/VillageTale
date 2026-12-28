@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import org.sosly.villagetale.api.IProfession;
 import org.sosly.villagetale.api.IVillageZone;
+import org.sosly.villagetale.api.IZoneType;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.profession.ProfessionRegistry;
 import org.sosly.villagetale.zone.type.AbstractZoneType;
@@ -37,14 +38,7 @@ public record LedgerDetails(VillageInfo info, ResourceLocation dimension, Compou
             CompoundTag details = new CompoundTag();
             details.put("jobs", ids(ProfessionRegistry.INSTANCE.getProfessions().stream()
                     .filter(job -> job.isValidWorkZone(zone)).map(IProfession::getID).toList()));
-            if (zone.getType() instanceof AbstractZoneType type) {
-                if (type.supportsItemFilters()) {
-                    details.put("items", ids(type.getItemFilter().getAllItemIds()));
-                }
-                if (type.supportsEntityFilters()) {
-                    details.put("entities", ids(type.getEntityFilter()));
-                }
-            }
+            writeFilters(zone.getType(), details);
             if (zone.getType() instanceof Home) {
                 details.putInt("count", zone.getShape().getPOIs(pos -> level.getBlockState(pos)
                         .getOptionalValue(BedBlock.PART).orElse(null) == BedPart.HEAD).size());
@@ -54,6 +48,18 @@ public record LedgerDetails(VillageInfo info, ResourceLocation dimension, Compou
             zones.put(zone.getUUID().toString(), details);
         }
         return new LedgerDetails(info, level.dimension().location(), zones);
+    }
+
+    private static void writeFilters(IZoneType zoneType, CompoundTag details) {
+        if (!(zoneType instanceof AbstractZoneType type)) {
+            return;
+        }
+        if (type.supportsItemFilters()) {
+            details.put("items", ids(type.getItemFilter().getAllItemIds()));
+        }
+        if (type.supportsEntityFilters()) {
+            details.put("entities", ids(type.getEntityFilter()));
+        }
     }
 
     private static ListTag ids(Collection<ResourceLocation> values) {
