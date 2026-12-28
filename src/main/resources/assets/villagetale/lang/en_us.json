@@ -260,7 +260,6 @@
   "villagetale.talk.endurance.high": "I can go all day!",
   "villagetale.talk.inventory": "Can I see your inventory?",
   "villagetale.talk.more": "Anything else?",
-  "villagetale.talk.move": "Click a stack to move it.",
   "villagetale.talk.ask_known": "What can you make?",
   "villagetale.talk.ask_teach": "I'd like to teach you.",
   "villagetale.talk.recipes": "Known recipes (%s of %s)",
