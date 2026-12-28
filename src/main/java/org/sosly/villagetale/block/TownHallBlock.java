@@ -39,6 +39,9 @@ import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.api.capability.IVillagesCapability;
 import org.sosly.villagetale.api.IVillageZone;
 import net.minecraft.world.level.ChunkPos;
+import org.sosly.villagetale.block.TownHallLedgerState.Action;
+import org.sosly.villagetale.block.TownHallLedgerState.Input;
+import org.sosly.villagetale.block.TownHallLedgerState.Transition;
 import org.sosly.villagetale.capability.Capabilities;
 import org.sosly.villagetale.data.VillageInfo;
 import org.sosly.villagetale.helper.LedgerAccess;
@@ -107,12 +110,22 @@ public class TownHallBlock extends Block implements EntityBlock {
                 villager -> villager.getFollowingPlayer().filter(player.getUUID()::equals).isPresent());
     }
 
+    private static Input ledgerInput(Player player, InteractionHand hand) {
+        ItemStack held = player.getItemInHand(hand);
+        if (held.getItem() instanceof LedgerItem) {
+            return Input.LEDGER;
+        }
+        if (!held.isEmpty() || hand != InteractionHand.MAIN_HAND) {
+            return Input.OTHER;
+        }
+        return player.isShiftKeyDown() ? Input.SNEAK_EMPTY_HAND : Input.EMPTY_HAND;
+    }
+
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        ItemStack held = player.getItemInHand(hand);
-        boolean occupied = state.getValue(HAS_BOOK);
-        boolean emptyHand = held.isEmpty() && hand == InteractionHand.MAIN_HAND;
-        if (!(held.getItem() instanceof LedgerItem) && !(occupied && emptyHand)) {
+        TownHallLedgerState current = state.getValue(HAS_BOOK) ? TownHallLedgerState.OCCUPIED : TownHallLedgerState.EMPTY;
+        Transition transition = current.interact(ledgerInput(player, hand));
+        if (transition.action() == Action.PASS) {
             return InteractionResult.PASS;
         }
         if (level.isClientSide) {
@@ -134,18 +147,31 @@ public class TownHallBlock extends Block implements EntityBlock {
             player.sendSystemMessage(Component.translatable("villagetale.ledger.denied"));
             return InteractionResult.CONSUME;
         }
-        if (!occupied && hall.placeLedger(held, id)) {
-            level.setBlockAndUpdate(pos, state.setValue(HAS_BOOK, true));
-            level.playSound(null, pos, SoundEvents.BOOK_PUT, SoundSource.BLOCKS, 1F, 1F);
-            assignFollowers(server, mayor, village);
-        } else if (!held.isEmpty()) {
-            player.sendSystemMessage(Component.translatable("villagetale.townhall.occupied"));
-        } else if (player.isShiftKeyDown()) {
-            player.setItemInHand(hand, hall.takeLedger());
-            level.setBlockAndUpdate(pos, state.setValue(HAS_BOOK, false));
-            LedgerSession.ledgerRemoved(server, pos);
-        } else if (hall.hasLedgerFor(id) && village.containsChunk(player.chunkPosition())) {
-            LedgerSession.openAtHall(mayor, capability, pos);
+        BlockState next = state.setValue(HAS_BOOK, transition.next() == TownHallLedgerState.OCCUPIED);
+        switch (transition.action()) {
+            case PLACE -> {
+                if (!hall.placeLedger(player.getItemInHand(hand), id)) {
+                    player.sendSystemMessage(Component.translatable("villagetale.townhall.occupied"));
+                    return InteractionResult.CONSUME;
+                }
+                level.setBlockAndUpdate(pos, next);
+                level.playSound(null, pos, SoundEvents.BOOK_PUT, SoundSource.BLOCKS, 1F, 1F);
+                assignFollowers(server, mayor, village);
+            }
+            case REJECT -> player.sendSystemMessage(Component.translatable("villagetale.townhall.occupied"));
+            case RETRIEVE -> {
+                player.setItemInHand(hand, hall.takeLedger());
+                level.setBlockAndUpdate(pos, next);
+                LedgerSession.ledgerRemoved(server, pos);
+            }
+            case OPEN -> {
+                if (hall.hasLedgerFor(id) && village.containsChunk(player.chunkPosition())) {
+                    LedgerSession.openAtHall(mayor, capability, pos);
+                }
+            }
+            default -> {
+                return InteractionResult.PASS;
+            }
         }
         return InteractionResult.CONSUME;
     }
