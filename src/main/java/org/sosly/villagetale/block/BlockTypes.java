@@ -4,6 +4,7 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.block.SoundType;
@@ -33,6 +34,12 @@ public class BlockTypes {
             .strength(2.5F)
             .sound(SoundType.WOOD)));
 
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+        DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, VillageTale.MOD_ID);
+
+    public static final RegistryObject<BlockEntityType<TownHallBlockEntity>> TOWNHALL_ENTITY = BLOCK_ENTITIES.register("townhall",
+        () -> BlockEntityType.Builder.of(TownHallBlockEntity::new, TOWNHALL.get()).build(null));
+
     private static <T extends Block> RegistryObject<T> registerBlock(String name, Supplier<T> block) {
         RegistryObject<T> toReturn = BLOCKS.register(name, block);
         registerBlockItem(name, toReturn);
@@ -52,6 +59,7 @@ public class BlockTypes {
 
     public static void register(IEventBus eventBus) {
         BLOCKS.register(eventBus);
+        BLOCK_ENTITIES.register(eventBus);
         ITEMS.register(eventBus);
     }
 }

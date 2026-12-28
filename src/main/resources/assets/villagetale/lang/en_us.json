@@ -146,7 +146,7 @@
   "villagetale.zone.numbered": "%s #%d",
   "block.villagetale.townhall": "Town Hall",
   "item.villagetale.ledger": "Ledger",
-  "villagetale.ledger.outside": "Hold your linked Ledger inside your village to manage it. You can hire new villagers anywhere.",
+  "villagetale.ledger.outside": "Use your linked Ledger inside your village to manage it. You can hire new villagers anywhere.",
   "villagetale.ledger.denied": "Only the mayor can manage this village.",
   "villagetale.ledger.name_taken": "That village name is taken. Choose another name.",
   "villagetale.ledger.invalid_filter": "That filter is no longer available. Choose another entry.",
@@ -216,6 +216,9 @@
   "villagetale.ledger.previous": "Previous page",
   "villagetale.ledger.page": "%s of %s",
   "villagetale.village.default_name": "%s's Village",
+  "villagetale.townhall.unlinked": "This Town Hall is not connected to a village.",
+  "villagetale.townhall.occupied": "Sneak and use an empty hand to retrieve the Ledger first.",
+  "villagetale.townhall.assigned": "Assigned %s villager(s) to %s.",
   "villagetale.townhall.already_exists": "Cannot place Town Hall. %s already has a Town Hall at %s",
   "villagetale.townhall.too_close": "Cannot create village this close to another village (minimum 30 chunks distance required)",
 

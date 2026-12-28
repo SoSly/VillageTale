@@ -21,7 +21,6 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Vector3f;
 import org.sosly.villagetale.VillageTale;
-import org.sosly.villagetale.item.LedgerItem;
 
 @OnlyIn(Dist.CLIENT)
 @Mod.EventBusSubscriber(modid = VillageTale.MOD_ID, value = Dist.CLIENT)
@@ -53,8 +52,7 @@ public class ClientEventHandler {
     }
 
     private static boolean canSelect(Player player, UUID villageId) {
-        return VillageDataManager.getInstance().canUse(player, villageId)
-                && villageId.equals(LedgerItem.getVillageUUID(player.getMainHandItem()));
+        return VillageDataManager.getInstance().inVillage(player, villageId);
     }
 
     private static void createParticleSpark(Level level, Player player) {
@@ -107,23 +105,18 @@ public class ClientEventHandler {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
-        if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
-            return;
-        }
         Player player = mc.player;
-        if (!canSelect(player, manager.getVillageId())) {
+        if (!canSelect(player, manager.getVillageId()) || player.isShiftKeyDown()) {
+            event.setCanceled(true);
             manager.cancel();
             return;
         }
-        if (!player.level().getWorldBorder().isWithinBounds(hit.getBlockPos())) {
+        if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK
+                || !player.level().getWorldBorder().isWithinBounds(hit.getBlockPos())) {
             return;
         }
 
         event.setCanceled(true);
-        if (player.isCrouching() && manager.getMode() == ZoneCreationManager.CreationMode.ROUTE_WAYPOINTS) {
-            manager.finalizeRoute();
-            return;
-        }
         if (manager.handleClick(hit.getBlockPos())) {
             playClickEffects(player, hit.getBlockPos());
         }

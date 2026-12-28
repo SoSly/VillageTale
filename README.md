@@ -34,8 +34,9 @@ Your villagers aren't machines. They wake up hungry, eat breakfast, work through
 1. Craft a Mayor's Ledger to manage your village
 2. Build a Town Hall to establish your village
 3. Hire vanilla villagers by right-clicking them with the Ledger
-4. Create zones for work, homes, and storage
-5. Watch your village come to life!
+4. Lead your recruits to the Town Hall and right-click it with the Ledger. Placing the book links it to the village and assigns your followers.
+5. Right-click the placed Ledger with an empty hand to open it, or sneak-right-click to take it with you.
+6. Choose **Add Zone** in the Ledger to mark work, home, and storage areas. You can leave the book on the Town Hall while you survey. Sneak-right-click to cancel any selection. To finish a Route, right-click its last waypoint again.
 
 ## Requirements
 - **Minecraft:** 1.20.1

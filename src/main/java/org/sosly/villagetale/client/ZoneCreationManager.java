@@ -11,7 +11,8 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.sosly.villagetale.api.IZoneShape;
-import org.sosly.villagetale.network.packets.serverbound.SetZoneCreationMode;
+import org.sosly.villagetale.helper.LedgerSession.Mode;
+import org.sosly.villagetale.network.packets.serverbound.SetLedgerMode;
 import org.sosly.villagetale.zone.shape.Box;
 import org.sosly.villagetale.zone.shape.Cylinder;
 import org.sosly.villagetale.zone.shape.Point;
@@ -43,7 +44,7 @@ public class ZoneCreationManager {
         this.villageId = villageId;
         this.startPos = null;
         this.routeWaypoints.clear();
-        updatePlayerPersistentData(true);
+        sendMode(Mode.SURVEYING);
     }
 
     public boolean handleClick(BlockPos pos) {
@@ -118,47 +119,41 @@ public class ZoneCreationManager {
     }
 
     private boolean handleRouteClick(BlockPos pos) {
-        routeWaypoints.add(pos);
+        if (routeWaypoints.isEmpty() || !pos.equals(routeWaypoints.get(routeWaypoints.size() - 1))) {
+            routeWaypoints.add(pos);
+            return true;
+        }
+        Route route = new Route();
+        routeWaypoints.forEach(route::addPoint);
+        finish(route);
         return true;
-    }
-
-    public void finalizeRoute() {
-        if (mode != CreationMode.ROUTE_WAYPOINTS) {
-            return;
-        }
-
-        if (routeWaypoints.isEmpty()) {
-            cancel();
-            return;
-        }
-
-        Route shape = new Route();
-        for (BlockPos waypoint : routeWaypoints) {
-            shape.addPoint(waypoint);
-        }
-
-        finish(shape);
     }
 
     private void finish(IZoneShape shape) {
         Consumer<IZoneShape> callback = selected;
-        cancel();
+        reset(Mode.BROWSING);
         callback.accept(shape);
     }
 
     public void cancel() {
+        if (isActive()) {
+            reset(Mode.CLOSED);
+        }
+    }
+
+    private void reset(Mode next) {
         this.selected = null;
         this.mode = CreationMode.INACTIVE;
         this.villageId = null;
         this.startPos = null;
         this.routeWaypoints.clear();
-        updatePlayerPersistentData(false);
+        sendMode(next);
     }
 
-    private void updatePlayerPersistentData(boolean isActive) {
+    private void sendMode(Mode next) {
         Minecraft mc = Minecraft.getInstance();
         if (mc != null && mc.getConnection() != null) {
-            SetZoneCreationMode.send(isActive);
+            SetLedgerMode.send(next);
         }
     }
 

@@ -18,6 +18,8 @@ import org.sosly.villagetale.data.LedgerDetails;
 import org.sosly.villagetale.data.Resident;
 import org.sosly.villagetale.gui.ledger.LedgerMenu.Choice;
 import org.sosly.villagetale.gui.ledger.Register.Row;
+import org.sosly.villagetale.helper.LedgerSession.Mode;
+import org.sosly.villagetale.network.packets.serverbound.SetLedgerMode;
 import org.sosly.villagetale.network.packets.serverbound.UpdateVillageInfo;
 import org.sosly.villagetale.network.packets.serverbound.UpdateVillagerAssignment;
 import org.sosly.villagetale.network.packets.serverbound.UpdateVillagerAssignment.Field;
@@ -56,8 +58,16 @@ public final class MayorsLedgerScreen extends LedgerSheet {
     }
 
     @Override
+    public void removed() {
+        super.removed();
+        if (!ZoneCreationManager.getInstance().isActive() && minecraft.getConnection() != null) {
+            SetLedgerMode.send(Mode.CLOSED);
+        }
+    }
+
+    @Override
     public void tick() {
-        if (!data.canUse(minecraft.player, id) || data.getVillageData(id) == null) {
+        if (!data.inVillage(minecraft.player, id) || data.getVillageData(id) == null) {
             onClose();
             return;
         }

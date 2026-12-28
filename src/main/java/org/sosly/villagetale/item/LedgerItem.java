@@ -19,7 +19,7 @@ import org.sosly.villagetale.data.ResidentRecord;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.event.VillagerInteractionHandler;
 import org.sosly.villagetale.helper.LedgerAccess;
-import org.sosly.villagetale.network.packets.clientbound.OpenVillageInfoScreen;
+import org.sosly.villagetale.helper.LedgerSession;
 import org.sosly.villagetale.network.packets.clientbound.OpenResidentRecord;
 import org.sosly.villagetale.network.packets.clientbound.SyncVillageCapability;
 
@@ -136,8 +136,7 @@ public class LedgerItem extends Item {
             return InteractionResult.FAIL;
         }
 
-        SyncVillageCapability.open(serverPlayer, villageCapability);
-        OpenVillageInfoScreen.send(serverPlayer, villageId);
+        LedgerSession.openHeld(serverPlayer, villageCapability, stack);
 
         return InteractionResult.SUCCESS;
     }

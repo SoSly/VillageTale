@@ -16,10 +16,11 @@ public final class LedgerAccess {
 
     public static boolean canUse(Player player, VillageInfo info) {
         return info != null && info.containsChunk(player.chunkPosition())
-                && (linked(player.getMainHandItem(), info.getVillageId()) || linked(player.getOffhandItem(), info.getVillageId()));
+                && (linked(player.getMainHandItem(), info.getVillageId()) || linked(player.getOffhandItem(), info.getVillageId())
+                || player instanceof ServerPlayer server && LedgerSession.canUse(server, info));
     }
 
-    private static boolean linked(ItemStack stack, UUID id) {
+    static boolean linked(ItemStack stack, UUID id) {
         return stack.getItem() instanceof LedgerItem && id.equals(LedgerItem.getVillageUUID(stack));
     }
 
@@ -45,7 +46,7 @@ public final class LedgerAccess {
     }
 
     @Nullable
-    private static IVillageCapability ownedVillage(ServerPlayer player, UUID id) {
+    public static IVillageCapability ownedVillage(ServerPlayer player, UUID id) {
         IVillageCapability village = VillagesHelper.getVillageCapability(player.serverLevel(), id);
         return village != null && id.equals(village.getUUID()) && village.hasPermission(player.getUUID(), IVillageCapability.Permission.OWNER)
                 ? village : null;

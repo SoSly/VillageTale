@@ -65,7 +65,7 @@ class ZoneCreationManagerTest {
             assertTrue(selections.isEmpty());
             manager.start(id, CreationMode.ROUTE_WAYPOINTS, selections::add);
             manager.handleClick(BlockPos.ZERO.above());
-            manager.finalizeRoute();
+            manager.handleClick(BlockPos.ZERO.above());
             assertEquals(List.of(BlockPos.ZERO.above()), ((Route) selections.get(0)).getPath());
         } finally {
             data.clear();

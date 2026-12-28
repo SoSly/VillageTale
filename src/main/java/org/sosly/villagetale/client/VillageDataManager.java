@@ -42,8 +42,12 @@ public class VillageDataManager {
     }
 
     public boolean canUse(Player player, UUID id) {
+        return inVillage(player, id) && LedgerAccess.canUse(player, details.info());
+    }
+
+    public boolean inVillage(Player player, UUID id) {
         return player != null && details != null && details.info().getVillageId().equals(id)
-                && details.dimension().equals(player.level().dimension().location()) && LedgerAccess.canUse(player, details.info());
+                && details.dimension().equals(player.level().dimension().location()) && details.info().containsChunk(player.chunkPosition());
     }
 
     public void clear() {

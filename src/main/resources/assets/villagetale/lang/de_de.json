@@ -112,6 +112,9 @@
   "block.villagetale.townhall": "Rathaus",
   "item.villagetale.ledger": "Hauptbuch",
   "villagetale.village.default_name": "%ss Dorf",
+  "villagetale.townhall.unlinked": "Dieses Rathaus gehört zu keinem Dorf.",
+  "villagetale.townhall.occupied": "Schleiche und klicke mit leerer Hand rechts, um zuerst das Buch zu nehmen.",
+  "villagetale.townhall.assigned": "%s Dorfbewohner wurden %s zugewiesen.",
   "villagetale.townhall.already_exists": "Kann Rathaus nicht platzieren. %s hat bereits ein Rathaus bei %s",
   "villagetale.townhall.too_close": "Kann kein Dorf so nah an einem anderen Dorf erstellen (mindestens 30 Chunks Abstand erforderlich)",
 

@@ -115,10 +115,52 @@ class ZoneSelectionInputTest {
         click(BlockPos.ZERO.east());
         manager.start(id, CreationMode.ROUTE_WAYPOINTS, selections::add);
         click(BlockPos.ZERO);
-        when(mc.player.isCrouching()).thenReturn(true);
         click(BlockPos.ZERO.above());
+        click(BlockPos.ZERO);
+        assertTrue(manager.isActive());
+        click(BlockPos.ZERO);
         assertEquals(List.of(Point.ID, Cylinder.ID, Route.ID), selections.stream().map(IZoneShape::getID).toList());
+        assertEquals(List.of(BlockPos.ZERO, BlockPos.ZERO.above(), BlockPos.ZERO), ((Route) selections.get(2)).getPath());
         assertFalse(manager.isActive());
+    }
+
+    @Test
+    void sneakUseCancelsEveryShapeEvenWhenLookingAtAir() {
+        for (CreationMode mode : List.of(CreationMode.POINT, CreationMode.BOX_FIRST_CORNER,
+                CreationMode.CYLINDER_CENTER, CreationMode.ROUTE_WAYPOINTS)) {
+            manager.start(id, mode, selections::add);
+            if (mode != CreationMode.POINT) {
+                manager.handleClick(BlockPos.ZERO);
+            }
+            when(mc.player.isShiftKeyDown()).thenReturn(true);
+            mc.hitResult = BlockHitResult.miss(Vec3.ZERO, Direction.UP, BlockPos.ZERO);
+            InteractionKeyMappingTriggered cancel = use();
+            ClientEventHandler.onZoneSelection(cancel);
+            verify(cancel).setCanceled(true);
+            assertFalse(manager.isActive());
+            assertTrue(selections.isEmpty());
+        }
+    }
+
+    @Test
+    void sneakUseOnTheLastWaypointCancelsInsteadOfFinishing() {
+        manager.start(id, CreationMode.ROUTE_WAYPOINTS, selections::add);
+        click(BlockPos.ZERO);
+        when(mc.player.isShiftKeyDown()).thenReturn(true);
+        click(BlockPos.ZERO);
+        assertFalse(manager.isActive());
+        assertTrue(selections.isEmpty());
+    }
+
+    @Test
+    void switchingSlotsAndSurveyingWithoutAHeldLedgerPreserveSelection() {
+        manager.start(id, CreationMode.BOX_FIRST_CORNER, selections::add);
+        click(BlockPos.ZERO);
+        when(mc.player.getMainHandItem()).thenReturn(ItemStack.EMPTY);
+        click(BlockPos.ZERO.east());
+        manager.start(id, CreationMode.POINT, selections::add);
+        click(BlockPos.ZERO);
+        assertEquals(List.of(Box.ID, Point.ID), selections.stream().map(IZoneShape::getID).toList());
     }
 
     @Test

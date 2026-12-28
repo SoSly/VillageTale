@@ -8,6 +8,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -17,11 +19,14 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.BlockHitResult;
@@ -36,14 +41,17 @@ import org.sosly.villagetale.api.IVillageZone;
 import net.minecraft.world.level.ChunkPos;
 import org.sosly.villagetale.capability.Capabilities;
 import org.sosly.villagetale.data.VillageInfo;
+import org.sosly.villagetale.helper.LedgerAccess;
+import org.sosly.villagetale.helper.LedgerSession;
 import org.sosly.villagetale.item.LedgerItem;
 import org.sosly.villagetale.zone.shape.Point;
 import org.sosly.villagetale.zone.type.TownHall;
 import org.sosly.villagetale.entity.Villager;
 import net.minecraft.world.phys.AABB;
 
-public class TownHallBlock extends Block {
+public class TownHallBlock extends Block implements EntityBlock {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+    public static final BooleanProperty HAS_BOOK = BlockStateProperties.HAS_BOOK;
 
     private static final VoxelShape NORTH_SOUTH_WALLS = Shapes.or(
         Block.box(2, 2, 4, 3, 14, 12), Block.box(13, 2, 4, 14, 14, 12));
@@ -60,7 +68,12 @@ public class TownHallBlock extends Block {
 
     public TownHallBlock(Properties properties) {
         super(properties);
-        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
+        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(HAS_BOOK, false));
+    }
+
+    @Override
+    public TownHallBlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new TownHallBlockEntity(pos, state);
     }
 
     @Override
@@ -85,75 +98,67 @@ public class TownHallBlock extends Block {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, HAS_BOOK);
     }
 
     private List<Villager> findFollowerVillagers(ServerLevel level, Player player) {
         AABB searchArea = player.getBoundingBox().inflate(32.0D);
-        return level.getEntitiesOfClass(Villager.class, searchArea, villager ->
-            villager.getFollowingPlayer().orElse(null) != null &&
-            villager.getFollowingPlayer().get().equals(player.getUUID())
-        );
+        return level.getEntitiesOfClass(Villager.class, searchArea,
+                villager -> villager.getFollowingPlayer().filter(player.getUUID()::equals).isPresent());
     }
 
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        ItemStack heldItem = player.getItemInHand(hand);
-        if (!(heldItem.getItem() instanceof LedgerItem)) {
+        ItemStack held = player.getItemInHand(hand);
+        boolean occupied = state.getValue(HAS_BOOK);
+        boolean emptyHand = held.isEmpty() && hand == InteractionHand.MAIN_HAND;
+        if (!(held.getItem() instanceof LedgerItem) && !(occupied && emptyHand)) {
             return InteractionResult.PASS;
         }
-
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
         }
-
-        if (!(level instanceof ServerLevel serverLevel)) {
+        if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer mayor)
+                || !(level.getBlockEntity(pos) instanceof TownHallBlockEntity hall)) {
             return InteractionResult.FAIL;
         }
-
-        if (!(player instanceof ServerPlayer serverPlayer)) {
-            return InteractionResult.FAIL;
+        VillageInfo village = server.getCapability(Capabilities.VILLAGES_CAPABILITY)
+                .map(villages -> villages.getVillageAt(new ChunkPos(pos))).orElse(null);
+        if (village == null || !pos.equals(village.getTownHallPos())) {
+            player.sendSystemMessage(Component.translatable("villagetale.townhall.unlinked"));
+            return InteractionResult.CONSUME;
         }
-
-        IVillagesCapability villagesCapability = serverLevel.getCapability(Capabilities.VILLAGES_CAPABILITY).orElse(null);
-        if (villagesCapability == null) {
-            return InteractionResult.FAIL;
+        UUID id = village.getVillageId();
+        IVillageCapability capability = LedgerAccess.ownedVillage(mayor, id);
+        if (capability == null) {
+            player.sendSystemMessage(Component.translatable("villagetale.ledger.denied"));
+            return InteractionResult.CONSUME;
         }
-
-        VillageInfo village = villagesCapability.getVillageAt(new ChunkPos(pos));
-        if (village == null || village.getTownHallPos() == null || !village.getTownHallPos().equals(pos)) {
-            player.sendSystemMessage(Component.literal("This Town Hall is not connected to a village"));
-            return InteractionResult.SUCCESS;
+        if (!occupied && hall.placeLedger(held, id)) {
+            level.setBlockAndUpdate(pos, state.setValue(HAS_BOOK, true));
+            level.playSound(null, pos, SoundEvents.BOOK_PUT, SoundSource.BLOCKS, 1F, 1F);
+            assignFollowers(server, mayor, village);
+        } else if (!held.isEmpty()) {
+            player.sendSystemMessage(Component.translatable("villagetale.townhall.occupied"));
+        } else if (player.isShiftKeyDown()) {
+            player.setItemInHand(hand, hall.takeLedger());
+            level.setBlockAndUpdate(pos, state.setValue(HAS_BOOK, false));
+            LedgerSession.ledgerRemoved(server, pos);
+        } else if (hall.hasLedgerFor(id) && village.containsChunk(player.chunkPosition())) {
+            LedgerSession.openAtHall(mayor, capability, pos);
         }
+        return InteractionResult.CONSUME;
+    }
 
-        ChunkPos villageChunk = village.getVillageStartingChunk();
-        IVillageCapability villageCapability = serverLevel.getChunk(villageChunk.x, villageChunk.z)
-            .getCapability(Capabilities.VILLAGE_CAPABILITY).orElse(null);
-
-        if (villageCapability == null) {
-            return InteractionResult.FAIL;
+    private void assignFollowers(ServerLevel level, ServerPlayer player, VillageInfo village) {
+        List<Villager> followers = findFollowerVillagers(level, player);
+        for (Villager follower : followers) {
+            follower.setVillage(village.getVillageId());
+            follower.setFollowingPlayer(null);
         }
-
-        if (!villageCapability.hasPermission(player.getUUID(), IVillageCapability.Permission.OWNER)) {
-            player.sendSystemMessage(Component.literal("You do not have permission to manage this village"));
-            return InteractionResult.SUCCESS;
-        }
-
-        List<Villager> followers = findFollowerVillagers(serverLevel, player);
         if (!followers.isEmpty()) {
-            int assignedCount = 0;
-            for (Villager follower : followers) {
-                follower.setVillage(village.getVillageId());
-                follower.setFollowingPlayer(null);
-                assignedCount++;
-            }
-            player.sendSystemMessage(Component.literal("Assigned " + assignedCount + " villager(s) to " + village.getVillageName()));
+            player.sendSystemMessage(Component.translatable("villagetale.townhall.assigned", followers.size(), village.getVillageName()));
         }
-
-        LedgerItem.setVillageUUID(heldItem, village.getVillageId());
-        player.sendSystemMessage(Component.literal("Ledger bound to " + village.getVillageName()));
-
-        return InteractionResult.SUCCESS;
     }
 
     @Override
@@ -168,6 +173,9 @@ public class TownHallBlock extends Block {
             return;
         }
 
+        if (level.getBlockEntity(pos) instanceof TownHallBlockEntity hall) {
+            popResource(level, pos, hall.takeLedger());
+        }
         IVillagesCapability villagesCapability = serverLevel.getCapability(Capabilities.VILLAGES_CAPABILITY).orElse(null);
         if (villagesCapability == null) {
             super.onRemove(state, level, pos, newState, isMoving);
@@ -180,6 +188,7 @@ public class TownHallBlock extends Block {
             return;
         }
 
+        LedgerSession.townHallRemoved(serverLevel, village.getVillageId());
         village.setTownHallPos(null);
         removeTownHallZone(serverLevel, village);
         VillageTale.LOGGER.info("Removed town hall at {} from village {}", pos, village.getVillageName());

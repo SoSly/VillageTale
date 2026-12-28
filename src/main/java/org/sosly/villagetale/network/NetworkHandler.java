@@ -4,7 +4,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 import org.sosly.villagetale.VillageTale;
-import org.sosly.villagetale.network.packets.clientbound.OpenVillageInfoScreen;
+import org.sosly.villagetale.network.packets.clientbound.SetLedgerScreen;
 import org.sosly.villagetale.network.packets.clientbound.OpenVillagerConversionScreen;
 import org.sosly.villagetale.network.packets.clientbound.OpenResidentRecord;
 import org.sosly.villagetale.network.packets.clientbound.RemoveZoneBoundary;
@@ -19,7 +19,7 @@ import org.sosly.villagetale.network.packets.serverbound.ConvertVillager;
 import org.sosly.villagetale.network.packets.serverbound.CreateZone;
 import org.sosly.villagetale.network.packets.serverbound.DeleteZone;
 import org.sosly.villagetale.network.packets.serverbound.EndVillagerConversation;
-import org.sosly.villagetale.network.packets.serverbound.SetZoneCreationMode;
+import org.sosly.villagetale.network.packets.serverbound.SetLedgerMode;
 import org.sosly.villagetale.network.packets.serverbound.UpdateVillageInfo;
 import org.sosly.villagetale.network.packets.serverbound.UpdateVillagerAssignment;
 import org.sosly.villagetale.network.packets.serverbound.UpdateVillagerRecipes;
@@ -27,7 +27,7 @@ import org.sosly.villagetale.network.packets.serverbound.UpdateZoneFilters;
 import org.sosly.villagetale.network.packets.serverbound.UpdateZoneName;
 
 public class NetworkHandler {
-    private static final String PROTOCOL_VERSION = "7";
+    private static final String PROTOCOL_VERSION = "8";
     private static final ResourceLocation CHANNEL_NAME = new ResourceLocation(VillageTale.MOD_ID, "main");
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(CHANNEL_NAME, () -> PROTOCOL_VERSION,
@@ -64,8 +64,8 @@ public class NetworkHandler {
         CHANNEL.registerMessage(packetId++, SyncVillageCapability.class,
                 SyncVillageCapability::encode, SyncVillageCapability::decode, SyncVillageCapability::handle);
 
-        CHANNEL.registerMessage(packetId++, OpenVillageInfoScreen.class,
-                OpenVillageInfoScreen::encode, OpenVillageInfoScreen::decode, OpenVillageInfoScreen::handle);
+        CHANNEL.registerMessage(packetId++, SetLedgerScreen.class,
+                SetLedgerScreen::encode, SetLedgerScreen::decode, SetLedgerScreen::handle);
 
         CHANNEL.registerMessage(packetId++, UpdateZoneName.class,
                 UpdateZoneName::encode, UpdateZoneName::decode, UpdateZoneName::handle);
@@ -79,8 +79,8 @@ public class NetworkHandler {
         CHANNEL.registerMessage(packetId++, RemoveZoneBoundary.class,
                 RemoveZoneBoundary::encode, RemoveZoneBoundary::decode, RemoveZoneBoundary::handle);
 
-        CHANNEL.registerMessage(packetId++, SetZoneCreationMode.class,
-                SetZoneCreationMode::encode, SetZoneCreationMode::decode, SetZoneCreationMode::handle);
+        CHANNEL.registerMessage(packetId++, SetLedgerMode.class,
+                SetLedgerMode::encode, SetLedgerMode::decode, SetLedgerMode::handle);
 
         CHANNEL.registerMessage(packetId++, CreateZone.class,
                 CreateZone::encode, CreateZone::decode, CreateZone::handle);
