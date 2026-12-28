@@ -56,11 +56,6 @@ public final class MayorsLedgerScreen extends LedgerSheet {
     }
 
     @Override
-    int section() {
-        return current.ordinal();
-    }
-
-    @Override
     public void tick() {
         if (!data.canUse(minecraft.player, id) || data.getVillageData(id) == null) {
             onClose();
@@ -93,15 +88,19 @@ public final class MayorsLedgerScreen extends LedgerSheet {
     }
 
     private void tabs() {
+        int selected = current.ordinal();
         int y = 11;
         for (Section section : Section.values()) {
             int index = section.ordinal();
             String label = tr(TABS[index]);
             int height = Math.min(77, font.width(label) + 10);
-            int start = section == current ? 363 : 369;
             int top = y;
-            Control tab = control(start, top, 390 - start, height, label, () -> switchTo(section),
-                    (graphics, hover) -> LedgerArt.tab(graphics, font, index, section(), top, height, label));
+            if (section == current) {
+                draw(graphics -> LedgerArt.book(graphics, selected));
+            }
+            draw(graphics -> LedgerArt.tab(graphics, font, index, selected, top, height, label));
+            int start = section == current ? 363 : 369;
+            Control tab = control(start, top, 390 - start, height, label, () -> switchTo(section), (graphics, hover) -> { });
             tab.highlight = false;
             tab.tip = true;
             y += height + 2;

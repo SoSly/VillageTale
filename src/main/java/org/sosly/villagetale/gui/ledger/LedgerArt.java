@@ -1,6 +1,5 @@
 package org.sosly.villagetale.gui.ledger;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.math.Axis;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -30,7 +29,6 @@ final class LedgerArt {
     }
 
     static void book(GuiGraphics graphics, int section) {
-        RenderSystem.enableBlend();
         graphics.blit(BOOKS[section], 0, 0, 0, 0, WIDTH, HEIGHT, WIDTH, HEIGHT);
     }
 

@@ -1,5 +1,6 @@
 package org.sosly.villagetale.gui.ledger;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -54,8 +55,6 @@ abstract class LedgerSheet extends Screen {
     }
 
     abstract void layout();
-
-    abstract int section();
 
     @Override
     protected void init() {
@@ -329,7 +328,7 @@ abstract class LedgerSheet extends Screen {
         graphics.pose().pushPose();
         graphics.pose().translate(left, top, 0);
         graphics.pose().scale(scale, scale, 1);
-        LedgerArt.book(graphics, section());
+        RenderSystem.enableBlend();
         writing.forEach(content -> content.accept(graphics));
         super.render(graphics, mouseX, mouseY, partialTick);
         updatePointer(menu == null && children().stream().anyMatch(child -> child instanceof Control button && button.link && button.isHovered()));
