@@ -76,7 +76,7 @@ abstract class LedgerSheet extends Screen {
         held = null;
         menu = null;
         refresh();
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1F));
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1F, 0.5F));
     }
 
     private void rebuild() {
