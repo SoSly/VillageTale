@@ -86,7 +86,6 @@ public final class ResidentRecordScreen extends LedgerSheet {
     }
 
     private void stats(Resident resident) {
-        title(tr("resident_record"));
         table(new int[]{LEFT, LEFT + 118, RIGHT}, false);
         fact(0, tr("profession"), MayorsLedgerScreen.profession(resident.profession()));
         assignment(1, "work_zone", resident.workplace(), resident.requiresWorkplace());
@@ -131,7 +130,6 @@ public final class ResidentRecordScreen extends LedgerSheet {
     }
 
     private void log() {
-        title(Component.translatable("villagetale.gui.villager_log.title").getString());
         table(new int[]{LEFT, RIGHT}, false);
         if (record.log().isEmpty()) {
             label(Component.translatable("villagetale.gui.villager_log.empty").getString(), LEFT, TOP, RIGHT - LEFT, FAINT);

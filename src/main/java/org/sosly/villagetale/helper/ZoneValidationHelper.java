@@ -1,11 +1,30 @@
 package org.sosly.villagetale.helper;
 
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.phys.AABB;
+import org.sosly.villagetale.api.IZoneShape;
 import org.sosly.villagetale.data.VillageInfo;
+import org.sosly.villagetale.zone.shape.Cylinder;
+import org.sosly.villagetale.zone.shape.Route;
 
 public class ZoneValidationHelper {
+
+    public static Optional<Component> validateSelection(VillageInfo village, LevelHeightAccessor level, IZoneShape shape) {
+        AABB bounds = shape.getBounds();
+        if (shape instanceof Route route && route.getPath().isEmpty()
+                || shape instanceof Cylinder cylinder && (cylinder.getRadius() < 1 || cylinder.getHeight() < 1)
+                || bounds.getXsize() < 1 || bounds.getYsize() < 1 || bounds.getZsize() < 1) {
+            return Optional.of(Component.translatable("villagetale.ledger.invalid_zone"));
+        }
+        if (!isBoxWithinBoundary(village, bounds) || bounds.minY < level.getMinBuildHeight() || bounds.maxY > level.getMaxBuildHeight()) {
+            return Optional.of(Component.translatable("villagetale.command.zone.outside_boundary"));
+        }
+        return Optional.empty();
+    }
 
     public static boolean isPositionWithinBoundary(VillageInfo village, BlockPos pos) {
         if (village == null || pos == null) {

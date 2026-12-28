@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import org.lwjgl.glfw.GLFW;
 import org.sosly.villagetale.gui.components.NoShadowEditBox;
+import org.sosly.villagetale.gui.ledger.LedgerArt.ActionIcon;
 import org.sosly.villagetale.gui.ledger.LedgerMenu.Choice;
 
 import static org.sosly.villagetale.gui.ledger.LedgerArt.BLUE;
@@ -23,13 +24,18 @@ import static org.sosly.villagetale.gui.ledger.LedgerArt.FOOT;
 import static org.sosly.villagetale.gui.ledger.LedgerArt.HEIGHT;
 import static org.sosly.villagetale.gui.ledger.LedgerArt.INK;
 import static org.sosly.villagetale.gui.ledger.LedgerArt.LEFT;
+import static org.sosly.villagetale.gui.ledger.LedgerArt.RED;
 import static org.sosly.villagetale.gui.ledger.LedgerArt.RIGHT;
 import static org.sosly.villagetale.gui.ledger.LedgerArt.ROW;
 import static org.sosly.villagetale.gui.ledger.LedgerArt.TOP;
 import static org.sosly.villagetale.gui.ledger.LedgerArt.WIDTH;
 
 abstract class LedgerSheet extends Screen {
+    static final int HEADER = 19;
+    private static final int LINE_WIDTH = 179;
+    private static final int PAIRED_LINE_WIDTH = 155;
     private final List<Consumer<GuiGraphics>> writing = new ArrayList<>();
+    private int lineWidth;
     private NoShadowEditBox field;
     private String original;
     private Consumer<String> save;
@@ -83,6 +89,7 @@ abstract class LedgerSheet extends Screen {
         setFocused(null);
         clearWidgets();
         writing.clear();
+        lineWidth = LINE_WIDTH;
         dirty = false;
         menu = null;
         layout();
@@ -128,15 +135,48 @@ abstract class LedgerSheet extends Screen {
         draw(graphics -> text(graphics, value, x + 5, y + 4, width - 10, color));
     }
 
-    final void title(String title) {
-        draw(graphics -> {
-            graphics.pose().pushPose();
-            float size = Math.min(1.25F, 132F / Math.max(1, font.width(title)));
-            graphics.pose().translate(RIGHT, 22, 0);
-            graphics.pose().scale(size, size, 1);
-            graphics.drawString(font, title, -font.width(title), 0, INK, false);
-            graphics.pose().popPose();
-        });
+    record Action(String label, ActionIcon icon, Runnable press) {}
+
+    final void actions(Action... actions) {
+        if (actions.length == 0) {
+            return;
+        }
+        lineWidth = actions.length > 1 ? PAIRED_LINE_WIDTH : LINE_WIDTH;
+        int gap = 5;
+        int limit = (RIGHT - LEFT - lineWidth) / actions.length - gap;
+        int right = RIGHT;
+        for (int i = actions.length - 1; i >= 0; i--) {
+            Action action = actions[i];
+            int indent = action.icon() == null ? 2 : 14;
+            int labelWidth = font.width(action.label());
+            int width = Math.min(limit, indent + labelWidth + 2);
+            int x = right - width;
+            int ink = action.icon() == ActionIcon.DELETE ? RED : BLUE;
+            Control button = control(x, HEADER, width, ROW, action.label(), action.press(), (graphics, hover) -> {
+                if (action.icon() != null) {
+                    action.icon().draw(graphics, x + 2, HEADER + 3, hover);
+                }
+                fit(graphics, action.label(), x + indent, HEADER + 4, width - indent - 2, ink);
+            });
+            button.highlight = action.icon() == null;
+            button.tip = labelWidth > width - indent - 2;
+            button.link = true;
+            right = x - gap;
+        }
+    }
+
+    final void confirm(String prompt, Runnable yes, Runnable no) {
+        lineWidth = PAIRED_LINE_WIDTH;
+        int x = LEFT + lineWidth + 6;
+        draw(graphics -> fit(graphics, prompt, x, HEADER + 4, RIGHT - x - 64, RED));
+        confirmationChoice(RIGHT - 60, Component.translatable("gui.yes").getString(), RED, yes);
+        confirmationChoice(RIGHT - 30, Component.translatable("gui.no").getString(), BLUE, no);
+    }
+
+    private void confirmationChoice(int x, String label, int ink, Runnable press) {
+        Control choice = control(x, HEADER, 30, ROW, label, press,
+                (graphics, hover) -> fit(graphics, label, x + 4, HEADER + 4, 22, ink));
+        choice.tip = font.width(label) > 22;
     }
 
     final void table(int[] columns, boolean headings) {
@@ -169,7 +209,7 @@ abstract class LedgerSheet extends Screen {
         save = onSave;
         if (field == null) {
             int indent = onChange == null ? 4 : 15;
-            field = new NoShadowEditBox(font, LEFT + indent, 23, onChange == null ? 171 : 145, 10, Component.literal(prompt));
+            field = new NoShadowEditBox(font, LEFT + indent, 23, onChange == null ? lineWidth - 8 : 145, 10, Component.literal(prompt));
             field.setMaxLength(onChange == null ? 64 : 128);
             field.setTextColor(BLUE);
             field.setValue(value);
@@ -185,13 +225,13 @@ abstract class LedgerSheet extends Screen {
         }
         addRenderableWidget(field);
         draw(graphics -> {
-            for (int i = 0; i < 179; i += 6) {
+            for (int i = 0; i < lineWidth; i += 6) {
                 graphics.fill(LEFT + i, 35, LEFT + i + 3, 36, 0xFF315982);
             }
             if (onChange != null && field.getValue().isEmpty() && !field.isFocused()) {
                 text(graphics, prompt, LEFT + 15, 23, 145, FAINT);
             }
-            if (mouseX >= LEFT && mouseX < LEFT + 179 && mouseY >= 18 && mouseY < 36 && font.width(field.getValue()) > field.getWidth()) {
+            if (mouseX >= LEFT && mouseX < LEFT + lineWidth && mouseY >= 18 && mouseY < 36 && font.width(field.getValue()) > field.getWidth()) {
                 tooltip = field.getValue();
             }
         });
@@ -400,7 +440,7 @@ abstract class LedgerSheet extends Screen {
             }
             return true;
         }
-        if (field != null && my >= 18 && my < 36 && mx >= LEFT && mx < LEFT + (save == null ? 161 : 179)) {
+        if (field != null && my >= 18 && my < 36 && mx >= LEFT && mx < LEFT + (save == null ? 161 : lineWidth)) {
             mx = Math.max(field.getX(), Math.min(field.getX() + field.getWidth() - 1, mx));
             my = field.getY();
         } else if (field != null && field.isFocused()) {
