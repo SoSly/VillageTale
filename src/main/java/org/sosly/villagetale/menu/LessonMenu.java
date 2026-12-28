@@ -24,6 +24,7 @@ import org.sosly.villagetale.event.VillagerInteractionHandler;
 
 public final class LessonMenu extends ItemMenu {
     public static final int CHANGE_RECIPE = 1;
+    public static final int RECIPE_Y = 45;
     public enum Result { NONE, INVALID, RESTRICTED, KNOWN, FULL, LEARNED }
 
     private final LessonStation station;
@@ -48,7 +49,7 @@ public final class LessonMenu extends ItemMenu {
         int height = station.type() == RecipeType.CRAFTING ? 3 : 1;
         inputs = new TransientCraftingContainer(this, width, height);
         for (int i = 0; i < inputs.getContainerSize(); i++) {
-            addSlot(new Slot(inputs, i, 53 + (i % width - width / 2) * 18, 40 + (i / width - height / 2) * 18));
+            addSlot(new Slot(inputs, i, 53 + (i % width - width / 2) * 18, RECIPE_Y + (i / width - height / 2) * 18));
         }
         addPlayerInventory(inventory, 104);
         addDataSlot(response);
