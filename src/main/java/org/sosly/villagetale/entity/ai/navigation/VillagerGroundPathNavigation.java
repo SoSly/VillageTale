@@ -2,12 +2,15 @@ package org.sosly.villagetale.entity.ai.navigation;
 
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.PathFinder;
+import net.minecraft.world.phys.Vec3;
 import org.sosly.villagetale.api.capability.IVillagesCapability;
 import org.sosly.villagetale.capability.Capabilities;
 import org.sosly.villagetale.data.VillageInfo;
@@ -45,6 +48,33 @@ public class VillagerGroundPathNavigation extends GroundPathNavigation {
             return;
         }
         super.tick();
+    }
+
+    @Override
+    protected boolean canUpdatePath() {
+        return super.canUpdatePath() || mob.onClimbable();
+    }
+
+    @Override
+    protected void followThePath() {
+        if (!mob.onClimbable() && !level.getBlockState(path.getNextNodePos()).is(BlockTags.CLIMBABLE)) {
+            super.followThePath();
+            return;
+        }
+        Vec3 target = path.getNextEntityPos(mob);
+        if (mob.position().closerThan(target, 0.1D)) {
+            path.advance();
+        }
+        doStuckDetection(mob.position());
+    }
+
+    public boolean isDescendingScaffolding() {
+        if (isDone()) {
+            return false;
+        }
+        BlockPos target = path.getNextNodePos();
+        return target.getX() == mob.getBlockX() && target.getZ() == mob.getBlockZ()
+                && target.getY() < mob.getY() && level.getBlockState(target).is(Blocks.SCAFFOLDING);
     }
 
     private boolean leavesVillage(@Nullable VillageInfo village) {
