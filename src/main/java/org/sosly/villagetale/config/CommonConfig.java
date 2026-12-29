@@ -36,6 +36,11 @@ public class CommonConfig {
             .comment("Maximum number of recent events kept in each villager's activity log")
             .defineInRange("villagerEventLogCapacity", DEFAULT_VILLAGER_EVENT_LOG_CAPACITY, 10, Integer.MAX_VALUE);
 
+    private static final int DEFAULT_TOOL_REPLACEMENT_PERCENT = 20;
+    private static final ForgeConfigSpec.IntValue TOOL_REPLACEMENT_PERCENT = BUILDER
+            .comment("Remaining durability percentage at which workers request a replacement tool")
+            .defineInRange("toolReplacementPercent", DEFAULT_TOOL_REPLACEMENT_PERCENT, 0, 100);
+
     private static final int DEFAULT_INVENTORY_SCALE = 3;
     private static final ForgeConfigSpec.IntValue INVENTORY_SCALE = BUILDER
             .comment("Physique points per additional general inventory slot")
@@ -165,6 +170,7 @@ public class CommonConfig {
     public static double scanRadius;
     public static int villagerEventLogCapacity = DEFAULT_VILLAGER_EVENT_LOG_CAPACITY;
     public static volatile int inventoryScale = DEFAULT_INVENTORY_SCALE;
+    public static volatile int toolReplacementPercent = DEFAULT_TOOL_REPLACEMENT_PERCENT;
     public static volatile int recipeCapacityMultiplier = DEFAULT_RECIPE_CAPACITY_MULTIPLIER;
     public static volatile int uniqueMultiplier = DEFAULT_UNIQUE_MULTIPLIER;
     public static volatile double intellectMultiplier = DEFAULT_INTELLECT_MULTIPLIER;
@@ -209,6 +215,7 @@ public class CommonConfig {
         scanRadius = SCAN_RADIUS.get();
         villagerEventLogCapacity = VILLAGER_EVENT_LOG_CAPACITY.get();
         inventoryScale = INVENTORY_SCALE.get();
+        toolReplacementPercent = TOOL_REPLACEMENT_PERCENT.get();
         recipeCapacityMultiplier = RECIPE_CAPACITY_MULTIPLIER.get();
         uniqueMultiplier = UNIQUE_MULTIPLIER.get();
         intellectMultiplier = INTELLECT_MULTIPLIER.get();

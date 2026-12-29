@@ -23,6 +23,7 @@ import org.sosly.villagetale.entity.EntityTypes;
 import org.sosly.villagetale.entity.FishingBobber;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.ToolReplacements;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
 
@@ -213,6 +214,7 @@ public class CatchFish extends PhysicalWork {
             float pitch = 0.9F + level.getRandom().nextFloat() * 0.2F;
             level.playSound(null, villager.blockPosition(), SoundEvents.ITEM_BREAK, SoundSource.NEUTRAL, volume, pitch);
         }
+        ToolReplacements.afterUse(level, villager, rod);
     }
 
     private void generateFishingLoot(ServerLevel level, Villager villager) {

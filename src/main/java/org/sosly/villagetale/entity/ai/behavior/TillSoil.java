@@ -22,6 +22,7 @@ import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.config.CommonConfig;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.ToolReplacements;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
 
@@ -149,5 +150,6 @@ public class TillSoil extends PhysicalWork {
             tool.shrink(1);
             level.playSound(null, pos, SoundEvents.ITEM_BREAK, SoundSource.NEUTRAL, 1.0F, 1.0F);
         }
+        ToolReplacements.afterUse(level, villager, tool);
     }
 }

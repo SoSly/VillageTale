@@ -22,6 +22,7 @@ public record VillagerActivity(Type type, long timestamp, ResourceLocation ident
         return switch (identifier.getPath()) {
             case "has_work_zone", "has_tool", "is_item_in_storage" -> result.equals("missing");
             case "has_bed_in_home_zone", "where_should_i_craft", "is_fishable_water" -> result.equals("unavailable");
+            case "requisition" -> !result.equals("waiting");
             case "has_food" -> result.equals("empty");
             case "has_resource", "has_fuel" -> result.equals("low");
             case "is_hungry" -> result.equals("starving");

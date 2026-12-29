@@ -3,7 +3,6 @@ package org.sosly.villagetale.zone;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -32,19 +31,37 @@ public final class VillageStorage {
         this.village = village;
     }
 
-    public enum Use { RETRIEVE, DEPOSIT }
+    public enum Use { RETRIEVE, DEPOSIT, REQUISITION }
+
+    public IVillageZone workplace(UUID worker) {
+        Resident resident = village.getResidents().get(worker);
+        if (resident == null || resident.workplace() == null) {
+            return null;
+        }
+        return village.getZones().stream().filter(zone -> resident.workplace().equals(zone.getUUID())).findFirst().orElse(null);
+    }
+
+    private Stream<IVillageZone> communal(BlockPos origin) {
+        return village.getZones().stream().filter(zone -> Storage.ID.equals(zone.getType().getID()))
+                .sorted(Comparator.comparingDouble(zone -> origin.distSqr(zone.getStartPosition())));
+    }
 
     public Stream<IVillageZone> zones(UUID worker, BlockPos origin, Use use) {
-        List<IVillageZone> zones = village.getZones();
-        Resident resident = village.getResidents().get(worker);
-        Stream<IVillageZone> communal = zones.stream().filter(zone -> Storage.ID.equals(zone.getType().getID()))
-                .sorted(Comparator.comparingDouble(zone -> origin.distSqr(zone.getStartPosition())));
-        if (resident == null || resident.workplace() == null) {
-            return communal;
+        if (use == Use.REQUISITION) {
+            var order = village.getRequisitions().active(worker);
+            if (order == null) {
+                return Stream.empty();
+            }
+            if (order.atWorkplace()) {
+                return village.getZones().stream().filter(zone -> order.workplace().equals(zone.getUUID()));
+            }
+            return communal(origin);
         }
-        Stream<IVillageZone> local = zones.stream().filter(zone -> resident.workplace().equals(zone.getUUID()))
-                .filter(zone -> use == Use.RETRIEVE || zone.getConfiguration(ZoneSetting.DEPOSIT_LOCALLY.id()) == 1);
-        return Stream.concat(local, communal);
+        IVillageZone local = workplace(worker);
+        if (local == null || use == Use.DEPOSIT && local.getConfiguration(ZoneSetting.DEPOSIT_LOCALLY.id()) != 1) {
+            return communal(origin);
+        }
+        return Stream.concat(Stream.of(local), communal(origin));
     }
 
     public static Set<BlockPos> containers(ServerLevel level, IVillageZone zone) {

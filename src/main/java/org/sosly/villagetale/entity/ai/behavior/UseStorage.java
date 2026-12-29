@@ -71,9 +71,12 @@ abstract class UseStorage extends VillagerBehavior {
         }
         if (claimed == null) {
             VillageStorage storage = StorageRoute.storage(level, villager);
-            if (storage == null || !storage.accessible(level, villager.getUUID(), target, use)
-                    || !storage.claim(target, villager.getUUID(), gameTime)) {
+            if (storage == null || !storage.accessible(level, villager.getUUID(), target, use)) {
                 finished = true;
+                return;
+            }
+            if (!storage.claim(target, villager.getUUID(), gameTime)) {
+                finished = use != Use.REQUISITION;
                 return;
             }
             claimed = storage;

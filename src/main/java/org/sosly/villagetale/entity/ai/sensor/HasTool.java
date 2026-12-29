@@ -1,17 +1,17 @@
 package org.sosly.villagetale.entity.ai.sensor;
 
 import com.google.common.collect.ImmutableSet;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.item.ItemStack;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.IWantedItem;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.entity.ai.StorageSearch;
+import org.sosly.villagetale.entity.ai.ToolReplacements;
+import org.sosly.villagetale.entity.ai.ToolReplacements.Status;
 
 public class HasTool extends VillagerSensor {
 
@@ -22,61 +22,36 @@ public class HasTool extends VillagerSensor {
     @Override
     protected void doTick(ServerLevel level, Villager villager) {
         List<IWantedItem> requiredTools = villager.getProfession().getTools();
-
         if (requiredTools.isEmpty()) {
             return;
         }
-
-        List<IWantedItem> missingTools = findMissingTools(villager, requiredTools);
-        observe(level, villager, missingTools.isEmpty() ? "ready" : "missing");
-        boolean hasExistingWant = villager.getBrain().hasMemoryValue(MemoryModuleTypes.WANTED_ITEM.get());
-
-        if (!hasExistingWant) {
-            for (IWantedItem tool : missingTools) {
-                if (StorageSearch.request(villager.getBrain(), tool, level.getGameTime())) {
-                    VillageTale.LOGGER.debug("HasTool set WANTED_ITEM to PROFESSION_TOOL for villager {}", villager.getId());
-                    return;
-                }
+        var brain = villager.getBrain();
+        boolean missing = false;
+        boolean waiting = false;
+        for (IWantedItem tool : requiredTools) {
+            Status status = ToolReplacements.check(level, villager, tool);
+            if (status == Status.WAITING) {
+                waiting = true;
             }
+            if (status != Status.MISSING) {
+                continue;
+            }
+            missing = true;
+            if (!brain.hasMemoryValue(MemoryModuleTypes.WANTED_ITEM.get()) && StorageSearch.request(brain, tool, level.getGameTime())) {
+                VillageTale.LOGGER.debug("HasTool set WANTED_ITEM to PROFESSION_TOOL for villager {}", villager.getId());
+            }
+        }
+        if (missing) {
+            observe(level, villager, "missing");
             return;
         }
-
-        if (missingTools.isEmpty()) {
-            IWantedItem currentWant = villager.getBrain().getMemory(MemoryModuleTypes.WANTED_ITEM.get()).orElse(null);
-            if (currentWant != null && isToolWant(currentWant, requiredTools)) {
-                villager.getBrain().eraseMemory(MemoryModuleTypes.WANTED_ITEM.get());
-                VillageTale.LOGGER.debug("HasTool cleared WANTED_ITEM for villager {}", villager.getId());
-            }
+        if (!waiting) {
+            observe(level, villager, "ready");
         }
-    }
-
-    private List<IWantedItem> findMissingTools(Villager villager, List<IWantedItem> requiredTools) {
-        List<IWantedItem> missing = new ArrayList<>();
-        for (IWantedItem tool : requiredTools) {
-            if (!hasTool(villager, tool)) {
-                missing.add(tool);
-            }
+        if (brain.getMemory(MemoryModuleTypes.WANTED_ITEM.get()).filter(requiredTools::contains).isPresent()) {
+            brain.eraseMemory(MemoryModuleTypes.WANTED_ITEM.get());
+            VillageTale.LOGGER.debug("HasTool cleared WANTED_ITEM for villager {}", villager.getId());
         }
-        return missing;
-    }
-
-    private boolean hasTool(Villager villager, IWantedItem requiredTool) {
-        for (int i = 0; i < villager.getInventory().getContainerSize(); i++) {
-            ItemStack stack = villager.getInventory().getItem(i);
-            if (!stack.isEmpty() && requiredTool.getMatcher().test(stack)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean isToolWant(IWantedItem currentWant, List<IWantedItem> requiredTools) {
-        for (IWantedItem tool : requiredTools) {
-            if (currentWant.equals(tool)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     @Override

@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.sosly.villagetale.config.CommonConfig;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.ToolReplacements;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.structure.ConstructionSite;
 import org.sosly.villagetale.structure.StructurePlan;
@@ -143,6 +144,7 @@ public class BuildBlock extends PhysicalWork {
             original.spawnAfterBreak(level, pos, held, false);
         }
         held.hurtAndBreak(1, villager, worker -> worker.broadcastBreakEvent(InteractionHand.MAIN_HAND));
+        ToolReplacements.afterUse(level, villager, held);
         applyWorkExhaustion(villager, WORK_EXHAUSTION);
         if (!succeeds(villager, CommonConfig.treeDifficultyMultiplier)) {
             villager.hurt(level.damageSources().generic(), 1);

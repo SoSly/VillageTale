@@ -28,6 +28,7 @@ import org.jetbrains.annotations.NotNull;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.ToolReplacements;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
 
@@ -142,6 +143,7 @@ public class ShearAnimal extends AnimalWork {
             return;
         }
         shears.hurtAndBreak(1, villager, v -> v.broadcastBreakEvent(InteractionHand.MAIN_HAND));
+        ToolReplacements.afterUse(level, villager, shears);
         if (!tendingSucceeds(villager, targetSheep)) {
             return;
         }

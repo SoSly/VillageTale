@@ -44,12 +44,13 @@ public final class StorageRoute {
         }
     }
 
-    public static VillageStorage storage(ServerLevel level, Villager villager) {
+    public static IVillageCapability village(ServerLevel level, Villager villager) {
         UUID villageId = villager.getBrain().getMemory(MemoryModuleTypes.VILLAGE.get()).orElse(null);
-        if (villageId == null) {
-            return null;
-        }
-        IVillageCapability village = VillagesHelper.getVillageCapability(level, villageId);
+        return villageId == null ? null : VillagesHelper.getVillageCapability(level, villageId);
+    }
+
+    public static VillageStorage storage(ServerLevel level, Villager villager) {
+        IVillageCapability village = village(level, villager);
         return village == null ? null : village.getStorage();
     }
 

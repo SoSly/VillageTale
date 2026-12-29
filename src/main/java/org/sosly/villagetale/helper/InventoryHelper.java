@@ -2,11 +2,14 @@ package org.sosly.villagetale.helper;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.IWantedItem;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.StorageRoute;
+import org.sosly.villagetale.profession.professions.Porter;
 
 import java.util.HashMap;
 import java.util.List;
@@ -17,7 +20,7 @@ public class InventoryHelper {
     private static final int FOOD_TO_KEEP = 3;
 
     public static Map<ResourceLocation, Integer> limitDepositToSurplus(Villager villager, Map<ResourceLocation, Integer> requested) {
-        if (ItemMatcher.resourcesToKeep(villager) != ItemMatcher.RECIPE_INGREDIENTS) {
+        if (!(villager.getProfession() instanceof Porter) && ItemMatcher.resourcesToKeep(villager) != ItemMatcher.RECIPE_INGREDIENTS) {
             return requested;
         }
 
@@ -29,6 +32,10 @@ public class InventoryHelper {
 
     public static Map<ResourceLocation, Integer> itemsToDeposit(Villager villager) {
         Map<ResourceLocation, Integer> counts = itemCounts(villager.getInventory());
+        ItemStack cargo = reservedCargo(villager);
+        if (!cargo.isEmpty()) {
+            counts.computeIfPresent(BuiltInRegistries.ITEM.getKey(cargo.getItem()), (id, count) -> Math.max(0, count - cargo.getCount()));
+        }
         List<IWantedItem> tools = ItemMatcher.PROFESSION_TOOL.getFor(villager);
         ItemMatcher matcher = ItemMatcher.resourcesToKeep(villager);
         List<IWantedItem> resources = matcher.getFor(villager);
@@ -55,6 +62,15 @@ public class InventoryHelper {
             }
         }
         return deposits;
+    }
+
+    public static ItemStack reservedCargo(Villager villager) {
+        if (!(villager.getProfession() instanceof Porter) || !(villager.level() instanceof ServerLevel level)) {
+            return ItemStack.EMPTY;
+        }
+        var village = StorageRoute.village(level, villager);
+        var order = village == null ? null : village.getRequisitions().active(villager.getUUID());
+        return order == null ? ItemStack.EMPTY : order.cargo();
     }
 
     private static int reserveIngredients(ItemStack stack, int count, List<IWantedItem> ingredients, Map<IWantedItem, Integer> reserved) {

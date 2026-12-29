@@ -3,6 +3,7 @@ package org.sosly.villagetale.helper;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -226,12 +227,18 @@ public class ContainerHelper {
             BlockPos containerPos,
             Container inventory,
             Map<ResourceLocation, Integer> itemsToDeposit) {
-        
+        return tryDepositFromInventory(level, containerPos, inventory, itemsToDeposit, ItemStack.EMPTY, stack -> { });
+    }
+
+    public static Map<ResourceLocation, Integer> tryDepositFromInventory(
+            ServerLevel level, BlockPos containerPos, Container inventory,
+            Map<ResourceLocation, Integer> itemsToDeposit, ItemStack cargo, Consumer<ItemStack> onDeposit) {
         if (itemsToDeposit == null || itemsToDeposit.isEmpty()) {
             return new HashMap<>();
         }
 
         Map<ResourceLocation, Integer> remaining = new HashMap<>(itemsToDeposit);
+        int reserved = cargo.getCount();
 
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             ItemStack stack = inventory.getItem(slot);
@@ -245,11 +252,14 @@ public class ContainerHelper {
                 continue;
             }
 
-            int deposited = depositItemToContainer(level, containerPos, stack, wantedAmount);
+            int keep = reserved > 0 && ItemStack.isSameItemSameTags(stack, cargo) ? Math.min(stack.getCount(), reserved) : 0;
+            reserved -= keep;
+            int deposited = depositItemToContainer(level, containerPos, stack, Math.min(wantedAmount, stack.getCount() - keep));
             if (deposited <= 0) {
                 continue;
             }
 
+            onDeposit.accept(stack.copyWithCount(deposited));
             stack.shrink(deposited);
             int leftover = wantedAmount - deposited;
 

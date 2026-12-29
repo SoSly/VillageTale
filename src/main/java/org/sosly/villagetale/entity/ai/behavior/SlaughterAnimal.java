@@ -17,6 +17,7 @@ import org.jetbrains.annotations.NotNull;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.ToolReplacements;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
 
@@ -146,6 +147,7 @@ public class SlaughterAnimal extends AnimalWork {
             targetAnimal.setHealth(targetAnimal.getHealth() / 2.0F);
         }
         axe.hurtAndBreak(1, villager, v -> v.broadcastBreakEvent(InteractionHand.MAIN_HAND));
+        ToolReplacements.afterUse(level, villager, axe);
         applyWorkExhaustion(villager, WORK_EXHAUSTION);
         if (!success) {
             villager.hurt(level.damageSources().mobAttack(targetAnimal), FAILURE_DAMAGE);

@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import org.sosly.villagetale.profession.professions.Commoner;
+import org.sosly.villagetale.profession.professions.Porter;
 
 public record Resident(UUID id, String name, ResourceLocation profession, @Nullable UUID home, @Nullable UUID workplace,
                        @Nullable BlockPos bed) {
@@ -39,11 +40,15 @@ public record Resident(UUID id, String name, ResourceLocation profession, @Nulla
     }
 
     public boolean requiresWorkplace() {
-        return !Commoner.ID.equals(profession);
+        return !Commoner.ID.equals(profession) && !Porter.ID.equals(profession);
+    }
+
+    public boolean unemployed() {
+        return Commoner.ID.equals(profession) || requiresWorkplace() && workplace == null;
     }
 
     public boolean needsAttention() {
-        return home == null || !requiresWorkplace() || workplace == null;
+        return home == null || unemployed();
     }
 
     public CompoundTag serializeNBT() {
