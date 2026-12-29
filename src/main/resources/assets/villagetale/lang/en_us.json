@@ -201,6 +201,7 @@
   "villagetale.ledger.waypoints": "Waypoints",
   "villagetale.ledger.waypoint": "Waypoint",
   "villagetale.ledger.assigned": "Assigned",
+  "villagetale.ledger.deposit_locally": "Deposit Surplus Locally",
   "villagetale.ledger.assignments": "Assignments",
   "villagetale.ledger.animal_filters": "Animal Filters",
   "villagetale.ledger.item_filters": "Item Filters",

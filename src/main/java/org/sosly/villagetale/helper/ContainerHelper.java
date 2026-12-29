@@ -25,10 +25,7 @@ public class ContainerHelper {
         BlockState blockState = level.getBlockState(containerPos);
         
         if (blockState.getBlock() instanceof ChestBlock chestBlock) {
-            Container container = ChestBlock.getContainer(chestBlock, blockState, level, containerPos, false);
-            if (container != null) {
-                return container;
-            }
+            return ChestBlock.getContainer(chestBlock, blockState, level, containerPos, false);
         }
         
         BlockEntity blockEntity = level.getBlockEntity(containerPos);
@@ -76,16 +73,14 @@ public class ContainerHelper {
             return 0;
         }
 
-        for (int i = 0; i < container.getContainerSize(); i++) {
+        int taken = 0;
+        for (int i = 0; i < container.getContainerSize() && taken < maxAmount; i++) {
             ItemStack stack = container.getItem(i);
             if (!stack.isEmpty() && itemMatcher.test(stack)) {
-                int taken = transferToVillager(container, i, maxAmount, inventory);
-                if (taken > 0) {
-                    return taken;
-                }
+                taken += transferToVillager(container, i, maxAmount - taken, inventory);
             }
         }
-        return 0;
+        return taken;
     }
 
     public static ItemStack extractItemFromContainer(ServerLevel level, BlockPos containerPos, ItemStack targetItem) {

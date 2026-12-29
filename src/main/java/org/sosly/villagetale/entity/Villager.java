@@ -595,6 +595,9 @@ public class Villager extends PathfinderMob {
             brain.eraseMemory(MemoryModuleTypes.NEAREST_EMPTY_FARMLAND.get());
             brain.eraseMemory(MemoryModuleTypes.NEAREST_HARVESTABLE_CROP.get());
             brain.eraseMemory(MemoryModuleTypes.NEAREST_TILLABLE_SOIL.get());
+            brain.eraseMemory(MemoryModuleTypes.FOUND_ITEM.get());
+            brain.eraseMemory(MemoryModuleTypes.ALREADY_SCANNED_STORAGES.get());
+            brain.eraseMemory(MemoryModuleTypes.DEPOSIT_ATTEMPTS.get());
             brain.setMemory(MemoryModuleTypes.WORK_ZONE.get(), Optional.ofNullable(resident.workplace()));
         }
         rememberBed(resident.bed());

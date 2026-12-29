@@ -32,9 +32,11 @@ public class MemoryModuleTypes {
         MEMORY_MODULE_TYPES.register("already_scanned_pens",
                 () -> new MemoryModuleType<>(Optional.of(Codec.list(Codecs.UUID_CODEC))));
 
-    public static final RegistryObject<MemoryModuleType<List<UUID>>> ALREADY_SCANNED_STORAGES =
-        MEMORY_MODULE_TYPES.register("already_scanned_storages",
-                () -> new MemoryModuleType<>(Optional.of(Codec.list(Codecs.UUID_CODEC))));
+    public static final RegistryObject<MemoryModuleType<Set<BlockPos>>> ALREADY_SCANNED_STORAGES =
+        MEMORY_MODULE_TYPES.register("already_scanned_storages", () -> new MemoryModuleType<>(Optional.empty()));
+
+    public static final RegistryObject<MemoryModuleType<Set<BlockPos>>> DEPOSIT_ATTEMPTS =
+        MEMORY_MODULE_TYPES.register("deposit_attempts", () -> new MemoryModuleType<>(Optional.empty()));
 
     public static final RegistryObject<MemoryModuleType<Boolean>> CAN_EAT =
         MEMORY_MODULE_TYPES.register("can_eat",

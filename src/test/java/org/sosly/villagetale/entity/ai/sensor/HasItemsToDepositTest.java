@@ -62,7 +62,7 @@ class HasItemsToDepositTest {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
         memories = List.of(MemoryModuleTypes.VILLAGE, MemoryModuleTypes.CURRENT_RECIPE,
-                MemoryModuleTypes.ITEMS_TO_DEPOSIT, MemoryModuleTypes.WANTED_ITEM,
+                MemoryModuleTypes.ITEMS_TO_DEPOSIT, MemoryModuleTypes.DEPOSIT_ATTEMPTS, MemoryModuleTypes.WANTED_ITEM,
                 MemoryModuleTypes.FOUND_ITEM, MemoryModuleTypes.ALREADY_SCANNED_STORAGES,
                 MemoryModuleTypes.COULD_NOT_FIND_ITEM);
         Field value = RegistryObject.class.getDeclaredField("value");

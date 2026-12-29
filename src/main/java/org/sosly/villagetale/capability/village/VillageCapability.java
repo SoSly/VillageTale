@@ -23,6 +23,7 @@ import org.sosly.villagetale.data.Resident;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.network.packets.clientbound.SyncVillageCapability;
 import org.sosly.villagetale.network.packets.clientbound.ZoneBoundary;
+import org.sosly.villagetale.zone.VillageStorage;
 import org.sosly.villagetale.zone.Zone;
 import org.sosly.villagetale.zone.type.MineEntrance;
 import org.sosly.villagetale.zone.type.Mineshaft;
@@ -37,6 +38,7 @@ public class VillageCapability implements IVillageCapability {
     private String name;
     private Map<UUID, IVillageZone> zones = Collections.synchronizedMap(new HashMap<>());
     private final Map<UUID, Resident> residents = new HashMap<>();
+    private final VillageStorage storage = new VillageStorage(this);
     private Map<UUID, Permission> players = Collections.synchronizedMap(new HashMap<>());
     private WeakReference<LevelChunk> chunk;
 
@@ -74,6 +76,11 @@ public class VillageCapability implements IVillageCapability {
     @Override
     public List<IVillageZone> getZones() {
         return zones.values().stream().toList();
+    }
+
+    @Override
+    public VillageStorage getStorage() {
+        return storage;
     }
 
     @Override

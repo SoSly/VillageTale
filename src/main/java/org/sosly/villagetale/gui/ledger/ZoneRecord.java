@@ -98,6 +98,9 @@ final class ZoneRecord {
         for (ZoneSetting setting : zone.getType().getSettings(zone.getShape())) {
             facts.add(row -> setting(row, setting));
         }
+        if (!details.choices(id, "jobs").isEmpty()) {
+            facts.add(this::depositLocally);
+        }
         paginateFacts();
         page = Math.min(page, pages.size() - 1);
         Page current = pages.get(page);
@@ -221,6 +224,19 @@ final class ZoneRecord {
             return BuiltInRegistries.ITEM.get(key).getDescription().getString();
         }
         return BuiltInRegistries.ENTITY_TYPE.get(key).getDescription().getString();
+    }
+
+    private void depositLocally(int row) {
+        ResourceLocation key = ZoneSetting.DEPOSIT_LOCALLY.id();
+        boolean enabled = zone.getConfiguration(key) == 1;
+        String label = tr("deposit_locally");
+        int y = TOP + row * ROW;
+        String state = Component.translatable(enabled ? "options.on" : "options.off").getString();
+        sheet.control(LEFT, y, RIGHT - LEFT, ROW, label + ": " + state,
+                () -> AdjustZoneSetting.send(villageId, id, key, enabled ? -1 : 1), (graphics, hover) -> {
+                    sheet.text(graphics, label, LEFT + 5, y + 4, VALUE - LEFT - 10, INK);
+                    LedgerArt.checkbox(graphics, VALUE + 5, y + 4, enabled);
+                });
     }
 
     private void setting(int row, ZoneSetting setting) {

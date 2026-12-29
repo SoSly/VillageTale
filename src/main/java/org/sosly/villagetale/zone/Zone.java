@@ -128,30 +128,35 @@ public class Zone implements IVillageZone {
         markDirty();
     }
 
+    private ZoneSetting setting(ResourceLocation key) {
+        if (ZoneSetting.DEPOSIT_LOCALLY.id().equals(key)) {
+            return ZoneSetting.DEPOSIT_LOCALLY;
+        }
+        return type.getSettings(shape).stream().filter(option -> option.id().equals(key)).findFirst().orElse(null);
+    }
+
     @Override
     public synchronized int getConfiguration(ResourceLocation key) {
-        for (ZoneSetting setting : type.getSettings(shape)) {
-            if (setting.id().equals(key)) {
-                int value = configuration.getOrDefault(key, setting.defaultValue());
-                return setting.accepts(value) ? value : setting.defaultValue();
-            }
+        ZoneSetting setting = setting(key);
+        if (setting == null) {
+            throw new IllegalArgumentException("Unknown zone setting: " + key);
         }
-        throw new IllegalArgumentException("Unknown zone setting: " + key);
+        int value = configuration.getOrDefault(key, setting.defaultValue());
+        return setting.accepts(value) ? value : setting.defaultValue();
     }
 
     @Override
     public synchronized boolean setConfiguration(ResourceLocation key, int value) {
-        if (type instanceof MineEntrance mine && mine.isLocked()) {
+        ZoneSetting setting = setting(key);
+        if (setting == null || !setting.accepts(value)) {
             return false;
         }
-        for (ZoneSetting setting : type.getSettings(shape)) {
-            if (setting.id().equals(key) && setting.accepts(value)) {
-                configuration.put(key, value);
-                markDirty();
-                return true;
-            }
+        if (setting != ZoneSetting.DEPOSIT_LOCALLY && type instanceof MineEntrance mine && mine.isLocked()) {
+            return false;
         }
-        return false;
+        configuration.put(key, value);
+        markDirty();
+        return true;
     }
 
     @Override
@@ -554,9 +559,9 @@ public class Zone implements IVillageZone {
         if (type == null || shape == null || settings.isEmpty()) {
             return;
         }
-        for (ZoneSetting setting : type.getSettings(shape)) {
-            String key = setting.id().toString();
-            if (settings.contains(key, Tag.TAG_INT) && setting.accepts(settings.getInt(key))) {
+        for (String key : settings.getAllKeys()) {
+            ZoneSetting setting = setting(ResourceLocation.tryParse(key));
+            if (setting != null && settings.contains(key, Tag.TAG_INT) && setting.accepts(settings.getInt(key))) {
                 configuration.put(setting.id(), settings.getInt(key));
             }
         }

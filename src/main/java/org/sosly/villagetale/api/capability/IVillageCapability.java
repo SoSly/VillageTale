@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.data.Resident;
+import org.sosly.villagetale.zone.VillageStorage;
 
 /**
  * Capability for storing all data related to a single village.
@@ -74,6 +75,8 @@ public interface IVillageCapability {
      * @return All zones within this village
      */
     List<IVillageZone> getZones();
+
+    VillageStorage getStorage();
 
     /**
      * Adds a zone to this village.

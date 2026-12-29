@@ -44,6 +44,7 @@ public class HasItemsToDeposit extends VillagerSensor {
             return;
         }
 
+        villager.getBrain().eraseMemory(MemoryModuleTypes.DEPOSIT_ATTEMPTS.get());
         villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.ITEMS_TO_DEPOSIT.get(), itemsToDeposit, 1200L);
 
         observe(level, villager, "ready");
@@ -128,6 +129,6 @@ public class HasItemsToDeposit extends VillagerSensor {
 
     @Override
     public Set<MemoryModuleType<?>> requires() {
-        return ImmutableSet.of(MemoryModuleTypes.ITEMS_TO_DEPOSIT.get());
+        return ImmutableSet.of(MemoryModuleTypes.ITEMS_TO_DEPOSIT.get(), MemoryModuleTypes.DEPOSIT_ATTEMPTS.get());
     }
 }
