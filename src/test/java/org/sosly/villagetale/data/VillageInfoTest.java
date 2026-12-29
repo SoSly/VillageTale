@@ -67,6 +67,18 @@ class VillageInfoTest {
     }
 
     @Test
+    void navigationBoundsFollowTheTownHallAcrossNegativeChunkEdges() {
+        villageInfo.setTownHallPos(new BlockPos(-1, 64, -17));
+        assertTrue(villageInfo.containsBlock(-64, -80));
+        assertTrue(villageInfo.containsBlock(47, 31));
+        assertFalse(villageInfo.containsBlock(-65, -80));
+        assertFalse(villageInfo.containsBlock(47, 32));
+        villageInfo.setTownHallPos(null);
+        assertFalse(villageInfo.containsBlock(-64, -80));
+        assertTrue(villageInfo.containsBlock(startingChunk.getMinBlockX(), startingChunk.getMaxBlockZ()));
+    }
+
+    @Test
     void testContainsChunkOutOfRange() {
         ChunkPos centerChunk = new ChunkPos(townHallPos);
         assertFalse(villageInfo.containsChunk(new ChunkPos(centerChunk.x + squadius + 1, centerChunk.z)));

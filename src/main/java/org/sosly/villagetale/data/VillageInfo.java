@@ -10,14 +10,15 @@ public class VillageInfo {
 
     private final UUID villageId;
     private BlockPos townHallPos;
+    private ChunkPos centerChunk;
     private final ChunkPos villageStartingChunk;
     private final int squadius;
     private String villageName;
 
     public VillageInfo(UUID villageId, BlockPos townHallPos, ChunkPos villageStartingChunk, String villageName, int squadius) {
         this.villageId = villageId;
-        this.townHallPos = townHallPos;
         this.villageStartingChunk = villageStartingChunk;
+        setTownHallPos(townHallPos);
         this.villageName = villageName;
         this.squadius = squadius;
     }
@@ -31,7 +32,8 @@ public class VillageInfo {
     }
 
     public void setTownHallPos(BlockPos townHallPos) {
-        this.townHallPos = townHallPos;
+        this.townHallPos = townHallPos == null ? null : townHallPos.immutable();
+        this.centerChunk = townHallPos == null ? villageStartingChunk : new ChunkPos(townHallPos);
     }
 
     public ChunkPos getVillageStartingChunk() {
@@ -50,20 +52,16 @@ public class VillageInfo {
         return squadius;
     }
 
+    public ChunkPos getCenterChunk() {
+        return centerChunk;
+    }
+
+    public boolean containsBlock(int x, int z) {
+        return Math.abs((x >> 4) - centerChunk.x) <= squadius && Math.abs((z >> 4) - centerChunk.z) <= squadius;
+    }
 
     public boolean containsChunk(ChunkPos pos) {
-        if (pos == null) {
-            return false;
-        }
-
-        ChunkPos centerChunk = townHallPos != null ? new ChunkPos(townHallPos) : villageStartingChunk;
-        int centerX = centerChunk.x;
-        int centerZ = centerChunk.z;
-
-        return pos.x >= centerX - squadius &&
-               pos.x <= centerX + squadius &&
-               pos.z >= centerZ - squadius &&
-               pos.z <= centerZ + squadius;
+        return pos != null && getCenterChunk().getChessboardDistance(pos) <= squadius;
     }
 
     public boolean overlaps(VillageInfo other) {
@@ -75,8 +73,8 @@ public class VillageInfo {
             return false;
         }
 
-        ChunkPos thisChunk = townHallPos != null ? new ChunkPos(townHallPos) : villageStartingChunk;
-        ChunkPos otherChunk = other.townHallPos != null ? new ChunkPos(other.townHallPos) : other.villageStartingChunk;
+        ChunkPos thisChunk = getCenterChunk();
+        ChunkPos otherChunk = other.getCenterChunk();
 
         int thisMinX = thisChunk.x - squadius - minDistance;
         int thisMaxX = thisChunk.x + squadius + minDistance;

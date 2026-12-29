@@ -14,6 +14,10 @@ public record Resident(UUID id, String name, ResourceLocation profession, @Nulla
         this(id, name, profession, home, workplace, null);
     }
 
+    public Resident withName(String next) {
+        return new Resident(id, next, profession, home, workplace, bed);
+    }
+
     public Resident withProfession(ResourceLocation next) {
         return profession.equals(next) ? this : new Resident(id, name, next, home, null, bed);
     }

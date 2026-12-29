@@ -28,7 +28,9 @@ import org.sosly.villagetale.api.IZoneShape;
 import org.sosly.villagetale.api.IZoneType;
 import org.sosly.villagetale.api.ZoneSetting;
 import org.sosly.villagetale.api.capability.IVillageCapability;
+import org.sosly.villagetale.data.Resident;
 import org.sosly.villagetale.network.packets.clientbound.ZoneBoundary;
+import org.sosly.villagetale.zone.type.Home;
 import org.sosly.villagetale.zone.type.MineEntrance;
 import org.sosly.villagetale.zone.type.Mineshaft;
 import org.sosly.villagetale.zone.type.Pen;
@@ -36,7 +38,6 @@ import org.sosly.villagetale.zone.type.Pen;
 public class Zone implements IVillageZone {
     private final Level level;
     private final Map<ResourceLocation, Integer> configuration = new HashMap<>();
-    private final CopyOnWriteArrayList<UUID> villagers = new CopyOnWriteArrayList<>();
     private final ConcurrentHashMap<BlockPos, Claim> claims = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<UUID, Claim> entityClaims = new ConcurrentHashMap<>();
     private final CopyOnWriteArrayList<ItemStack> filter = new CopyOnWriteArrayList<>();
@@ -155,31 +156,25 @@ public class Zone implements IVillageZone {
 
     @Override
     public List<UUID> getAssignedVillagers() {
-        return Collections.unmodifiableList(new ArrayList<>(villagers));
+        return village.getResidents().values().stream().filter(resident -> resident.assignedTo(id)).map(Resident::id).toList();
     }
 
     @Override
     public void addAssignedVillager(UUID villagerUUID) {
-        if (villagerUUID == null || villagers.contains(villagerUUID)) {
-            return;
+        Resident resident = village.getResidents().get(villagerUUID);
+        if (resident != null) {
+            village.putResident(type instanceof Home ? resident.withHome(id) : resident.withWorkplace(id));
         }
-
-        villagers.addIfAbsent(villagerUUID);
-        markDirty();
     }
 
     @Override
     public boolean removeAssignedVillager(UUID villagerUUID) {
-        if (villagerUUID == null) {
+        Resident resident = village.getResidents().get(villagerUUID);
+        if (resident == null || !resident.assignedTo(id)) {
             return false;
         }
-
-        boolean removed = villagers.remove(villagerUUID);
-        if (removed) {
-            markDirty();
-        }
-
-        return removed;
+        village.putResident(id.equals(resident.home()) ? resident.withHome(null) : resident.withWorkplace(null));
+        return true;
     }
 
     @Override
@@ -416,16 +411,6 @@ public class Zone implements IVillageZone {
             tag.put("configuration", settings);
         }
 
-        if (!villagers.isEmpty()) {
-            ListTag villagersList = new ListTag();
-            for (UUID villagerUUID : villagers) {
-                CompoundTag villagerTag = new CompoundTag();
-                villagerTag.putUUID("villager", villagerUUID);
-                villagersList.add(villagerTag);
-            }
-            tag.put("villagers", villagersList);
-        }
-
         if (!filter.isEmpty()) {
             ListTag filterList = new ListTag();
             for (ItemStack stack : filter) {
@@ -512,15 +497,6 @@ public class Zone implements IVillageZone {
         }
 
         loadConfiguration(tag.getCompound("configuration"));
-
-        villagers.clear();
-        if (tag.contains("villagers")) {
-            ListTag villagersList = tag.getList("villagers", 10);
-            for (int i = 0; i < villagersList.size(); i++) {
-                UUID villagerUUID = villagersList.getCompound(i).getUUID("villager");
-                villagers.add(villagerUUID);
-            }
-        }
 
         filter.clear();
         if (tag.contains("filter")) {

@@ -7,8 +7,6 @@ import net.minecraftforge.network.NetworkEvent;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.capability.IVillageCapability;
-import org.sosly.villagetale.data.Resident;
-import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.LedgerAccess;
 import org.sosly.villagetale.network.BasePacket;
 import org.sosly.villagetale.network.NetworkHandler;
@@ -88,12 +86,6 @@ public class DeleteZone extends BasePacket {
 
             if (!villageCapability.removeZone(msg.zoneId)) {
                 return;
-            }
-            for (UUID id : zone.getAssignedVillagers()) {
-                Resident resident = villageCapability.getResidents().get(id);
-                if (resident != null && player.serverLevel().getEntity(id) instanceof Villager villager) {
-                    villager.applyAssignments(player.serverLevel(), resident);
-                }
             }
 
             RemoveZoneBoundary.sendToPlayer(player, msg.zoneId);

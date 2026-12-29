@@ -11,7 +11,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -26,8 +25,8 @@ import org.sosly.villagetale.api.capability.IVillagesCapability;
 import org.sosly.villagetale.capability.Capabilities;
 import org.sosly.villagetale.command.Result;
 import org.sosly.villagetale.data.matchers.ItemOrTagMatcher;
+import org.sosly.villagetale.data.Resident;
 import org.sosly.villagetale.data.VillageInfo;
-import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.zone.Zone;
 import org.sosly.villagetale.zone.shape.Box;
@@ -402,26 +401,11 @@ public class ZoneService {
 
         for (IVillageZone zone : capability.getZones()) {
             if (zone.getUUID().equals(zoneId)) {
-                zone.addAssignedVillager(villager.getUUID());
-
-                if (zone.getType().getID().equals(Home.ID)) {
-                    if (villager.getBrain().getMemory(MemoryModuleTypes.HOME_ZONE.get()).filter(zoneId::equals).isEmpty()) {
-                        villager.rememberBed(null);
-                        villager.getBrain().eraseMemory(MemoryModuleType.LAST_SLEPT);
-                    }
-                    villager.getBrain().setMemory(MemoryModuleTypes.HOME_ZONE.get(), zoneId);
-                } else if (villager.getProfession().isValidWorkZone(zone)) {
-                    // Clear any existing work-related memories before setting new one
-                    villager.getBrain().eraseMemory(MemoryModuleTypes.WORK_POS.get());
-                    villager.getBrain().eraseMemory(MemoryModuleTypes.NEAREST_WORKSTATION.get());
-                    villager.getBrain().eraseMemory(MemoryModuleTypes.NEAREST_EMPTY_FARMLAND.get());
-                    villager.getBrain().eraseMemory(MemoryModuleTypes.NEAREST_HARVESTABLE_CROP.get());
-                    villager.getBrain().eraseMemory(MemoryModuleTypes.NEAREST_TILLABLE_SOIL.get());
-                    villager.getBrain().eraseMemory(MemoryModuleTypes.CURRENT_RECIPE.get());
-                    villager.getBrain().setMemory(MemoryModuleTypes.WORK_ZONE.get(), zoneId);
+                if (!capability.getVillagerUUIDs().contains(villager.getUUID())
+                        || !(zone.getType() instanceof Home) && !villager.getProfession().isValidWorkZone(zone)) {
+                    return Result.failure(Component.translatable("villagetale.ledger.invalid_assignment"));
                 }
-
-                villager.recordAssignments();
+                zone.addAssignedVillager(villager.getUUID());
                 return Result.success(Component.translatable(
                         String.format("%s.command.zone.villager_assigned", VillageTale.MOD_ID), zone.getName()));
             }
@@ -438,38 +422,15 @@ public class ZoneService {
                     String.format("%s.command.zone.village_capability_not_found", VillageTale.MOD_ID)));
         }
 
-        UUID villagerUuid = villager.getUUID();
-        boolean removed = false;
-        String zoneName = null;
-
-        for (IVillageZone zone : capability.getZones()) {
-            if (zone.removeAssignedVillager(villagerUuid)) {
-                if (zone.getType().getID().equals(Home.ID)) {
-                    // Clear all home-related memories
-                    villager.getBrain().eraseMemory(MemoryModuleTypes.HOME_ZONE.get());
-                    villager.rememberBed(null);
-                    villager.getBrain().eraseMemory(MemoryModuleType.LAST_SLEPT);
-                } else if (villager.getProfession().isValidWorkZone(zone)) {
-                    // Clear all work-related memories
-                    villager.getBrain().eraseMemory(MemoryModuleTypes.WORK_ZONE.get());
-                    villager.getBrain().eraseMemory(MemoryModuleTypes.WORK_POS.get());
-                    villager.getBrain().eraseMemory(MemoryModuleTypes.NEAREST_WORKSTATION.get());
-                    villager.getBrain().eraseMemory(MemoryModuleTypes.NEAREST_EMPTY_FARMLAND.get());
-                    villager.getBrain().eraseMemory(MemoryModuleTypes.NEAREST_HARVESTABLE_CROP.get());
-                    villager.getBrain().eraseMemory(MemoryModuleTypes.NEAREST_TILLABLE_SOIL.get());
-                    villager.getBrain().eraseMemory(MemoryModuleTypes.CURRENT_RECIPE.get());
-                }
-                zoneName = zone.getName();
-                removed = true;
-            }
-        }
-
-        villager.recordAssignments();
-        if (!removed) {
+        Resident resident = capability.getResidents().get(villager.getUUID());
+        String zoneName = capability.getZones().stream().filter(zone -> resident != null && resident.assignedTo(zone.getUUID()))
+                .map(IVillageZone::getName).findFirst().orElse(null);
+        if (zoneName == null) {
             return Result.failure(Component.translatable(
                     String.format("%s.command.zone.villager_not_assigned", VillageTale.MOD_ID)));
         }
 
+        capability.putResident(resident.withHome(null).withWorkplace(null));
         return Result.success(Component.translatable(
                 String.format("%s.command.zone.villager_unassigned", VillageTale.MOD_ID), zoneName));
     }

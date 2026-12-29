@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The entire village stays active when any part is within player simulation distance, in ticking spawn chunks, or kept active by a chunk loader. Even distant crops keep growing. Villagers stay inside the village when choosing paths, including when fleeing danger.
 - **Physique** lets villagers carry more and perform physical tasks faster and more reliably. Accidents while chopping trees, mining, or handling animals can cause injuries.
 - Villagers mine and chop trees faster with more effective tools. Harder blocks take longer to break, and villagers with 20 Physique work at about the same speed as a player using the same tool.
 - **Intellect** increases crafting speed, success rates, and the number of recipes a villager can learn. Ask a resident **What can you make?** to check their recipe limit or ask them to forget a recipe.
