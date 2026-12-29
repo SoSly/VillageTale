@@ -22,6 +22,7 @@ import org.sosly.villagetale.data.CullingTarget;
 import org.sosly.villagetale.data.FoundItem;
 import org.sosly.villagetale.data.TimedWantedItem;
 import org.sosly.villagetale.data.Tree;
+import org.sosly.villagetale.entity.ai.CraftingOrder;
 
 public class MemoryModuleTypes {
     public static final DeferredRegister<MemoryModuleType<?>> MEMORY_MODULE_TYPES =
@@ -112,9 +113,9 @@ public class MemoryModuleTypes {
                     () -> new MemoryModuleType<>(Optional.empty()));
 
     // Crafter Memories
-    public static final RegistryObject<MemoryModuleType<ResourceLocation>> CURRENT_RECIPE =
+    public static final RegistryObject<MemoryModuleType<CraftingOrder>> CURRENT_RECIPE =
             MEMORY_MODULE_TYPES.register("current_recipe",
-                    () -> new MemoryModuleType<>(Optional.of(ResourceLocation.CODEC)));
+                    () -> new MemoryModuleType<>(Optional.empty()));
     public static final RegistryObject<MemoryModuleType<BlockPos>> NEAREST_WORKSTATION =
             MemoryModuleTypes.MEMORY_MODULE_TYPES.register("nearest_workstation",
                     () -> new MemoryModuleType<>(Optional.of(BlockPos.CODEC)));

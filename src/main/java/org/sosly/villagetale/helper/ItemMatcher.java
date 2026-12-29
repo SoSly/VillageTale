@@ -11,6 +11,7 @@ import org.sosly.villagetale.api.IWantedItem;
 import org.sosly.villagetale.data.WantedItem;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.CraftingOrder;
 import org.sosly.villagetale.zone.type.Farmland;
 import org.sosly.villagetale.zone.type.Forest;
 
@@ -80,64 +81,59 @@ public enum ItemMatcher {
         }
     },
     RECIPE_INGREDIENTS {
-        private final List<String> smithingDescriptions = List.of("villagetale.wanted.template",
-                "villagetale.wanted.base", "villagetale.wanted.addition");
-
         @Override
         public List<IWantedItem> getFor(Villager villager) {
-            if (!(villager.level() instanceof ServerLevel level) || !villager.getBrain().hasMemoryValue(MemoryModuleTypes.CURRENT_RECIPE.get())) {
-                return List.of();
-            }
-
-            Recipe<?> recipe = VillagerHelper.getCurrentRecipe(level, villager);
-            if (recipe == null) {
-                return List.of();
-            }
-
-            if (recipe instanceof SmithingTransformRecipe upgrade) {
-                List<Predicate<ItemStack>> inputs = smithingInputs(upgrade);
-                List<IWantedItem> wanted = new ArrayList<>();
-                for (int i = 0; i < inputs.size(); i++) {
-                    String key = "villagetale:smithing/" + upgrade.getId() + "/" + i;
-                    wanted.add(new WantedItem(key, inputs.get(i), 1, 0, smithingDescriptions.get(i)));
-                }
-                return wanted;
-            }
-
-            Map<String, Pair<Ingredient, Integer>> ingredientMap = new HashMap<>();
-
-            for (Ingredient ingredient : recipe.getIngredients()) {
-                if (ingredient.isEmpty()) {
-                    continue;
-                }
-
-                ItemStack[] items = ingredient.getItems();
-                if (items.length == 0) {
-                    continue;
-                }
-
-                String key = ingredient.isSimple() ? WantedItem.itemsKey(Arrays.stream(items))
-                        : "villagetale:ingredient/" + ingredient.toJson();
-
-                if (ingredientMap.containsKey(key)) {
-                    Pair<Ingredient, Integer> pair = ingredientMap.get(key);
-                    ingredientMap.put(key, Pair.of(pair.getFirst(), pair.getSecond() + 1));
-                } else {
-                    ingredientMap.put(key, Pair.of(ingredient, 1));
-                }
-            }
-
-            List<IWantedItem> wantedItems = new ArrayList<>();
-            for (var entry : ingredientMap.entrySet()) {
-                Pair<Ingredient, Integer> pair = entry.getValue();
-                int neededCount = pair.getSecond();
-                ItemStack[] choices = pair.getFirst().getItems();
-                String name = choices.length == 1 ? choices[0].getDescriptionId() : "villagetale.wanted.ingredient";
-                wantedItems.add(new WantedItem(entry.getKey(), pair.getFirst()::test, neededCount, neededCount - 1, name));
-            }
-            return wantedItems;
+            CraftingOrder order = CraftingOrder.current(villager);
+            return order == null ? List.of() : order.ingredients();
         }
     };
+
+    public static List<IWantedItem> ingredients(Recipe<?> recipe) {
+        if (recipe instanceof SmithingTransformRecipe upgrade) {
+            List<String> smithingDescriptions = List.of("villagetale.wanted.template",
+                    "villagetale.wanted.base", "villagetale.wanted.addition");
+            List<Predicate<ItemStack>> inputs = smithingInputs(upgrade);
+            List<IWantedItem> wanted = new ArrayList<>();
+            for (int i = 0; i < inputs.size(); i++) {
+                String key = "villagetale:smithing/" + upgrade.getId() + "/" + i;
+                wanted.add(new WantedItem(key, inputs.get(i), 1, 0, smithingDescriptions.get(i)));
+            }
+            return wanted;
+        }
+
+        Map<String, Pair<Ingredient, Integer>> ingredientMap = new HashMap<>();
+
+        for (Ingredient ingredient : recipe.getIngredients()) {
+            if (ingredient.isEmpty()) {
+                continue;
+            }
+
+            ItemStack[] items = ingredient.getItems();
+            if (items.length == 0) {
+                continue;
+            }
+
+            String key = ingredient.isSimple() ? WantedItem.itemsKey(Arrays.stream(items))
+                    : "villagetale:ingredient/" + ingredient.toJson();
+
+            if (ingredientMap.containsKey(key)) {
+                Pair<Ingredient, Integer> pair = ingredientMap.get(key);
+                ingredientMap.put(key, Pair.of(pair.getFirst(), pair.getSecond() + 1));
+            } else {
+                ingredientMap.put(key, Pair.of(ingredient, 1));
+            }
+        }
+
+        List<IWantedItem> wantedItems = new ArrayList<>();
+        for (var entry : ingredientMap.entrySet()) {
+            Pair<Ingredient, Integer> pair = entry.getValue();
+            int neededCount = pair.getSecond();
+            ItemStack[] choices = pair.getFirst().getItems();
+            String name = choices.length == 1 ? choices[0].getDescriptionId() : "villagetale.wanted.ingredient";
+            wantedItems.add(new WantedItem(entry.getKey(), pair.getFirst()::test, neededCount, neededCount - 1, name));
+        }
+        return wantedItems;
+    }
 
     public static ItemMatcher resourcesToKeep(Villager villager) {
         return villager.getBrain().hasMemoryValue(MemoryModuleTypes.CURRENT_RECIPE.get()) ? RECIPE_INGREDIENTS : RESOURCES;

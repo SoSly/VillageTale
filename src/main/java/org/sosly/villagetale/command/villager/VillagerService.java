@@ -381,8 +381,8 @@ public class VillagerService {
             }
 
             if (profession.getID().equals(new ResourceLocation("villagetale", "cook"))) {
-                villager.getBrain().getMemory(MemoryModuleTypes.CURRENT_RECIPE.get()).ifPresent(recipeId -> {
-                    sender.accept(Component.literal(String.format("Current Recipe: %s", recipeId)));
+                villager.getBrain().getMemory(MemoryModuleTypes.CURRENT_RECIPE.get()).ifPresent(order -> {
+                    sender.accept(Component.literal(String.format("Current Recipe: %s", order.recipe().getId())));
                 });
 
                 villager.getBrain().getMemory(MemoryModuleTypes.NEAREST_WORKSTATION.get()).ifPresent(pos -> {

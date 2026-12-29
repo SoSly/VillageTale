@@ -1,16 +1,21 @@
 package org.sosly.villagetale.entity.ai.sensor;
 
-import com.google.common.collect.ImmutableSet;
-import java.util.Optional;
 import java.util.Set;
+import net.minecraft.Util;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.schedule.Activity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import org.jetbrains.annotations.NotNull;
+import org.sosly.villagetale.data.Production;
+import org.sosly.villagetale.data.Production.Demand;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
-import org.sosly.villagetale.helper.VillagerHelper;
+import org.sosly.villagetale.entity.ai.CraftingOrder;
+import org.sosly.villagetale.entity.ai.StorageRoute;
 
 public class WhatShouldBeCrafted extends VillagerSensor {
     public WhatShouldBeCrafted() {
@@ -19,29 +24,64 @@ public class WhatShouldBeCrafted extends VillagerSensor {
 
     @Override
     protected void doTick(@NotNull ServerLevel level, @NotNull Villager villager) {
-        if (villager.getBrain().hasMemoryValue(MemoryModuleTypes.CURRENT_RECIPE.get())) {
+        var brain = villager.getBrain();
+        if (!brain.isActive(Activity.WORK) || !brain.hasMemoryValue(MemoryModuleTypes.WORK_ZONE.get())) {
+            CraftingOrder.cancel(villager);
             return;
         }
 
-        Optional<ResourceLocation> recipe = VillagerHelper.getRandomRecipe(level, villager);
-        if (recipe.isEmpty()) {
+        long now = level.getGameTime();
+        CraftingOrder current = CraftingOrder.current(villager);
+        if (current != null) {
+            if (!current.authorized(villager, now) || !current.stillAssigned(level, villager) || current.blocked(villager, now)) {
+                CraftingOrder.cancel(villager);
+            }
+            return;
+        }
+
+        var village = StorageRoute.village(level, villager);
+        if (village == null) {
+            return;
+        }
+        CraftingOrder selected = select(level, villager, village.getProduction(), now);
+        if (selected == null || !selected.claim(villager, now)) {
             observe(level, villager, "nothing");
             return;
         }
+        observeNamed(level, villager, "ready", selected.recipe().getResultItem(level.registryAccess()).getDescriptionId());
+    }
 
-        Recipe<?> selected = level.getRecipeManager().byKey(recipe.get()).orElse(null);
-        if (selected == null) {
-            return;
+    private CraftingOrder select(ServerLevel level, Villager villager, Production production, long now) {
+        var known = villager.getRecipeKnowledge().known();
+        CraftingOrder fallback = null;
+        for (ResourceLocation id : Util.toShuffledList(known.stream(), level.getRandom())) {
+            Recipe<?> recipe = level.getRecipeManager().byKey(id).orElse(null);
+            if (recipe == null) {
+                continue;
+            }
+            ItemStack result = recipe.getResultItem(level.registryAccess());
+            if (result.isEmpty()) {
+                continue;
+            }
+            Demand demand = production.demand(BuiltInRegistries.ITEM.getKey(result.getItem()), now);
+            if (demand == Demand.SATISFIED || (demand == Demand.UNLIMITED && fallback != null)) {
+                continue;
+            }
+            CraftingOrder order = new CraftingOrder(production, recipe, result);
+            if (order.blocked(villager, now)) {
+                continue;
+            }
+            if (demand == Demand.NEEDED || production.targets().isEmpty()) {
+                return order;
+            }
+            fallback = order;
         }
-
-        villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.CURRENT_RECIPE.get(), recipe.get(), 2400L);
-        observeNamed(level, villager, "ready", selected.getResultItem(level.registryAccess()).getDescriptionId());
+        return fallback;
     }
 
     @Override
     public @NotNull Set<MemoryModuleType<?>> requires() {
-        return ImmutableSet.of(
-            MemoryModuleTypes.CURRENT_RECIPE.get()
-        );
+        return Set.of(MemoryModuleTypes.CURRENT_RECIPE.get(), MemoryModuleTypes.VILLAGE.get(),
+                MemoryModuleTypes.WORK_ZONE.get(), MemoryModuleTypes.COULD_NOT_FIND_ITEM.get());
     }
 }

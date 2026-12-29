@@ -14,7 +14,7 @@ import org.sosly.villagetale.zone.Claim;
 import org.sosly.villagetale.zone.VillageStorage;
 
 public final class Production {
-    private static final int CLAIM_DURATION = 2400;
+    public static final int CLAIM_DURATION = 2400;
     private final Map<ResourceLocation, Integer> targets = new HashMap<>();
     private final Map<ResourceLocation, Map<UUID, Reservation>> claims = new HashMap<>();
     private final Runnable changed;
@@ -99,6 +99,10 @@ public final class Production {
         }
         claims.computeIfAbsent(item, key -> new HashMap<>()).put(worker, new Reservation(new Claim(worker, now + CLAIM_DURATION), amount));
         return true;
+    }
+
+    public boolean authorizes(ResourceLocation item, UUID worker, long now) {
+        return !targets.containsKey(item) || hasClaim(item, worker, now);
     }
 
     public boolean hasClaim(ResourceLocation item, UUID worker, long now) {
