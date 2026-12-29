@@ -74,6 +74,7 @@ import org.sosly.villagetale.data.VillagerEventLog;
 import org.sosly.villagetale.data.VillagerStatProgression;
 import org.sosly.villagetale.data.VillagerStatProgression.Gain;
 import org.sosly.villagetale.data.VillagerStats;
+import org.sosly.villagetale.entity.ai.CraftingOrder;
 import org.sosly.villagetale.entity.ai.SensorTypes;
 import org.sosly.villagetale.entity.ai.behavior.TakeBreak;
 import org.sosly.villagetale.entity.ai.goals.VillagerGoalPackages;
@@ -290,6 +291,10 @@ public class Villager extends PathfinderMob {
         }
         this.getBrain().tick((ServerLevel) this.level(), this);
         TakeBreak.updateSession(this.getBrain(), this.level().getGameTime());
+        CraftingOrder order = CraftingOrder.current(this);
+        if (order != null && !order.authorized(this, level().getGameTime())) {
+            CraftingOrder.cancel(this);
+        }
         this.level().getProfiler().pop();
         this.foodData.tick(this);
         super.customServerAiStep();
@@ -420,6 +425,12 @@ public class Villager extends PathfinderMob {
     }
 
     @Override
+    public void onRemovedFromWorld() {
+        CraftingOrder.cancel(this);
+        super.onRemovedFromWorld();
+    }
+
+    @Override
     public void remove(@NotNull RemovalReason reason) {
         if (reason.shouldDestroy()) {
             clearVillage();
@@ -518,8 +529,8 @@ public class Villager extends PathfinderMob {
         this.brain.eraseMemory(MemoryModuleTypes.WORK_POS.get());
         this.brain.eraseMemory(MemoryModuleTypes.CURRENT_STRUCTURE.get());
         this.brain.eraseMemory(MemoryModuleTypes.WHICH_BLOCK_TO_BUILD.get());
+        CraftingOrder.cancel(this);
         this.brain.eraseMemory(MemoryModuleTypes.NEAREST_WORKSTATION.get());
-        this.brain.eraseMemory(MemoryModuleTypes.CURRENT_RECIPE.get());
         this.brain.eraseMemory(MemoryModuleTypes.WANTED_ITEM.get());
         this.brain.eraseMemory(MemoryModuleTypes.FOUND_ITEM.get());
         this.brain.eraseMemory(MemoryModuleTypes.NEAREST_EMPTY_FARMLAND.get());
@@ -597,8 +608,8 @@ public class Villager extends PathfinderMob {
         }
         if (changedProfession || !Objects.equals(current.workplace(), resident.workplace())) {
             brain.eraseMemory(MemoryModuleTypes.WORK_POS.get());
+            CraftingOrder.cancel(this);
             brain.eraseMemory(MemoryModuleTypes.NEAREST_WORKSTATION.get());
-            brain.eraseMemory(MemoryModuleTypes.CURRENT_RECIPE.get());
             brain.eraseMemory(MemoryModuleTypes.NEAREST_EMPTY_FARMLAND.get());
             brain.eraseMemory(MemoryModuleTypes.NEAREST_HARVESTABLE_CROP.get());
             brain.eraseMemory(MemoryModuleTypes.NEAREST_TILLABLE_SOIL.get());
@@ -665,6 +676,7 @@ public class Villager extends PathfinderMob {
             return;
         }
 
+        CraftingOrder.cancel(this);
         this.brain.eraseMemory(MemoryModuleTypes.HOME_ZONE.get());
         this.brain.eraseMemory(MemoryModuleTypes.WORK_ZONE.get());
         this.brain.eraseMemory(MemoryModuleTypes.WORK_POS.get());
@@ -683,6 +695,7 @@ public class Villager extends PathfinderMob {
 
         restoreAssignments = false;
         learnedAs = null;
+        CraftingOrder.cancel(this);
         rememberBed(null);
         this.brain.eraseMemory(MemoryModuleTypes.VILLAGE.get());
         this.brain.eraseMemory(MemoryModuleTypes.HOME_ZONE.get());

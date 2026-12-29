@@ -34,9 +34,9 @@ import org.sosly.villagetale.data.CraftingMethod;
 import org.sosly.villagetale.data.RecipeManager;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.CraftingOrder;
 import org.sosly.villagetale.helper.ContainerHelper;
 import org.sosly.villagetale.helper.ItemMatcher;
-import org.sosly.villagetale.helper.VillagerHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
 
 public class CraftRecipeItem extends VillagerBehavior {
@@ -45,7 +45,7 @@ public class CraftRecipeItem extends VillagerBehavior {
     private static final float WORKSTATION_LOADING_EXHAUSTION = 0.2F;
     private static final double MAX_SUCCESS_PERCENT = 99.0;
     private boolean claimed;
-    private Recipe<?> recipe;
+    private CraftingOrder order;
     private IProfession profession;
     private List<? extends Predicate<ItemStack>> ingredients;
     private Predicate<BlockState> workstationFilter;
@@ -75,10 +75,12 @@ public class CraftRecipeItem extends VillagerBehavior {
             return false;
         }
 
-        Recipe<?> recipe = VillagerHelper.getCurrentRecipe(level, villager);
-        if (recipe == null) {
+        CraftingOrder selected = CraftingOrder.current(villager);
+        if (selected == null || !selected.authorized(villager, level.getGameTime())) {
+            CraftingOrder.cancel(villager);
             return false;
         }
+        Recipe<?> recipe = selected.recipe();
 
         BlockPos pos = villager.getBrain().getMemory(MemoryModuleTypes.NEAREST_WORKSTATION.get())
                 .orElse(null);
@@ -91,7 +93,7 @@ public class CraftRecipeItem extends VillagerBehavior {
             return false;
         }
 
-        this.recipe = recipe;
+        this.order = selected;
         this.ingredients = recipe instanceof SmithingTransformRecipe upgrade
                 ? ItemMatcher.smithingInputs(upgrade)
                 : recipe.getIngredients().stream().filter(ingredient -> !ingredient.isEmpty()).toList();
@@ -110,6 +112,7 @@ public class CraftRecipeItem extends VillagerBehavior {
         timing = WorkstationTiming.start(gameTime, TRAVEL_TICKS, actions, villager.getStats().getIntellect());
         claimed = workplace.claim(workstation, villager.getUUID(), timing.reservationTicks(), gameTime);
         if (!claimed) {
+            doStop(level, villager, gameTime);
             return;
         }
 
@@ -126,15 +129,16 @@ public class CraftRecipeItem extends VillagerBehavior {
     @Override
     protected void onStop(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
         villager.getBrain().eraseMemory(MemoryModuleTypes.BUSY.get());
-        villager.getBrain().eraseMemory(MemoryModuleTypes.NEAREST_WORKSTATION.get());
-        villager.getBrain().eraseMemory(MemoryModuleTypes.CURRENT_RECIPE.get());
+        if (CraftingOrder.current(villager) == order) {
+            CraftingOrder.cancel(villager);
+        }
 
         if (this.claimed && this.workplace != null && this.workstation != null) {
             this.workplace.release(this.workstation);
         }
 
         this.claimed = false;
-        this.recipe = null;
+        this.order = null;
         this.profession = null;
         this.ingredients = null;
         this.workstation = null;
@@ -150,7 +154,7 @@ public class CraftRecipeItem extends VillagerBehavior {
 
     @Override
     protected boolean canStillUse(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
-        return claimed;
+        return claimed && CraftingOrder.current(villager) == order && order.authorized(villager, gameTime);
     }
 
     @Override
@@ -179,7 +183,7 @@ public class CraftRecipeItem extends VillagerBehavior {
         }
 
         int[] slots = ingredientSlots(villager.getInventory());
-        if (slots.length == 0) {
+        if (slots.length == 0 || !order.stillAssigned(level, villager)) {
             doStop(level, villager, gameTime);
             return;
         }
@@ -189,8 +193,9 @@ public class CraftRecipeItem extends VillagerBehavior {
 
     private void completeCraft(ServerLevel level, Villager villager, long gameTime, int[] slots) {
         int[] inputSlots = craftingMethod == CraftingMethod.CONTAINER
-                ? RecipeManager.getInstance().getInputSlots(recipe) : null;
+                ? RecipeManager.getInstance().getInputSlots(order.recipe()) : null;
         if (inputSlots != null && inputSlots.length == 0) {
+            doStop(level, villager, gameTime);
             return;
         }
 
@@ -205,14 +210,13 @@ public class CraftRecipeItem extends VillagerBehavior {
 
         if (inputSlots != null) {
             handleContainerCrafting(level, villager, inputSlots, slots);
-            return;
-        }
-        if (craftingMethod == CraftingMethod.INTERACTION) {
+        } else if (craftingMethod == CraftingMethod.INTERACTION) {
             handleInteractionCrafting(level, villager, slots);
+        } else {
+            handleDirectCrafting(level, villager, gameTime, slots);
             return;
         }
-
-        handleDirectCrafting(level, villager, gameTime, slots);
+        doStop(level, villager, gameTime);
     }
 
     private void handleDirectCrafting(ServerLevel level, Villager villager, long gameTime, int[] slots) {
@@ -228,7 +232,7 @@ public class CraftRecipeItem extends VillagerBehavior {
         villager.storeWorkOutput(result);
         applyWorkExhaustion(villager, DIRECT_CRAFTING_EXHAUSTION);
         craftingTicks = 0;
-        if (timedOut(gameTime + timing.handlingTicks()) || ingredientSlots(inventory).length == 0) {
+        if (timedOut(gameTime + timing.handlingTicks()) || ingredientSlots(inventory).length == 0 || !order.renew(villager, gameTime)) {
             doStop(level, villager, gameTime);
         }
     }
@@ -253,7 +257,7 @@ public class CraftRecipeItem extends VillagerBehavior {
         );
         villager.swing(InteractionHand.MAIN_HAND);
 
-        ResourceLocation soundLocation = profession.getCraftingSound(recipe).orElse(null);
+        ResourceLocation soundLocation = profession.getCraftingSound(order.recipe()).orElse(null);
         if (soundLocation == null) {
             return;
         }
@@ -293,9 +297,6 @@ public class CraftRecipeItem extends VillagerBehavior {
         if (loaded) {
             applyWorkExhaustion(villager, WORKSTATION_LOADING_EXHAUSTION);
         }
-
-        workplace.release(workstation);
-        this.claimed = false;
     }
 
     private void handleInteractionCrafting(ServerLevel level, Villager villager, int[] slots) {
@@ -330,9 +331,6 @@ public class CraftRecipeItem extends VillagerBehavior {
         if (loaded) {
             applyWorkExhaustion(villager, WORKSTATION_LOADING_EXHAUSTION);
         }
-
-        workplace.release(workstation);
-        this.claimed = false;
     }
 
     private int[] ingredientSlots(Container inventory) {
@@ -366,8 +364,8 @@ public class CraftRecipeItem extends VillagerBehavior {
     }
 
     private ItemStack assembleResult(ServerLevel level, Container inventory, int[] slots) {
-        if (!(recipe instanceof SmithingTransformRecipe upgrade)) {
-            return recipe.getResultItem(level.registryAccess());
+        if (!(order.recipe() instanceof SmithingTransformRecipe upgrade)) {
+            return order.recipe().getResultItem(level.registryAccess());
         }
 
         SimpleContainer inputs = new SimpleContainer(slots.length);

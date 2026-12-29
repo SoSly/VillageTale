@@ -12,6 +12,7 @@ import org.sosly.villagetale.api.IWantedItem;
 import org.sosly.villagetale.data.FoundItem;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.CraftingOrder;
 import org.sosly.villagetale.entity.ai.StorageRoute;
 import org.sosly.villagetale.entity.ai.StorageSearch;
 import org.sosly.villagetale.helper.ContainerHelper;
@@ -42,9 +43,15 @@ public class IsItemInStorage extends VillagerSensor {
 
         StorageRoute.Stop stop = StorageRoute.next(level, villager, Use.RETRIEVE);
         if (stop == null) {
-            if (brain.hasMemoryValue(MemoryModuleTypes.ALREADY_SCANNED_STORAGES.get())) {
-                StorageSearch.failed(brain, wanted, level.getGameTime());
-                observeNamed(level, villager, "missing", wanted.getDescriptionId());
+            CraftingOrder order = CraftingOrder.current(villager);
+            boolean ingredient = order != null && order.ingredients().contains(wanted);
+            if (!ingredient && !brain.hasMemoryValue(MemoryModuleTypes.ALREADY_SCANNED_STORAGES.get())) {
+                return;
+            }
+            StorageSearch.failed(brain, wanted, level.getGameTime());
+            observeNamed(level, villager, "missing", wanted.getDescriptionId());
+            if (ingredient) {
+                CraftingOrder.cancel(villager);
             }
             return;
         }

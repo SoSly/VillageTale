@@ -3,19 +3,18 @@ package org.sosly.villagetale.entity.ai.behavior;
 import java.lang.reflect.Field;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.function.Predicate;
-import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.Bootstrap;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.ai.Brain;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.ai.control.LookControl;
+import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -25,49 +24,49 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.util.FakePlayer;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
-import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.config.CommonConfig;
 import org.sosly.villagetale.data.CraftingMethod;
 import org.sosly.villagetale.data.LivingEntityFoodData;
 import org.sosly.villagetale.data.RecipeManager;
 import org.sosly.villagetale.data.VillagerStats;
-import org.sosly.villagetale.entity.Villager;
-import org.sosly.villagetale.entity.VillagerInventory;
+import org.sosly.villagetale.entity.ai.CraftingOrder;
+import org.sosly.villagetale.entity.ai.CraftingTest;
 import org.sosly.villagetale.helper.ContainerHelper;
 import org.sosly.villagetale.helper.ItemMatcher;
 import org.sosly.villagetale.profession.professions.Blacksmith;
 import org.sosly.villagetale.profession.professions.Carpenter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.intThat;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-class CraftRecipeItemTest {
+class CraftRecipeItemTest extends CraftingTest {
+    private static final ResourceLocation PICKAXE = new ResourceLocation("minecraft", "wooden_pickaxe");
     private final CraftRecipeItem behavior = mock(CraftRecipeItem.class, CALLS_REAL_METHODS);
-    private final ServerLevel level = mock(ServerLevel.class);
-    private final Villager villager = mock(Villager.class);
-    private final Recipe<?> recipe = mock(Recipe.class);
-    private final IVillageZone workplace = mock(IVillageZone.class);
-    private final UUID villagerId = UUID.randomUUID();
+    private Recipe<?> recipe = mock(Recipe.class);
     private final RandomSource random = mock(RandomSource.class);
     private final LivingEntityFoodData food = mock(LivingEntityFoodData.class);
     private final VillagerStats stats = new VillagerStats();
@@ -75,38 +74,28 @@ class CraftRecipeItemTest {
     private final ItemStack stick = new ItemStack(Items.STICK);
     private final double originalDistance = CommonConfig.interactionDistance;
 
-    @BeforeAll
-    static void bootstrapMinecraft() {
-        SharedConstants.tryDetectVersion();
-        Bootstrap.bootStrap();
-    }
-
     @BeforeEach
     void setUp() throws ReflectiveOperationException {
         CommonConfig.interactionDistance = 4.5;
-        VillagerInventory inventory = mock(VillagerInventory.class);
         when(inventory.getContainerSize()).thenReturn(2);
         when(inventory.getItem(0)).thenReturn(planks);
         when(inventory.getItem(1)).thenReturn(stick);
-        when(villager.getInventory()).thenReturn(inventory);
+        when(recipe.getResultItem(null)).thenReturn(new ItemStack(Items.WOODEN_PICKAXE));
         when(villager.getStats()).thenReturn(stats);
         when(villager.getProfession()).thenReturn(new Carpenter());
         when(villager.getFoodData()).thenReturn(food);
         when(villager.getRandom()).thenReturn(random);
         when(villager.blockPosition()).thenReturn(BlockPos.ZERO);
-        doReturn(mock(Brain.class)).when(villager).getBrain();
         when(villager.getLookControl()).thenReturn(mock(LookControl.class));
 
-        when(villager.getUUID()).thenReturn(villagerId);
         when(workplace.claim(eq(BlockPos.ZERO), eq(villagerId), anyInt(), eq(0L))).thenReturn(true);
-        doNothing().when(behavior).markBusy(any(), anyInt());
         setField("workplace", workplace);
         setField("workstation", BlockPos.ZERO);
         setField("workstationFilter", (Predicate<BlockState>) state -> true);
-        setField("recipe", recipe);
-        setField("ingredients", List.of(Ingredient.of(Items.OAK_PLANKS), Ingredient.of(Items.OAK_PLANKS),
-                Ingredient.of(Items.OAK_PLANKS), Ingredient.of(Items.STICK)));
-        doNothing().when(behavior).onStop(any(), any(), anyLong());
+        var ingredients = NonNullList.of(Ingredient.EMPTY, Ingredient.of(Items.OAK_PLANKS), Ingredient.of(Items.OAK_PLANKS),
+                Ingredient.of(Items.OAK_PLANKS), Ingredient.of(Items.STICK));
+        when(recipe.getIngredients()).thenReturn(ingredients);
+        setField("ingredients", ingredients);
     }
 
     @AfterEach
@@ -137,6 +126,7 @@ class CraftRecipeItemTest {
 
     @Test
     void repeatedCraftsEachWaitForEveryInputAndOneOutputAction() throws ReflectiveOperationException {
+        production.add(Map.of(PICKAXE, 1));
         stats.setIntellect(20);
         planks.setCount(6);
         stick.setCount(2);
@@ -149,10 +139,13 @@ class CraftRecipeItemTest {
             tickFromTo(1, 99);
             verifyNoInteractions(random, food);
             tickFromTo(100, 199);
+            assertTrue(production.hasClaim(PICKAXE, villagerId, 2400));
+            verify(workplace, never()).release(BlockPos.ZERO);
             verify(villager).storeWorkOutput(output);
             verify(random).nextDouble();
             behavior.tickOrStop(level, villager, 200);
         }
+        assertFalse(production.hasClaim(PICKAXE, villagerId, 200));
         verify(villager, times(2)).storeWorkOutput(output);
         verify(food, times(2)).addExhaustion(0.3F);
     }
@@ -191,6 +184,7 @@ class CraftRecipeItemTest {
 
     @Test
     void containerLoadsOnlyAfterOneHandlingAction() throws ReflectiveOperationException {
+        production.add(Map.of(PICKAXE, 1));
         stats.setIntellect(10);
         start(CraftingMethod.CONTAINER);
         try (MockedStatic<RecipeManager> managers = mockStatic(RecipeManager.class);
@@ -209,6 +203,7 @@ class CraftRecipeItemTest {
         assertEquals(0, planks.getCount());
         assertEquals(0, stick.getCount());
         verify(food).addExhaustion(0.2F);
+        assertFalse(production.hasClaim(PICKAXE, villagerId, 30));
         verify(workplace).release(BlockPos.ZERO);
     }
 
@@ -294,14 +289,13 @@ class CraftRecipeItemTest {
         base.enchant(Enchantments.BLOCK_EFFICIENCY, 4);
         ItemStack ingots = new ItemStack(Items.NETHERITE_INGOT, 2);
         ItemStack templates = new ItemStack(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE, 2);
-        VillagerInventory inventory = villager.getInventory();
         when(inventory.getContainerSize()).thenReturn(3);
         when(inventory.getItem(0)).thenReturn(ingots);
         when(inventory.getItem(1)).thenReturn(templates);
         when(inventory.getItem(2)).thenReturn(base);
         when(level.getBlockState(BlockPos.ZERO)).thenReturn(Blocks.SMITHING_TABLE.defaultBlockState());
         setField("workstationFilter", new Blacksmith().getWorkstationFilter(upgrade));
-        setField("recipe", upgrade);
+        recipe = upgrade;
         setField("ingredients", ItemMatcher.smithingInputs(upgrade));
         start(CraftingMethod.FAKE);
         setField("craftingTicks", 155);
@@ -333,7 +327,27 @@ class CraftRecipeItemTest {
     }
 
     @Test
+    void interactionRetainsClaimUntilTheWorkstationIsUsed() throws ReflectiveOperationException {
+        production.add(Map.of(PICKAXE, 1));
+        BlockState state = mock(BlockState.class);
+        when(level.getBlockState(BlockPos.ZERO)).thenReturn(state);
+        when(state.use(eq(level), any(), eq(InteractionHand.MAIN_HAND), any())).thenAnswer(call -> {
+            assertTrue(production.hasClaim(PICKAXE, villagerId, 39));
+            return InteractionResult.SUCCESS;
+        });
+        start(CraftingMethod.INTERACTION);
+        try (var players = mockConstruction(FakePlayer.class, (player, context) -> when(player.getEyePosition()).thenReturn(Vec3.ZERO))) {
+            tickFromTo(1, 39);
+        }
+        verify(food).addExhaustion(0.2F);
+        verify(workplace).release(BlockPos.ZERO);
+        assertFalse(production.hasClaim(PICKAXE, villagerId, 39));
+        assertNull(CraftingOrder.current(villager));
+    }
+
+    @Test
     void failedInteractionDoesNotTouchTheWorkstation() throws ReflectiveOperationException {
+        production.add(Map.of(PICKAXE, 1));
         start(CraftingMethod.INTERACTION);
         when(random.nextDouble()).thenReturn(0.8);
         when(random.nextInt(4)).thenReturn(0);
@@ -342,9 +356,64 @@ class CraftRecipeItemTest {
         behavior.tickOrStop(level, villager, 39);
         verify(level, never()).clip(any());
         assertFailure(2, 1, 0.2F, 39);
+        assertFalse(production.hasClaim(PICKAXE, villagerId, 39));
+    }
+
+    @Test
+    void losingTheWorkstationReleasesOnlyTheProductionClaim() throws ReflectiveOperationException {
+        production.add(Map.of(PICKAXE, 1));
+        when(workplace.claim(eq(BlockPos.ZERO), eq(villagerId), anyInt(), eq(0L))).thenReturn(false);
+        start(CraftingMethod.FAKE);
+        assertFalse(production.hasClaim(PICKAXE, villagerId, 0));
+        assertNull(CraftingOrder.current(villager));
+        verify(workplace, never()).release(BlockPos.ZERO);
+    }
+
+    @Test
+    void loweredTargetHonorsOneCraftButDeniesTheNext() throws ReflectiveOperationException {
+        production.add(Map.of(PICKAXE, 1));
+        planks.setCount(6);
+        stick.setCount(2);
+        start(CraftingMethod.FAKE);
+        production.edit(PICKAXE, 0);
+        setField("craftingTicks", 194);
+        behavior.tickOrStop(level, villager, 195);
+        verify(villager).storeWorkOutput(any());
+        assertEquals(3, planks.getCount());
+        assertFalse(production.hasClaim(PICKAXE, villagerId, 195));
+        assertNull(CraftingOrder.current(villager));
+        verify(workplace).release(BlockPos.ZERO);
+    }
+
+    @Test
+    void shiftEndStopsHandlingWithoutConsumingIngredients() throws ReflectiveOperationException {
+        production.add(Map.of(PICKAXE, 1));
+        start(CraftingMethod.FAKE);
+        brain.setActiveActivityIfPossible(Activity.REST);
+        behavior.tickOrStop(level, villager, 1);
+        assertFalse(production.hasClaim(PICKAXE, villagerId, 1));
+        assertNull(CraftingOrder.current(villager));
+        verify(workplace).release(BlockPos.ZERO);
+        verifyNoInteractions(random, food);
+    }
+
+    @Test
+    void expiredClaimCannotPayForAnotherExecution() throws ReflectiveOperationException {
+        production.add(Map.of(PICKAXE, 1));
+        start(CraftingMethod.FAKE);
+        setField("craftingTicks", 194);
+        setField("timing", WorkstationTiming.start(2300, 200, 5, stats.getIntellect()));
+        behavior.tickOrStop(level, villager, 2400);
+        assertNull(CraftingOrder.current(villager));
+        verifyNoInteractions(random, food);
+        verify(villager, never()).storeWorkOutput(any());
     }
 
     private void start(CraftingMethod method) throws ReflectiveOperationException {
+        CraftingOrder order = spy(new CraftingOrder(production, recipe, recipe.getResultItem(null)));
+        doReturn(true).when(order).stillAssigned(level, villager);
+        assertTrue(order.claim(villager, 0));
+        setField("order", order);
         setField("craftingMethod", method);
         behavior.onStart(level, villager, 0);
     }
