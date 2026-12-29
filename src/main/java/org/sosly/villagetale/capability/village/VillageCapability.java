@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -19,6 +20,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.data.Resident;
+import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.network.packets.clientbound.SyncVillageCapability;
 import org.sosly.villagetale.network.packets.clientbound.ZoneBoundary;
 import org.sosly.villagetale.zone.Zone;
@@ -102,6 +104,7 @@ public class VillageCapability implements IVillageCapability {
         zones.remove(zoneId);
         residents.replaceAll((id, resident) -> {
             if (zoneId.equals(resident.home())) {
+                updateBed(id, null);
                 return resident.withHome(null);
             }
             return zoneId.equals(resident.workplace()) ? resident.withWorkplace(null) : resident;
@@ -130,10 +133,14 @@ public class VillageCapability implements IVillageCapability {
 
     @Override
     public void putResident(Resident resident) {
-        Resident previous = residents.put(resident.id(), resident);
+        Resident previous = residents.get(resident.id());
         if (resident.equals(previous)) {
             return;
         }
+        if (!Objects.equals(resident.bed(), previous == null ? null : previous.bed())) {
+            transferBed(resident);
+        }
+        residents.put(resident.id(), resident);
         for (IVillageZone zone : getZones()) {
             if (resident.assignedTo(zone.getUUID())) {
                 zone.addAssignedVillager(resident.id());
@@ -142,6 +149,24 @@ public class VillageCapability implements IVillageCapability {
             }
         }
         residentsChanged();
+    }
+
+    private void transferBed(Resident resident) {
+        BlockPos bed = resident.bed();
+        if (bed != null) {
+            residents.values().stream().filter(other -> bed.equals(other.bed())).findFirst().ifPresent(other -> {
+                residents.put(other.id(), other.withBed(null));
+                updateBed(other.id(), null);
+            });
+        }
+        updateBed(resident.id(), bed);
+    }
+
+    private void updateBed(UUID id, @Nullable BlockPos bed) {
+        LevelChunk owner = getChunk();
+        if (owner != null && owner.getLevel() instanceof ServerLevel level && level.getEntity(id) instanceof Villager villager) {
+            villager.rememberBed(bed);
+        }
     }
 
     private void residentsChanged() {

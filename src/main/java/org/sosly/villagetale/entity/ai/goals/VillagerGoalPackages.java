@@ -13,7 +13,6 @@ import net.minecraft.world.entity.ai.behavior.RunOne;
 import net.minecraft.world.entity.ai.behavior.SetEntityLookTarget;
 import net.minecraft.world.entity.ai.behavior.SetWalkTargetAwayFrom;
 import net.minecraft.world.entity.ai.behavior.SetWalkTargetFromLookTarget;
-import net.minecraft.world.entity.ai.behavior.SleepInBed;
 import net.minecraft.world.entity.ai.behavior.Swim;
 import net.minecraft.world.entity.ai.behavior.UpdateActivityFromSchedule;
 import net.minecraft.world.entity.ai.behavior.VillageBoundRandomStroll;
@@ -33,6 +32,7 @@ import org.sosly.villagetale.entity.ai.behavior.InteractWithGate;
 import org.sosly.villagetale.entity.ai.behavior.PickUpItems;
 import org.sosly.villagetale.entity.ai.behavior.PutInContainer;
 import org.sosly.villagetale.entity.ai.behavior.SetWalkTargetFromBlockMemory;
+import org.sosly.villagetale.entity.ai.behavior.SleepInAssignedBed;
 import org.sosly.villagetale.entity.ai.behavior.VillagerPanicTrigger;
 import org.sosly.villagetale.entity.ai.behavior.WakeUp;
 import org.sosly.villagetale.entity.ai.behavior.ZoneBoundRandomStroll;
@@ -104,9 +104,8 @@ public class VillagerGoalPackages {
     @SuppressWarnings("unchecked")
     public static ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Villager>>> getRestPackage(float speedModifier) {
         return ImmutableList.of(
-            Pair.of(2, new SleepInBed()),
+            Pair.of(2, new SleepInAssignedBed()),
             Pair.of(3, GoToAssignedBed.create(speedModifier)),
-            Pair.of(4, SetWalkTargetFromBlockMemory.create(MemoryModuleType.HOME, speedModifier, 1, 150, 1200)),
             getMinimalLookBehavior(),
             Pair.of(99, UpdateActivityFromSchedule.create())
         );

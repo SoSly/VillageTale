@@ -15,6 +15,7 @@ import org.sosly.villagetale.network.packets.clientbound.VillagerProfessionSync;
 import org.sosly.villagetale.network.packets.clientbound.VillagerRecipesSync;
 import org.sosly.villagetale.network.packets.clientbound.ZoneBoundary;
 import org.sosly.villagetale.network.packets.serverbound.AdjustZoneSetting;
+import org.sosly.villagetale.network.packets.serverbound.AssignBed;
 import org.sosly.villagetale.network.packets.serverbound.ConvertVillager;
 import org.sosly.villagetale.network.packets.serverbound.CreateZone;
 import org.sosly.villagetale.network.packets.serverbound.DeleteZone;
@@ -28,7 +29,7 @@ import org.sosly.villagetale.network.packets.serverbound.UpdateZoneFilters;
 import org.sosly.villagetale.network.packets.serverbound.UpdateZoneName;
 
 public class NetworkHandler {
-    private static final String PROTOCOL_VERSION = "9";
+    private static final String PROTOCOL_VERSION = "10";
     private static final ResourceLocation CHANNEL_NAME = new ResourceLocation(VillageTale.MOD_ID, "main");
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(CHANNEL_NAME, () -> PROTOCOL_VERSION,
@@ -88,6 +89,9 @@ public class NetworkHandler {
 
         CHANNEL.registerMessage(packetId++, OpenResidentRecord.class,
                 OpenResidentRecord::encode, OpenResidentRecord::decode, OpenResidentRecord::handle);
+
+        CHANNEL.registerMessage(packetId++, AssignBed.class,
+                AssignBed::encode, AssignBed::decode, AssignBed::handle);
 
         CHANNEL.registerMessage(packetId++, UpdateVillagerAssignment.class,
                 UpdateVillagerAssignment::encode, UpdateVillagerAssignment::decode, UpdateVillagerAssignment::handle);

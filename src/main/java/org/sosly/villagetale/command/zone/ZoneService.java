@@ -405,9 +405,10 @@ public class ZoneService {
                 zone.addAssignedVillager(villager.getUUID());
 
                 if (zone.getType().getID().equals(Home.ID)) {
-                    // Clear any existing home-related memories before setting new one
-                    villager.getBrain().eraseMemory(MemoryModuleType.HOME);
-                    villager.getBrain().eraseMemory(MemoryModuleType.LAST_SLEPT);
+                    if (villager.getBrain().getMemory(MemoryModuleTypes.HOME_ZONE.get()).filter(zoneId::equals).isEmpty()) {
+                        villager.rememberBed(null);
+                        villager.getBrain().eraseMemory(MemoryModuleType.LAST_SLEPT);
+                    }
                     villager.getBrain().setMemory(MemoryModuleTypes.HOME_ZONE.get(), zoneId);
                 } else if (villager.getProfession().isValidWorkZone(zone)) {
                     // Clear any existing work-related memories before setting new one
@@ -446,7 +447,7 @@ public class ZoneService {
                 if (zone.getType().getID().equals(Home.ID)) {
                     // Clear all home-related memories
                     villager.getBrain().eraseMemory(MemoryModuleTypes.HOME_ZONE.get());
-                    villager.getBrain().eraseMemory(MemoryModuleType.HOME);
+                    villager.rememberBed(null);
                     villager.getBrain().eraseMemory(MemoryModuleType.LAST_SLEPT);
                 } else if (villager.getProfession().isValidWorkZone(zone)) {
                     // Clear all work-related memories

@@ -54,9 +54,6 @@ import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.BedBlock;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.phys.Vec3;
@@ -246,7 +243,7 @@ public class Villager extends PathfinderMob {
             restoreAssignments = false;
             getVillage().map(id -> VillagesHelper.getVillageCapability(server, id))
                     .map(village -> village.getResidents().get(getUUID()))
-                    .ifPresent(resident -> applyAssignments(server, resident));
+                    .ifPresentOrElse(resident -> applyAssignments(server, resident), () -> rememberBed(null));
         }
         if (!this.level().isClientSide()) {
             this.refreshRecipeCapacity();
@@ -501,15 +498,17 @@ public class Villager extends PathfinderMob {
         return pose == Pose.SLEEPING ? 0.2F : super.getStandingEyeHeight(pose, dimensions);
     }
 
-    public void setHome(BlockPos pos) {
-        if (pos != null) {
-            BlockPos bedHeadPos = getBedHeadPosition(pos);
-            this.brain.setMemoryWithExpiry(MemoryModuleType.HOME, GlobalPos.of(this.level().dimension(), bedHeadPos), 24000L);
-            VillageTale.LOGGER.info("Villager {} assigned home at {} (bed head: {})", this, pos, bedHeadPos);
-        } else {
-            this.brain.eraseMemory(MemoryModuleType.HOME);
-            VillageTale.LOGGER.info("Villager {} home assignment cleared", this);
+    public void rememberBed(@Nullable BlockPos bed) {
+        if (isSleeping() && !Objects.equals(getSleepingPos().orElse(null), bed)) {
+            stopSleeping();
         }
+        BlockPos previous = getHome();
+        if (previous != null && !previous.equals(bed) && brain.getMemory(MemoryModuleType.WALK_TARGET)
+                .filter(walk -> previous.equals(walk.getTarget().currentBlockPosition())).isPresent()) {
+            brain.eraseMemory(MemoryModuleType.WALK_TARGET);
+            getNavigation().stop();
+        }
+        brain.setMemory(MemoryModuleType.HOME, Optional.ofNullable(bed).map(pos -> GlobalPos.of(level().dimension(), pos)));
     }
 
     public BlockPos getHome() {
@@ -577,9 +576,13 @@ public class Villager extends PathfinderMob {
         if (!(level() instanceof ServerLevel server)) {
             return;
         }
-        getVillage().map(id -> VillagesHelper.getVillageCapability(server, id))
-                .filter(village -> village.getVillagerUUIDs().contains(getUUID()))
-                .ifPresent(village -> village.putResident(resident()));
+        IVillageCapability village = getVillage().map(id -> VillagesHelper.getVillageCapability(server, id)).orElse(null);
+        Resident stored = village == null ? null : village.getResidents().get(getUUID());
+        if (stored == null) {
+            return;
+        }
+        Resident next = resident();
+        village.putResident(Objects.equals(next.home(), stored.home()) ? next.withBed(stored.bed()) : next);
     }
 
     private Resident resident() {
@@ -589,13 +592,12 @@ public class Villager extends PathfinderMob {
     }
 
     public void applyAssignments(ServerLevel server, Resident resident) {
-        Resident current = resident();
+        Resident current = resident().withBed(resident.bed());
         boolean changedProfession = !current.profession().equals(resident.profession());
         if (changedProfession) {
             changeProfession(resident.profession());
         }
         if (!Objects.equals(current.home(), resident.home())) {
-            brain.eraseMemory(MemoryModuleType.HOME);
             brain.eraseMemory(MemoryModuleType.LAST_SLEPT);
             brain.setMemory(MemoryModuleTypes.HOME_ZONE.get(), Optional.ofNullable(resident.home()));
         }
@@ -608,6 +610,7 @@ public class Villager extends PathfinderMob {
             brain.eraseMemory(MemoryModuleTypes.NEAREST_TILLABLE_SOIL.get());
             brain.setMemory(MemoryModuleTypes.WORK_ZONE.get(), Optional.ofNullable(resident.workplace()));
         }
+        rememberBed(resident.bed());
         if (!current.equals(resident)) {
             refreshBrain(server);
         }
@@ -669,6 +672,7 @@ public class Villager extends PathfinderMob {
         this.brain.eraseMemory(MemoryModuleTypes.WORK_ZONE.get());
         this.brain.eraseMemory(MemoryModuleTypes.WORK_POS.get());
 
+        rememberBed(null);
         this.brain.setMemory(MemoryModuleTypes.VILLAGE.get(), villageId);
         newVillageCapability.putResident(resident());
         VillageTale.LOGGER.info("Villager {} assigned to village {}", this.getUUID(), villageId);
@@ -681,6 +685,7 @@ public class Villager extends PathfinderMob {
         }
 
         // Clear all village and zone-related memories
+        rememberBed(null);
         this.brain.eraseMemory(MemoryModuleTypes.VILLAGE.get());
         this.brain.eraseMemory(MemoryModuleTypes.HOME_ZONE.get());
         this.brain.eraseMemory(MemoryModuleTypes.WORK_ZONE.get());
@@ -799,20 +804,6 @@ public class Villager extends PathfinderMob {
                 this.spawnAtLocation(stack);
             }
         }
-    }
-
-    private BlockPos getBedHeadPosition(BlockPos bedPos) {
-        BlockState blockState = this.level().getBlockState(bedPos);
-        if (!(blockState.getBlock() instanceof BedBlock)) {
-            return bedPos;
-        }
-
-        BedPart bedPart = blockState.getValue(BedBlock.PART);
-        if (bedPart != BedPart.FOOT) {
-            return bedPos;
-        }
-
-        return bedPos.relative(blockState.getValue(BedBlock.FACING));
     }
 
     @Override

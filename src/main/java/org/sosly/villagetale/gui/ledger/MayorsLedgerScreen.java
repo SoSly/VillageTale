@@ -6,6 +6,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.sosly.villagetale.api.IVillageZone;
@@ -19,7 +21,9 @@ import org.sosly.villagetale.data.Resident;
 import org.sosly.villagetale.gui.ledger.LedgerArt.ActionIcon;
 import org.sosly.villagetale.gui.ledger.LedgerMenu.Choice;
 import org.sosly.villagetale.gui.ledger.Register.Row;
+import org.sosly.villagetale.helper.HomeBeds;
 import org.sosly.villagetale.helper.LedgerSession.Mode;
+import org.sosly.villagetale.network.packets.serverbound.AssignBed;
 import org.sosly.villagetale.network.packets.serverbound.ReplanZone;
 import org.sosly.villagetale.network.packets.serverbound.SetLedgerMode;
 import org.sosly.villagetale.network.packets.serverbound.UpdateVillageInfo;
@@ -43,8 +47,10 @@ public final class MayorsLedgerScreen extends LedgerSheet {
 
     private static final int[] PEOPLE = {LEFT, 108, 181, 268, RIGHT};
     private static final int[] PLACES = {LEFT, 190, 283, RIGHT};
+    private static final int[] BED_PICKER = {LEFT, 216, RIGHT};
     private static final String[] TABS = {"village", "people", "places"};
     private final UUID id;
+    private final BlockPos bed;
     private final VillageDataManager data = VillageDataManager.getInstance();
     private final Register people = new Register();
     private final Register places = new Register();
@@ -55,8 +61,9 @@ public final class MayorsLedgerScreen extends LedgerSheet {
     private ZoneRecord record;
     private NewZone creation;
 
-    public MayorsLedgerScreen(UUID villageId) {
+    public MayorsLedgerScreen(UUID villageId, @Nullable BlockPos bed) {
         id = villageId;
+        this.bed = bed;
     }
 
     @Override
@@ -89,6 +96,10 @@ public final class MayorsLedgerScreen extends LedgerSheet {
         if (village == null || details == null) {
             return;
         }
+        if (bed != null) {
+            bedPicker();
+            return;
+        }
         zones.clear();
         village.getZones().forEach(zone -> zones.put(zone.getUUID(), zone));
         tabs(TABS, current.ordinal(), index -> switchTo(Section.values()[index]));
@@ -97,6 +108,51 @@ public final class MayorsLedgerScreen extends LedgerSheet {
             case PEOPLE -> residents();
             default -> places();
         }
+    }
+
+    private void bedPicker() {
+        draw(graphics -> LedgerArt.book(graphics, 0));
+        IVillageZone home = HomeBeds.zoneAt(village, bed);
+        if (home == null) {
+            label(tr("bed_outside_home"), LEFT, TOP, RIGHT - LEFT, RED);
+            return;
+        }
+        List<Resident> residents = village.getResidents().values().stream().filter(person -> home.getUUID().equals(person.home())).toList();
+        String owner = residents.stream().filter(person -> bed.equals(person.bed())).map(Resident::name).findFirst().orElse(tr("unassigned"));
+        filter(tr("assign_bed"), people);
+        label(tr("bed_owner", owner), LEFT + 184, HEADER, 136, BLUE);
+        label(home.getName(), LEFT, FOOT, 116, FAINT);
+        headings(people, BED_PICKER, "name", "profession");
+        if (residents.isEmpty()) {
+            label(tr("empty_home"), LEFT, TOP + ROW, RIGHT - LEFT, FAINT);
+            return;
+        }
+        List<Row> rows = residents.stream()
+                .map(person -> new Row(person.id(), List.of(person.name(), profession(person.profession())), false)).toList();
+        Register.Results results = register(people, rows, "residents");
+        for (int i = 0; i < results.rows().size(); i++) {
+            bedChoice(results.rows().get(i), TOP + ROW * (i + 1));
+        }
+    }
+
+    private void bedChoice(Row row, int y) {
+        int split = BED_PICKER[1];
+        boolean selected = bed.equals(village.getResidents().get(row.id()).bed());
+        String name = row.columns().get(0);
+        String job = row.columns().get(1);
+        String action = tr(selected ? "bed_owner" : "assign_bed_to", name + ", " + job);
+        control(LEFT, y, RIGHT - LEFT, ROW, action, () -> {
+            if (!selected) {
+                AssignBed.send(id, bed, row.id());
+            }
+            onClose();
+        }, (graphics, hover) -> {
+            if (selected) {
+                graphics.fill(LEFT, y, RIGHT, y + ROW, LedgerArt.WASH);
+            }
+            text(graphics, name, LEFT + 5, y + 4, split - LEFT - 10, selected || hover ? BLUE : INK);
+            text(graphics, job, split + 5, y + 4, RIGHT - split - 10, INK);
+        }).link = true;
     }
 
     private void switchTo(Section section) {
