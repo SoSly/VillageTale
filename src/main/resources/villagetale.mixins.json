@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_17",
   "refmap": "villagetale.refmap.json",
   "mixins": [
+    "ContainerLootAccessor",
     "DistanceManagerAccessor",
     "MobMixin",
     "TickingTrackerAccessor"

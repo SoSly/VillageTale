@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RegisterTest {
     private final Register register = new Register();
-    private final List<Row> residents = IntStream.range(0, 101).mapToObj(i -> new Row(UUID.randomUUID(),
+    private final List<Row<UUID>> residents = IntStream.range(0, 101).mapToObj(i -> new Row<>(UUID.randomUUID(),
             List.of("Resident %03d".formatted(i), i % 2 == 0 ? "Farmer" : "Cook", "Oak Cottage", "Site %03d".formatted(100 - i)), i % 2 == 0)).toList();
 
     @Test
@@ -29,7 +29,7 @@ class RegisterTest {
         register.search("  FaRmEr ");
         register.sort(3);
         register.turn(5);
-        Register.Results origin = register.select(residents);
+        Register.Results<UUID> origin = register.select(residents);
         assertEquals(51, origin.total());
         assertEquals(List.of(residents.get(0)), origin.rows());
         assertEquals(origin, register.select(residents));
@@ -40,6 +40,20 @@ class RegisterTest {
         assertEquals(1, register.select(residents).total());
         register.search("site 000");
         assertEquals(List.of(residents.get(100)), register.select(residents).rows());
+    }
+
+    @Test
+    void minimumSortKeepsUnsetSeparateFromZeroAndComparesNumerically() {
+        Register goals = new Register(1);
+        var small = new Row<>("a", List.of("Wheat", "8"), false);
+        var large = new Row<>("b", List.of("Apple", "128"), false);
+        var zero = new Row<>("c", List.of("Steak", "0"), false);
+        var blank = new Row<>("d", List.of("Carrot", ""), false);
+        var rows = List.of(small, blank, large, zero);
+        goals.sort(1);
+        assertEquals(List.of(blank, zero, small, large), goals.select(rows).rows());
+        goals.sort(1);
+        assertEquals(List.of(large, small, zero, blank), goals.select(rows).rows());
     }
 
     @Test

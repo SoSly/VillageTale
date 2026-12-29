@@ -19,6 +19,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.capability.IVillageCapability;
+import org.sosly.villagetale.data.Production;
 import org.sosly.villagetale.data.Requisitions;
 import org.sosly.villagetale.data.Resident;
 import org.sosly.villagetale.entity.Villager;
@@ -40,6 +41,7 @@ public class VillageCapability implements IVillageCapability {
     private Map<UUID, IVillageZone> zones = Collections.synchronizedMap(new HashMap<>());
     private final Map<UUID, Resident> residents = new HashMap<>();
     private final VillageStorage storage = new VillageStorage(this);
+    private final Production production = new Production(this::markDirty);
     private final Requisitions requisitions = new Requisitions(this::markDirty);
     private Map<UUID, Permission> players = Collections.synchronizedMap(new HashMap<>());
     private WeakReference<LevelChunk> chunk;
@@ -88,6 +90,11 @@ public class VillageCapability implements IVillageCapability {
     @Override
     public Requisitions getRequisitions() {
         return requisitions;
+    }
+
+    @Override
+    public Production getProduction() {
+        return production;
     }
 
     @Override
@@ -179,6 +186,7 @@ public class VillageCapability implements IVillageCapability {
     }
 
     private void cancelOrders(UUID id) {
+        production.releaseAll(id);
         LevelChunk owner = getChunk();
         for (var order : requisitions.forResident(id)) {
             UUID recipient = order.porter() == null ? id : order.porter();
@@ -192,7 +200,7 @@ public class VillageCapability implements IVillageCapability {
         markDirty();
         LevelChunk owner = getChunk();
         if (owner != null && owner.getLevel() instanceof ServerLevel server) {
-            SyncVillageCapability.residentsChanged(server, this);
+            SyncVillageCapability.ledgerChanged(server, this);
         }
     }
 
@@ -262,6 +270,7 @@ public class VillageCapability implements IVillageCapability {
 
         tag.putUUID("village", id);
         tag.putString("name", name);
+        tag.put("production", production.serializeNBT());
 
         ListTag zoneList = new ListTag();
         for (IVillageZone zone : included) {
@@ -292,6 +301,7 @@ public class VillageCapability implements IVillageCapability {
 
         id = tag.getUUID("village");
         name = tag.getString("name");
+        production.deserializeNBT(tag.getCompound("production"));
         requisitions.deserializeNBT(tag.getList("requisitions", 10));
 
         if (tag.contains("zones")) {

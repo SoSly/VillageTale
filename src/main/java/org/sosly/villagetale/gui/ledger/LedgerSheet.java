@@ -183,6 +183,38 @@ abstract class LedgerSheet extends Screen {
         draw(graphics -> LedgerArt.table(graphics, columns, headings));
     }
 
+    final void headings(Register register, int[] columns, String... keys) {
+        table(columns, true);
+        for (int i = 0; i < keys.length; i++) {
+            int index = i;
+            int x = columns[i];
+            int width = columns[i + 1] - x;
+            String heading = tr(keys[i]);
+            control(x, TOP, width, ROW, heading, () -> {
+                register.sort(index);
+                refresh();
+            }, (graphics, hover) -> {
+                int direction = register.direction(index);
+                text(graphics, heading, x + 5, TOP + 4, width - 16, BLUE);
+                if (direction != 0 || hover) {
+                    LedgerArt.triangle(graphics, x + width - 10, TOP + 7, BLUE, direction >= 0);
+                }
+            });
+        }
+    }
+
+    final <T extends Comparable<T>> Register.Results<T> register(Register register, List<Register.Row<T>> rows, String noun) {
+        Register.Results<T> results = register.select(rows);
+        if (results.total() == 0) {
+            label(tr(register.attention() && register.query().isBlank() ? "no_attention" : "no_matches"), LEFT, TOP + ROW, 320, FAINT);
+        }
+        footer(results.page(), results.pages(), tr(noun + (results.total() == 1 ? "_single" : "_total"), results.total()), page -> {
+            register.turn(page);
+            navigate();
+        });
+        return results;
+    }
+
     final void fact(int row, String key, String value) {
         int y = TOP + row * ROW;
         label(key, LEFT, y, 118, INK);
@@ -200,8 +232,9 @@ abstract class LedgerSheet extends Screen {
         });
         draw(graphics -> LedgerArt.sprite(graphics, LEFT + 3, 23, 110, 144, 8, 8));
         if (!register.query().isEmpty()) {
-            control(LEFT + 161, 18, 18, 18, tr("clear"), () -> field.setValue(""),
-                    (graphics, hover) -> LedgerArt.sprite(graphics, LEFT + 164, 21, 110, 130, 12, 12));
+            int clear = LEFT + lineWidth - 18;
+            control(clear, 18, 18, 18, tr("clear"), () -> field.setValue(""),
+                    (graphics, hover) -> LedgerArt.sprite(graphics, clear + 3, 21, 110, 130, 12, 12));
         }
     }
 
@@ -223,13 +256,16 @@ abstract class LedgerSheet extends Screen {
             field.setValue(value);
             field.moveCursorToStart();
         }
+        if (onChange != null) {
+            field.setWidth(lineWidth - 34);
+        }
         addRenderableWidget(field);
         draw(graphics -> {
             for (int i = 0; i < lineWidth; i += 6) {
                 graphics.fill(LEFT + i, 35, LEFT + i + 3, 36, 0xFF315982);
             }
             if (onChange != null && field.getValue().isEmpty() && !field.isFocused()) {
-                text(graphics, prompt, LEFT + 15, 23, 145, FAINT);
+                text(graphics, prompt, LEFT + 15, 23, field.getWidth(), FAINT);
             }
             if (mouseX >= LEFT && mouseX < LEFT + lineWidth && mouseY >= 18 && mouseY < 36 && font.width(field.getValue()) > field.getWidth()) {
                 tooltip = field.getValue();
@@ -258,6 +294,10 @@ abstract class LedgerSheet extends Screen {
         super.setFocused(next);
     }
 
+    final GoalMinimum minimum(int y, String name, Integer amount) {
+        return addRenderableWidget(new GoalMinimum(font, y, name, amount));
+    }
+
     final void popup(int left, int top, int width, List<Choice> choices) {
         if (!choices.isEmpty()) {
             menu = new LedgerMenu(font, left, top, width, choices);
@@ -276,7 +316,8 @@ abstract class LedgerSheet extends Screen {
         for (int i = 0; i < keys.length; i++) {
             int index = i;
             String label = tr(keys[i]);
-            int height = Math.min(77, font.width(label) + 10);
+            int available = (HEIGHT - 11 - y) / (keys.length - i) - 2;
+            int height = Math.min(Math.min(77, available), font.width(label) + 10);
             int top = y;
             if (index == selected) {
                 draw(graphics -> LedgerArt.book(graphics, selected));
@@ -440,7 +481,10 @@ abstract class LedgerSheet extends Screen {
             }
             return true;
         }
-        if (field != null && my >= 18 && my < 36 && mx >= LEFT && mx < LEFT + (save == null ? 161 : lineWidth)) {
+        if (getFocused() instanceof GoalMinimum minimum && !minimum.isMouseOver(mx, my)) {
+            setFocused(null);
+        }
+        if (field != null && my >= 18 && my < 36 && mx >= LEFT && mx < LEFT + (save == null ? lineWidth - 18 : lineWidth)) {
             mx = Math.max(field.getX(), Math.min(field.getX() + field.getWidth() - 1, mx));
             my = field.getY();
         } else if (field != null && field.isFocused()) {
@@ -480,9 +524,13 @@ abstract class LedgerSheet extends Screen {
             }
             return true;
         }
-        if (field != null && field.isFocused()) {
+        if (getFocused() instanceof NoShadowEditBox focused) {
             if (key == GLFW.GLFW_KEY_ESCAPE) {
-                field.setValue(save == null ? "" : original);
+                if (focused instanceof GoalMinimum minimum) {
+                    minimum.cancel();
+                } else {
+                    focused.setValue(save == null ? "" : original);
+                }
                 setFocused(null);
                 return true;
             }
@@ -498,6 +546,9 @@ abstract class LedgerSheet extends Screen {
     public void tick() {
         if (field != null) {
             field.tick();
+        }
+        if (getFocused() instanceof GoalMinimum minimum) {
+            minimum.tick();
         }
         if (held == null) {
             return;

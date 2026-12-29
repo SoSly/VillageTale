@@ -21,7 +21,8 @@ final class LedgerArt {
     static final int WASH = 0x4297C7F4;
     private static final ResourceLocation CONTROLS = texture("controls");
     private static final ResourceLocation ACTIONS = texture("actions");
-    private static final ResourceLocation[] BOOKS = {texture("village"), texture("people"), texture("places")};
+    private static final int CONTROLS_WIDTH = 168;
+    private static final ResourceLocation[] BOOKS = {texture("village"), texture("people"), texture("places"), texture("goals")};
 
     private LedgerArt() {}
 
@@ -45,9 +46,9 @@ final class LedgerArt {
         int v = layer * h;
         int x = 359 + trim;
         int w = 31 - trim;
-        graphics.blit(CONTROLS, x, y, u, v, w, 4, 128, 160);
-        graphics.blit(CONTROLS, x, y + 4, w, height - 8, u, v + 4, w, h - 8, 128, 160);
-        graphics.blit(CONTROLS, x, y + height - 4, u, v + h - 4, w, 4, 128, 160);
+        sprite(graphics, x, y, u, v, w, 4);
+        graphics.blit(CONTROLS, x, y + 4, w, height - 8, u, v + 4, w, h - 8, CONTROLS_WIDTH, 160);
+        sprite(graphics, x, y + height - 4, u, v + h - 4, w, 4);
         graphics.pose().pushPose();
         graphics.pose().translate(383, y + 5, 0);
         graphics.pose().mulPose(Axis.ZP.rotationDegrees(90));
@@ -56,7 +57,7 @@ final class LedgerArt {
     }
 
     static void sprite(GuiGraphics graphics, int x, int y, int u, int v, int width, int height) {
-        graphics.blit(CONTROLS, x, y, u, v, width, height, 128, 160);
+        graphics.blit(CONTROLS, x, y, u, v, width, height, CONTROLS_WIDTH, 160);
     }
 
     enum ActionIcon {

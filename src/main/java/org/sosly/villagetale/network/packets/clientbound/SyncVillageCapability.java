@@ -36,7 +36,7 @@ public class SyncVillageCapability extends BasePacket {
         }
     }
 
-    public static void residentsChanged(ServerLevel level, IVillageCapability village) {
+    public static void ledgerChanged(ServerLevel level, IVillageCapability village) {
         VillageInfo info = level.getCapability(Capabilities.VILLAGES_CAPABILITY)
                 .map(villages -> villages.getVillageById(village.getUUID())).orElse(null);
         for (ServerPlayer player : level.players()) {

@@ -3,7 +3,6 @@ package org.sosly.villagetale.gui.ledger;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.UUID;
 
 final class Register {
     static final int CAPACITY = 10;
@@ -13,9 +12,19 @@ final class Register {
     private boolean attention;
     private int page;
 
-    record Row(UUID id, List<String> columns, boolean needsAttention) {}
+    private final int numericColumn;
 
-    record Results(List<Row> rows, int total, int page, int pages) {}
+    Register() {
+        this(-1);
+    }
+
+    Register(int numericColumn) {
+        this.numericColumn = numericColumn;
+    }
+
+    record Row<T>(T id, List<String> columns, boolean needsAttention) {}
+
+    record Results<T>(List<Row<T>> rows, int total, int page, int pages) {}
 
     String query() {
         return query;
@@ -52,10 +61,12 @@ final class Register {
         page = index;
     }
 
-    Results select(List<Row> source) {
+    <T extends Comparable<T>> Results<T> select(List<Row<T>> source) {
         String term = query.strip().toLowerCase(Locale.ROOT);
-        Comparator<Row> order = Comparator.comparing(row -> row.columns().get(column), String.CASE_INSENSITIVE_ORDER);
-        List<Row> matches = source.stream()
+        Comparator<Row<T>> order = column == numericColumn
+                ? Comparator.comparingInt(row -> number(row.columns().get(column)))
+                : Comparator.comparing(row -> row.columns().get(column), String.CASE_INSENSITIVE_ORDER);
+        List<Row<T>> matches = source.stream()
                 .filter(row -> !attention || row.needsAttention())
                 .filter(row -> term.isEmpty() || row.columns().stream().anyMatch(text -> text.toLowerCase(Locale.ROOT).contains(term)))
                 .sorted((descending ? order.reversed() : order)
@@ -64,6 +75,10 @@ final class Register {
         int pages = Math.max(1, (matches.size() + CAPACITY - 1) / CAPACITY);
         page = Math.max(0, Math.min(page, pages - 1));
         int start = page * CAPACITY;
-        return new Results(matches.subList(start, Math.min(start + CAPACITY, matches.size())), matches.size(), page, pages);
+        return new Results<>(matches.subList(start, Math.min(start + CAPACITY, matches.size())), matches.size(), page, pages);
+    }
+
+    private static int number(String text) {
+        return text.isEmpty() ? -1 : Integer.parseInt(text);
     }
 }

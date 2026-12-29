@@ -21,6 +21,18 @@ class CommonConfigTest {
     }
 
     @Test
+    void productionStockIntervalDefaultsToTwoHundredTicksAndCanBeChanged() {
+        CommentedConfig config = CommentedConfig.inMemory();
+        SPEC.correct(config);
+        config.set(List.of("Village Tale Config", "General Village Settings", "productionStockRefreshInterval"), 50);
+        SPEC.setConfig(config);
+        CommonConfig.onLoad(null);
+        assertEquals(50, CommonConfig.productionStockRefreshInterval);
+        load(1.0, 0.03);
+        assertEquals(200, CommonConfig.productionStockRefreshInterval);
+    }
+
+    @Test
     void loadsCraftingMultipliersAndRestoresDefaults() {
         CommentedConfig config = CommentedConfig.inMemory();
         SPEC.correct(config);

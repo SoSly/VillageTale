@@ -9,7 +9,11 @@ import java.util.UUID;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
@@ -20,6 +24,8 @@ import org.sosly.villagetale.api.ZoneSetting;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.data.Resident;
 import org.sosly.villagetale.data.TagKeys;
+import org.sosly.villagetale.mixin.ContainerLootAccessor;
+import org.sosly.villagetale.profession.ProfessionRegistry;
 import org.sosly.villagetale.zone.type.Storage;
 
 public final class VillageStorage {
@@ -62,6 +68,45 @@ public final class VillageStorage {
             return communal(origin);
         }
         return Stream.concat(Stream.of(local), communal(origin));
+    }
+
+    public Map<ResourceLocation, Long> count(ServerLevel level, Set<ResourceLocation> items) {
+        Set<BlockPos> positions = new HashSet<>();
+        for (IVillageZone zone : village.getZones()) {
+            if (Storage.ID.equals(zone.getType().getID())
+                    || ProfessionRegistry.INSTANCE.getProfessions().stream().anyMatch(job -> job.isValidWorkZone(zone))) {
+                positions.addAll(containers(level, zone));
+            }
+        }
+        Map<ResourceLocation, Long> counts = new HashMap<>();
+        for (BlockPos pos : positions) {
+            countSlots(level, pos, items, counts);
+            BlockState state = level.getBlockState(pos);
+            if (state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) == ChestType.LEFT) {
+                countSlots(level, pos.relative(ChestBlock.getConnectedDirection(state)), items, counts);
+            }
+        }
+        return counts;
+    }
+
+    private static void countSlots(ServerLevel level, BlockPos pos, Set<ResourceLocation> items, Map<ResourceLocation, Long> counts) {
+        if (!(level.getBlockEntity(pos) instanceof Container container)) {
+            return;
+        }
+        // Reading a slot in an unopened loot chest would generate its contents.
+        if (container instanceof ContainerLootAccessor loot && loot.getVillageTaleLootTable() != null) {
+            return;
+        }
+        for (int slot = 0; slot < container.getContainerSize(); slot++) {
+            ItemStack stack = container.getItem(slot);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+            if (items.contains(id)) {
+                counts.merge(id, (long) stack.getCount(), Long::sum);
+            }
+        }
     }
 
     public static Set<BlockPos> containers(ServerLevel level, IVillageZone zone) {
