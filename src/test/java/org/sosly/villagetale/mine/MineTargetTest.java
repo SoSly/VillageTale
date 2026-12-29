@@ -63,6 +63,9 @@ class MineTargetTest {
         BlockPos second = BlockPos.ZERO.above(4);
         MineWork work = mock(MineWork.class);
         MineAccess access = mock(MineAccess.class);
+        MineLayout layout = mock(MineLayout.class);
+        when(work.layout()).thenReturn(layout);
+        when(layout.chamberOrder()).thenReturn(List.of(first, second));
         StructurePlan plan = mock(StructurePlan.class);
         ServerLevel level = mock(ServerLevel.class);
         when(work.level()).thenReturn(level);

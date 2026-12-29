@@ -48,12 +48,22 @@ public class Miner extends AbstractProfession {
 
     @Override
     public List<IWantedItem> getAlwaysWantedItems(Villager villager) {
-        BlockPos pos = villager.getBrain().getMemory(MemoryModuleTypes.WHICH_BLOCK_TO_BUILD.get()).orElse(null);
-        if (pos == null || !(villager.level() instanceof ServerLevel level) || !level.getBlockState(pos).isAir()) {
+        if (!(villager.level() instanceof ServerLevel level)) {
             return List.of();
         }
         MineWork work = MineWork.current(level, villager);
-        BlockState state = work == null ? null : work.plan().expected(pos);
+        if (work == null) {
+            return List.of();
+        }
+        IWantedItem supply = work.stairSupply();
+        if (supply != null) {
+            return List.of(supply);
+        }
+        BlockPos pos = villager.getBrain().getMemory(MemoryModuleTypes.WHICH_BLOCK_TO_BUILD.get()).orElse(null);
+        if (pos == null || !level.getBlockState(pos).isAir()) {
+            return List.of();
+        }
+        BlockState state = work.plan().expected(pos);
         if (state == null || state.isAir()) {
             return List.of();
         }
