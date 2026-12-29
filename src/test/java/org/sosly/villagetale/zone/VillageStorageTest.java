@@ -1,25 +1,32 @@
 package org.sosly.villagetale.zone;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.sosly.villagetale.api.IProfession;
 import org.sosly.villagetale.api.ZoneSetting;
 import org.sosly.villagetale.capability.village.VillageCapability;
 import org.sosly.villagetale.data.Resident;
 import org.sosly.villagetale.data.TagKeys;
+import org.sosly.villagetale.profession.ProfessionRegistry;
 import org.sosly.villagetale.zone.VillageStorage.Use;
 import org.sosly.villagetale.zone.shape.Point;
 import org.sosly.villagetale.zone.type.Smithy;
@@ -29,6 +36,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class VillageStorageTest {
@@ -92,6 +101,66 @@ class VillageStorageTest {
         assertTrue(storage.accessible(level, colleague, left, Use.RETRIEVE));
         when(chunk.getBlockEntitiesPos()).thenReturn(Set.of());
         assertTrue(VillageStorage.containers(level, second).isEmpty());
+    }
+
+    @Test
+    void stockIncludesUnstaffedWorkplacesAndCountsOverlappingDoubleChestsOnlyOnce() {
+        ServerLevel level = mock(ServerLevel.class);
+        ServerChunkCache source = mock(ServerChunkCache.class);
+        LevelChunk chunk = mock(LevelChunk.class);
+        when(level.getChunkSource()).thenReturn(source);
+        when(source.getChunkNow(0, 0)).thenReturn(chunk);
+        when(chunk.getBlockEntitiesPos()).thenReturn(Set.of(left, right));
+        when(level.hasChunkAt(left)).thenReturn(true);
+        when(level.hasChunkAt(right)).thenReturn(true);
+        BlockState leftState = chest(ChestType.LEFT);
+        BlockState rightState = chest(ChestType.RIGHT);
+        when(level.getBlockState(left)).thenReturn(leftState);
+        when(level.getBlockState(right)).thenReturn(rightState);
+        ChestBlockEntity a = mock(ChestBlockEntity.class);
+        ChestBlockEntity b = mock(ChestBlockEntity.class);
+        when(level.getBlockEntity(left)).thenReturn(a);
+        when(level.getBlockEntity(right)).thenReturn(b);
+        when(a.getContainerSize()).thenReturn(1);
+        when(b.getContainerSize()).thenReturn(2);
+        ItemStack damaged = new ItemStack(Items.IRON_PICKAXE);
+        damaged.setDamageValue(70);
+        when(a.getItem(0)).thenReturn(damaged);
+        when(b.getItem(0)).thenReturn(new ItemStack(Items.IRON_PICKAXE));
+        when(b.getItem(1)).thenReturn(new ItemStack(Items.WHEAT));
+        ResourceLocation pickaxe = new ResourceLocation("minecraft:iron_pickaxe");
+        village.addZone(second);
+        IProfession job = mock(IProfession.class);
+        when(job.getID()).thenReturn(new ResourceLocation("test:stock"));
+        ProfessionRegistry.INSTANCE.register(job);
+        try {
+            assertTrue(storage.count(level, Set.of(pickaxe)).isEmpty());
+            when(job.isValidWorkZone(second)).thenReturn(true);
+            assertEquals(Map.of(pickaxe, 2L), storage.count(level, Set.of(pickaxe)));
+            communal.setShape(new Point(left));
+            village.addZone(communal);
+            assertEquals(Map.of(pickaxe, 2L), storage.count(level, Set.of(pickaxe)));
+        } finally {
+            ProfessionRegistry.INSTANCE.getProfessions().remove(job);
+        }
+    }
+
+    @Test
+    void stockDoesNotLoadMissingChunksOrTheOtherHalfOfAChest() {
+        ServerLevel level = mock(ServerLevel.class);
+        ServerChunkCache source = mock(ServerChunkCache.class);
+        when(level.getChunkSource()).thenReturn(source);
+        village.addZone(communal);
+        Set<ResourceLocation> items = Set.of(new ResourceLocation("minecraft:wheat"));
+        assertTrue(storage.count(level, items).isEmpty());
+        verify(level, never()).getBlockState(BlockPos.ZERO);
+        LevelChunk chunk = mock(LevelChunk.class);
+        when(source.getChunkNow(0, 0)).thenReturn(chunk);
+        when(chunk.getBlockEntitiesPos()).thenReturn(Set.of(BlockPos.ZERO));
+        BlockState state = chest(ChestType.RIGHT);
+        when(level.getBlockState(BlockPos.ZERO)).thenReturn(state);
+        assertTrue(storage.count(level, items).isEmpty());
+        verify(level, never()).getBlockEntity(BlockPos.ZERO.west());
     }
 
     @Test

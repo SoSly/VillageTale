@@ -7,6 +7,7 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.sosly.villagetale.api.IVillageZone;
+import org.sosly.villagetale.data.Production;
 import org.sosly.villagetale.data.Requisitions;
 import org.sosly.villagetale.data.Resident;
 import org.sosly.villagetale.zone.VillageStorage;
@@ -80,6 +81,8 @@ public interface IVillageCapability {
     VillageStorage getStorage();
 
     Requisitions getRequisitions();
+
+    Production getProduction();
 
     /**
      * Adds a zone to this village.

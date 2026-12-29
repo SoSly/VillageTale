@@ -22,6 +22,11 @@ public class CommonConfig {
             .comment("Default village squadius (radius in chunks). Village boundary = (2 * squadius + 1)^2 chunks")
             .defineInRange("defaultSquadius", 3, 1, 16);
 
+    private static final int DEFAULT_PRODUCTION_STOCK_REFRESH_INTERVAL = 200;
+    private static final ForgeConfigSpec.IntValue PRODUCTION_STOCK_REFRESH_INTERVAL = BUILDER
+            .comment("Ticks between village stock counts for production goals")
+            .defineInRange("productionStockRefreshInterval", DEFAULT_PRODUCTION_STOCK_REFRESH_INTERVAL, 1, Integer.MAX_VALUE);
+
     private static final ForgeConfigSpec.IntValue MIN_VILLAGE_DISTANCE = BUILDER
             .comment("Minimum distance between villages in chunks")
             .defineInRange("minVillageDistance", 32, 32, Integer.MAX_VALUE);
@@ -166,6 +171,7 @@ public class CommonConfig {
     public static double interactionDistance;
     public static int milkCooldownTicks;
     public static int minVillageDistance;
+    public static volatile int productionStockRefreshInterval = DEFAULT_PRODUCTION_STOCK_REFRESH_INTERVAL;
     public static int pluckCooldownTicks;
     public static double scanRadius;
     public static int villagerEventLogCapacity = DEFAULT_VILLAGER_EVENT_LOG_CAPACITY;
@@ -211,6 +217,7 @@ public class CommonConfig {
         interactionDistance = INTERACTION_DISTANCE.get();
         milkCooldownTicks = MILK_COOLDOWN_TICKS.get();
         minVillageDistance = MIN_VILLAGE_DISTANCE.get();
+        productionStockRefreshInterval = PRODUCTION_STOCK_REFRESH_INTERVAL.get();
         pluckCooldownTicks = PLUCK_COOLDOWN_TICKS.get();
         scanRadius = SCAN_RADIUS.get();
         villagerEventLogCapacity = VILLAGER_EVENT_LOG_CAPACITY.get();

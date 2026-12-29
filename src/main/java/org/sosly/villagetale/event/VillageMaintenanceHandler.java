@@ -16,6 +16,7 @@ import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.api.capability.IVillagesCapability;
 import org.sosly.villagetale.capability.Capabilities;
 import org.sosly.villagetale.capability.villages.VillagesCapability;
+import org.sosly.villagetale.config.CommonConfig;
 import org.sosly.villagetale.data.VillageInfo;
 import org.sosly.villagetale.entity.Villager;
 
@@ -30,6 +31,20 @@ public class VillageMaintenanceHandler {
         if (event.phase == TickEvent.Phase.START && event.level instanceof ServerLevel server
                 && server.getCapability(Capabilities.VILLAGES_CAPABILITY).orElse(null) instanceof VillagesCapability villages) {
             villages.tickSimulation();
+            if (server.getGameTime() % CommonConfig.productionStockRefreshInterval == 0) {
+                refreshProduction(server, villages);
+            }
+        }
+    }
+
+    private static void refreshProduction(ServerLevel level, IVillagesCapability villages) {
+        for (VillageInfo info : villages.getVillages()) {
+            ChunkPos pos = info.getVillageStartingChunk();
+            LevelChunk chunk = level.getChunkSource().getChunkNow(pos.x, pos.z);
+            if (chunk != null) {
+                chunk.getCapability(Capabilities.VILLAGE_CAPABILITY).filter(village -> info.getVillageId().equals(village.getUUID()))
+                        .ifPresent(village -> village.getProduction().refresh(level, village.getStorage()));
+            }
         }
     }
 

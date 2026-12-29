@@ -43,17 +43,18 @@ import static org.sosly.villagetale.gui.ledger.LedgerArt.ROW;
 import static org.sosly.villagetale.gui.ledger.LedgerArt.TOP;
 
 public final class MayorsLedgerScreen extends LedgerSheet {
-    private enum Section { VILLAGE, PEOPLE, PLACES }
+    private enum Section { VILLAGE, PEOPLE, PLACES, GOALS }
 
     private static final int[] PEOPLE = {LEFT, 108, 181, 268, RIGHT};
     private static final int[] PLACES = {LEFT, 190, 283, RIGHT};
     private static final int[] BED_PICKER = {LEFT, 216, RIGHT};
-    private static final String[] TABS = {"village", "people", "places"};
+    private static final String[] TABS = {"village", "people", "places", "goals"};
     private final UUID id;
     private final BlockPos bed;
     private final VillageDataManager data = VillageDataManager.getInstance();
     private final Register people = new Register();
     private final Register places = new Register();
+    private final GoalRegister goals = new GoalRegister();
     private final Map<UUID, IVillageZone> zones = new HashMap<>();
     private Section current = Section.VILLAGE;
     private IVillageCapability village;
@@ -80,7 +81,7 @@ public final class MayorsLedgerScreen extends LedgerSheet {
             onClose();
             return;
         }
-        if (village != data.getVillageData(id)) {
+        if (village != data.getVillageData(id) && !(getFocused() instanceof GoalMinimum)) {
             if (record != null && data.getVillageData(id).getZones().stream().noneMatch(zone -> record.id().equals(zone.getUUID()))) {
                 backToPlaces();
             }
@@ -106,6 +107,7 @@ public final class MayorsLedgerScreen extends LedgerSheet {
         switch (current) {
             case VILLAGE -> villageRecord();
             case PEOPLE -> residents();
+            case GOALS -> goals.layout(this, village);
             default -> places();
         }
     }
@@ -127,15 +129,15 @@ public final class MayorsLedgerScreen extends LedgerSheet {
             label(tr("empty_home"), LEFT, TOP + ROW, RIGHT - LEFT, FAINT);
             return;
         }
-        List<Row> rows = residents.stream()
-                .map(person -> new Row(person.id(), List.of(person.name(), profession(person.profession())), false)).toList();
-        Register.Results results = register(people, rows, "residents");
+        List<Row<UUID>> rows = residents.stream()
+                .map(person -> new Row<>(person.id(), List.of(person.name(), profession(person.profession())), false)).toList();
+        Register.Results<UUID> results = register(people, rows, "residents");
         for (int i = 0; i < results.rows().size(); i++) {
             bedChoice(results.rows().get(i), TOP + ROW * (i + 1));
         }
     }
 
-    private void bedChoice(Row row, int y) {
+    private void bedChoice(Row<UUID> row, int y) {
         int split = BED_PICKER[1];
         boolean selected = bed.equals(village.getResidents().get(row.id()).bed());
         String name = row.columns().get(0);
@@ -156,11 +158,12 @@ public final class MayorsLedgerScreen extends LedgerSheet {
     }
 
     private void switchTo(Section section) {
-        if (current == section && record == null && creation == null) {
+        if (current == section && record == null && creation == null && !goals.adding()) {
             return;
         }
         navigate();
         current = section;
+        goals.close();
         record = null;
         creation = null;
     }
@@ -185,10 +188,10 @@ public final class MayorsLedgerScreen extends LedgerSheet {
     private void residents() {
         filter(tr("filter_residents"), people);
         headings(people, PEOPLE, "name", "profession", "home", "workplace");
-        List<Row> rows = village.getResidents().values().stream().map(this::residentRow).toList();
-        Register.Results results = register(people, rows, "residents");
+        List<Row<UUID>> rows = village.getResidents().values().stream().map(this::residentRow).toList();
+        Register.Results<UUID> results = register(people, rows, "residents");
         int y = TOP + ROW;
-        for (Row row : results.rows()) {
+        for (Row<UUID> row : results.rows()) {
             resident(row, y);
             y += ROW;
         }
@@ -204,10 +207,10 @@ public final class MayorsLedgerScreen extends LedgerSheet {
         });
     }
 
-    private Row residentRow(Resident resident) {
+    private Row<UUID> residentRow(Resident resident) {
         String home = zoneName(resident.home());
         String work = resident.requiresWorkplace() ? zoneName(resident.workplace()) : "";
-        return new Row(resident.id(), List.of(resident.name(), profession(resident.profession()), home, work), resident.needsAttention());
+        return new Row<>(resident.id(), List.of(resident.name(), profession(resident.profession()), home, work), resident.needsAttention());
     }
 
     private String zoneName(UUID zoneId) {
@@ -219,7 +222,7 @@ public final class MayorsLedgerScreen extends LedgerSheet {
         return Component.translatable(job.toLanguageKey("profession")).getString();
     }
 
-    private void resident(Row row, int y) {
+    private void resident(Row<UUID> row, int y) {
         Resident person = village.getResidents().get(row.id());
         label(person.name(), LEFT, y, PEOPLE[1] - LEFT, INK);
         for (Field field : Field.values()) {
@@ -277,11 +280,11 @@ public final class MayorsLedgerScreen extends LedgerSheet {
         actions(new Action(add, ActionIcon.ADD, this::shapeMenu));
         filter(tr("filter_zones"), places);
         headings(places, PLACES, "zone_name", "type", "shape");
-        List<Row> rows = zones.values().stream().map(zone -> new Row(zone.getUUID(), List.of(zone.getName(),
+        List<Row<UUID>> rows = zones.values().stream().map(zone -> new Row<>(zone.getUUID(), List.of(zone.getName(),
                 zoneType(zone.getType().getID()), shape(zone.getShape())), false)).toList();
-        Register.Results results = register(places, rows, "zones");
+        Register.Results<UUID> results = register(places, rows, "zones");
         for (int i = 0; i < results.rows().size(); i++) {
-            Row row = results.rows().get(i);
+            Row<UUID> row = results.rows().get(i);
             int y = TOP + ROW * (i + 1);
             String name = row.columns().get(0);
             control(LEFT, y, PLACES[1] - LEFT, ROW, name, () -> {
@@ -325,37 +328,5 @@ public final class MayorsLedgerScreen extends LedgerSheet {
             });
             onClose();
         });
-    }
-
-    private void headings(Register register, int[] columns, String... keys) {
-        table(columns, true);
-        for (int i = 0; i < keys.length; i++) {
-            int index = i;
-            int x = columns[i];
-            int width = columns[i + 1] - x;
-            String heading = tr(keys[i]);
-            control(x, TOP, width, ROW, heading, () -> {
-                register.sort(index);
-                refresh();
-            }, (graphics, hover) -> {
-                int direction = register.direction(index);
-                text(graphics, heading, x + 5, TOP + 4, width - 16, BLUE);
-                if (direction != 0 || hover) {
-                    LedgerArt.triangle(graphics, x + width - 10, TOP + 7, BLUE, direction >= 0);
-                }
-            });
-        }
-    }
-
-    private Register.Results register(Register register, List<Row> rows, String noun) {
-        Register.Results results = register.select(rows);
-        if (results.total() == 0) {
-            label(tr(register.attention() && register.query().isBlank() ? "no_attention" : "no_matches"), LEFT, TOP + ROW, 320, FAINT);
-        }
-        footer(results.page(), results.pages(), tr(noun + (results.total() == 1 ? "_single" : "_total"), results.total()), page -> {
-            register.turn(page);
-            navigate();
-        });
-        return results;
     }
 }
