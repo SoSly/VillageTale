@@ -56,7 +56,11 @@ public final class PenPopulation {
     }
 
     public boolean canCull(Animal animal) {
-        return remainingCount > cullingLimit && remainingByType.getOrDefault(animal.getType(), 0) > PROTECTED_PER_SPECIES
+        return remainingCount > cullingLimit && canRemove(animal);
+    }
+
+    public boolean canRemove(Animal animal) {
+        return remainingByType.getOrDefault(animal.getType(), 0) > PROTECTED_PER_SPECIES
                 && !animal.isBaby() && animal.getLeashHolder() == null;
     }
 

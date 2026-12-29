@@ -28,6 +28,7 @@ import org.sosly.villagetale.config.CommonConfig;
 import org.sosly.villagetale.data.NBTTags;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.GatheringOrder;
 import org.sosly.villagetale.helper.VillagesHelper;
 
 public class PluckAnimal extends AnimalWork {
@@ -88,7 +89,7 @@ public class PluckAnimal extends AnimalWork {
         }
 
         int reservation = startWork(gameTime, actionTicks(villager));
-        if (!workplace.claim(animal.getUUID(), villager.getUUID(), reservation, gameTime)) {
+        if (!claimTending(level, villager, workplace, animal, reservation, Items.FEATHER)) {
             return;
         }
 
@@ -121,7 +122,11 @@ public class PluckAnimal extends AnimalWork {
             return;
         }
 
-        if (!finishAction(villager, targetAnimal) || !tendingSucceeds(villager, targetAnimal)) {
+        if (!finishAction(villager, targetAnimal)) {
+            return;
+        }
+        GatheringOrder.cancel(villager);
+        if (!tendingSucceeds(villager, targetAnimal)) {
             return;
         }
 
@@ -143,6 +148,7 @@ public class PluckAnimal extends AnimalWork {
     @Override
     protected void onStop(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
         if (claimed && animalId != null) {
+            GatheringOrder.cancel(villager);
             workplace.release(animalId);
         }
 

@@ -1,14 +1,13 @@
 package org.sosly.villagetale.entity.ai.behavior;
 
 import java.lang.reflect.Field;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiFunction;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
-import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.Bootstrap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -17,7 +16,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageSources;
-import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.control.LookControl;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.Sheep;
@@ -30,15 +28,19 @@ import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.ToolActions;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.config.CommonConfig;
 import org.sosly.villagetale.data.LivingEntityFoodData;
+import org.sosly.villagetale.data.Production.Demand;
 import org.sosly.villagetale.data.Tree;
 import org.sosly.villagetale.data.VillagerStats;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.CraftingTest;
+import org.sosly.villagetale.entity.ai.GatheringOrder;
+import org.sosly.villagetale.helper.VillagesHelper;
 import org.sosly.villagetale.structure.ConstructionSite;
 import org.sosly.villagetale.structure.StructurePlan;
 
@@ -54,15 +56,16 @@ import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-class PhysicalWorkTest {
-    private final Villager villager = mock(Villager.class);
-    private final ServerLevel level = mock(ServerLevel.class);
+class PhysicalWorkTest extends CraftingTest {
+    private MockedStatic<VillagesHelper> villages;
     private final LivingEntityFoodData food = mock(LivingEntityFoodData.class);
     private final VillagerStats stats = new VillagerStats();
     private final RandomSource roll = mock(RandomSource.class);
@@ -75,21 +78,17 @@ class PhysicalWorkTest {
     private final int originalDifficulty = CommonConfig.simpleTaskDifficulty;
     private final int originalMultiplier = CommonConfig.treeDifficultyMultiplier;
 
-    @BeforeAll
-    static void bootstrapMinecraft() {
-        SharedConstants.tryDetectVersion();
-        Bootstrap.bootStrap();
-    }
-
     @BeforeEach
     void setUp() {
+        villages = mockStatic(VillagesHelper.class);
+        villages.when(() -> VillagesHelper.getVillageCapability(level, villageId)).thenReturn(village);
         CommonConfig.interactionDistance = 4.5;
         when(villager.getStats()).thenReturn(stats);
         when(villager.getRandom()).thenReturn(roll);
         when(villager.getFoodData()).thenReturn(food);
         when(villager.blockPosition()).thenReturn(BlockPos.ZERO);
         when(villager.getLookControl()).thenReturn(mock(LookControl.class));
-        doReturn(mock(Brain.class)).when(villager).getBrain();
+        doReturn(spy(brain)).when(villager).getBrain();
         when(villager.damageSources()).thenReturn(sources);
         when(level.damageSources()).thenReturn(sources);
         when(level.getRandom()).thenReturn(worldRandom);
@@ -99,6 +98,7 @@ class PhysicalWorkTest {
 
     @AfterEach
     void restoreConfig() {
+        villages.close();
         CommonConfig.interactionDistance = originalDistance;
         CommonConfig.physiqueSpeedRate = originalRate;
         CommonConfig.baseActionDuration = originalBase;
@@ -179,11 +179,17 @@ class PhysicalWorkTest {
         when(axe.getDestroySpeed(any())).thenReturn(2.0F);
         when(axe.getMaxDamage()).thenReturn(59);
         ChopTree work = chopTree(8, axe, 693);
+        var oak = GatheringOrder.item(Items.OAK_LOG);
+        production.add(Map.of(oak, 6));
         work.onStart(level, villager, 0L);
         assertEquals(693, work.duration);
+        assertEquals(Demand.SATISFIED, production.demand(oak, 0));
+        production.edit(oak, 7);
+        assertEquals(Demand.NEEDED, production.demand(oak, 0));
         when(level.getBlockState(BlockPos.ZERO.above(5))).thenReturn(protectedLog);
         when(level.destroyBlock(any(), eq(true))).thenReturn(true);
         tick(work, 1, 693);
+        assertFalse(production.hasClaim(oak, villager.getUUID(), 693));
         verify(level, times(5)).destroyBlock(any(), eq(true));
         verify(level, never()).destroyBlock(BlockPos.ZERO.above(5), true);
         verify(level, never()).destroyBlock(BlockPos.ZERO.above(6), true);
@@ -466,6 +472,7 @@ class PhysicalWorkTest {
 
     private BlockState logState() {
         BlockState log = mock(BlockState.class);
+        when(log.getBlock()).thenReturn(Blocks.OAK_LOG);
         when(log.is(BlockTags.LOGS)).thenReturn(true);
         when(log.is(BlockTags.MINEABLE_WITH_AXE)).thenReturn(true);
         when(log.getDestroySpeed(eq(level), any())).thenReturn(2.0F);

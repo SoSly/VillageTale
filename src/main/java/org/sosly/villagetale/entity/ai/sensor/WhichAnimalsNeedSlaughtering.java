@@ -10,12 +10,12 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.animal.Animal;
 import org.jetbrains.annotations.NotNull;
-import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.config.CommonConfig;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.ButcherProducts;
 import org.sosly.villagetale.helper.VillagesHelper;
 import org.sosly.villagetale.zone.type.Butchery;
 
@@ -27,7 +27,7 @@ public class WhichAnimalsNeedSlaughtering extends VillagerSensor {
 
     @Override
     protected void doTick(ServerLevel level, Villager villager) {
-        if (villager.getVillage().isEmpty()) {
+        if (villager.getVillage().isEmpty() || villager.getBrain().hasMemoryValue(MemoryModuleTypes.GATHERING_ORDER.get())) {
             return;
         }
 
@@ -64,15 +64,27 @@ public class WhichAnimalsNeedSlaughtering extends VillagerSensor {
 
         villager.getBrain().eraseMemory(MemoryModuleTypes.SLAUGHTERABLE_ENTITY.get());
 
+        var claimed = butchery.getActiveEntityClaims(level.getGameTime());
+        ButcherProducts products = new ButcherProducts(level, village.getProduction());
+        Animal selected = null;
         for (Animal animal : nearbyAnimals) {
-            if (!animal.isBaby()) {
-                villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.SLAUGHTERABLE_ENTITY.get(), animal, 200);
-                observe(level, villager, "ready");
-                VillageTale.LOGGER.debug("Found slaughterable animal: " + animal);
-                return;
+            if (animal.isBaby() || !animal.isAlive() || claimed.containsKey(animal.getUUID())) {
+                continue;
+            }
+            if (!products.needed(animal).isEmpty()) {
+                selected = animal;
+                break;
+            }
+            if (selected == null) {
+                selected = animal;
             }
         }
-        observe(level, villager, "waiting");
+        if (selected == null) {
+            observe(level, villager, "waiting");
+            return;
+        }
+        villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.SLAUGHTERABLE_ENTITY.get(), selected, 200);
+        observe(level, villager, "ready");
     }
 
     private boolean matchesFilter(EntityType<?> entityType, Set<ResourceLocation> entityTypeFilter) {

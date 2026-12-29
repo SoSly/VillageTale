@@ -47,7 +47,8 @@ public abstract class CraftingTest {
                 MemoryModuleTypes.ITEMS_TO_DEPOSIT, MemoryModuleTypes.DEPOSIT_ATTEMPTS, MemoryModuleTypes.WANTED_ITEM,
                 MemoryModuleTypes.FOUND_ITEM, MemoryModuleTypes.ALREADY_SCANNED_STORAGES,
                 MemoryModuleTypes.COULD_NOT_FIND_ITEM, MemoryModuleTypes.BUSY, MemoryModuleTypes.WORK_ZONE,
-                MemoryModuleTypes.NEAREST_WORKSTATION);
+                MemoryModuleTypes.NEAREST_WORKSTATION, MemoryModuleTypes.GATHERING_ORDER, MemoryModuleTypes.SLAUGHTERABLE_ENTITY,
+                MemoryModuleTypes.FOUND_ENTITY, MemoryModuleTypes.ALREADY_SCANNED_PENS, MemoryModuleTypes.GATES_TO_CLOSE);
         Field value = RegistryObject.class.getDeclaredField("value");
         value.setAccessible(true);
         for (var memory : memories) {

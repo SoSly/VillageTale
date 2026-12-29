@@ -18,12 +18,13 @@ import org.jetbrains.annotations.NotNull;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.IWantedItem;
 import org.sosly.villagetale.config.CommonConfig;
+import org.sosly.villagetale.data.Production;
 import org.sosly.villagetale.data.Tree;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.StorageRoute;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.TreeHelper;
-import org.sosly.villagetale.helper.VillagesHelper;
 import org.sosly.villagetale.zone.type.Forest;
 
 public class IsForest extends VillagerSensor {
@@ -33,12 +34,12 @@ public class IsForest extends VillagerSensor {
 
     @Override
     protected void doTick(@NotNull ServerLevel level, Villager villager) {
-        if (villager.getVillage().isEmpty() || !villager.getBrain().hasMemoryValue(MemoryModuleTypes.WORK_ZONE.get())) {
+        UUID workplaceId = villager.getBrain().getMemory(MemoryModuleTypes.WORK_ZONE.get()).orElse(null);
+        var village = StorageRoute.village(level, villager);
+        if (workplaceId == null || village == null) {
             return;
         }
-
-        UUID workplaceId = villager.getBrain().getMemory(MemoryModuleTypes.WORK_ZONE.get()).get();
-        IVillageZone zone = VillagesHelper.getZoneById(level, villager.getVillage().get(), workplaceId);
+        IVillageZone zone = village.getZones().stream().filter(z -> z.getUUID().equals(workplaceId)).findFirst().orElse(null);
         if (zone == null) {
             return;
         }
@@ -52,10 +53,10 @@ public class IsForest extends VillagerSensor {
         }
 
         findNearestReplantableSpot(level, villager, zone);
-        findNearestTree(level, villager);
+        findNearestTree(level, villager, zone, village.getProduction());
     }
 
-    private void findNearestTree(ServerLevel level, Villager villager) {
+    private void findNearestTree(ServerLevel level, Villager villager, IVillageZone zone, Production production) {
         List<IWantedItem> tools = villager.getProfession().getTools();
         if (tools.isEmpty()) {
             return;
@@ -66,7 +67,8 @@ public class IsForest extends VillagerSensor {
             return;
         }
 
-        Optional<Tree> tree = TreeHelper.findNearestTree(level, villager);
+        Optional<Tree> tree = TreeHelper.findNearestTree(level, villager.blockPosition(), zone, tool, production);
+        villager.getBrain().eraseMemory(MemoryModuleTypes.NEAREST_TREE.get());
         observe(level, villager, "chop", tree.isEmpty() ? "no_tree" : "tree_found");
         if (tree.isEmpty()) {
             return;

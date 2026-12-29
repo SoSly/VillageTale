@@ -17,6 +17,7 @@ import org.jetbrains.annotations.NotNull;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.GatheringOrder;
 import org.sosly.villagetale.entity.ai.ToolReplacements;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
@@ -56,7 +57,7 @@ public class SlaughterAnimal extends AnimalWork {
         }
 
         Animal animal = (Animal) slaughterableMemory.get();
-        if (!animal.isAlive()) {
+        if (!animal.isAlive() || animal.isBaby()) {
             return false;
         }
 
@@ -81,7 +82,8 @@ public class SlaughterAnimal extends AnimalWork {
         }
 
         int reservation = startWork(gameTime, slaughterTicks(villager, animal));
-        if (!butchery.claim(animal.getUUID(), villager.getUUID(), reservation, gameTime)) {
+        if (!GatheringOrder.acceptDelivery(villager, butchery, animal)
+                && !GatheringOrder.claimSlaughter(level, villager, butchery, animal, reservation)) {
             return;
         }
 
@@ -91,6 +93,7 @@ public class SlaughterAnimal extends AnimalWork {
 
         ItemStack axe = InventoryHelper.getItem(villager, stack -> stack.getItem() instanceof AxeItem);
         if (axe.isEmpty()) {
+            GatheringOrder.cancel(villager);
             butchery.release(animalId);
             claimed = false;
             return;
@@ -113,7 +116,7 @@ public class SlaughterAnimal extends AnimalWork {
             return false;
         }
 
-        if (!butchery.containsPosition(villager.blockPosition())) {
+        if (targetAnimal.isBaby() || !butchery.containsPosition(villager.blockPosition())) {
             return false;
         }
 
@@ -134,6 +137,7 @@ public class SlaughterAnimal extends AnimalWork {
             return;
         }
 
+        GatheringOrder.cancel(villager);
         ItemStack axe = villager.getMainHandItem();
         if (!(axe.getItem() instanceof AxeItem)) {
             return;
@@ -158,6 +162,7 @@ public class SlaughterAnimal extends AnimalWork {
     @Override
     protected void onStop(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
         if (claimed && animalId != null) {
+            GatheringOrder.cancel(villager);
             butchery.release(animalId);
         }
 

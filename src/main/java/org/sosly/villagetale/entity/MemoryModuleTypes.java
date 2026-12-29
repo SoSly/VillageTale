@@ -23,6 +23,7 @@ import org.sosly.villagetale.data.FoundItem;
 import org.sosly.villagetale.data.TimedWantedItem;
 import org.sosly.villagetale.data.Tree;
 import org.sosly.villagetale.entity.ai.CraftingOrder;
+import org.sosly.villagetale.entity.ai.GatheringOrder;
 
 public class MemoryModuleTypes {
     public static final DeferredRegister<MemoryModuleType<?>> MEMORY_MODULE_TYPES =
@@ -46,6 +47,9 @@ public class MemoryModuleTypes {
     public static final RegistryObject<MemoryModuleType<List<TimedWantedItem>>> COULD_NOT_FIND_ITEM =
         MEMORY_MODULE_TYPES.register("could_not_find_item",
                 () -> new MemoryModuleType<>(Optional.empty()));
+
+    public static final RegistryObject<MemoryModuleType<GatheringOrder>> GATHERING_ORDER =
+            MEMORY_MODULE_TYPES.register("gathering_order", () -> new MemoryModuleType<>(Optional.empty()));
 
     public static final RegistryObject<MemoryModuleType<CullingTarget>> FOUND_ENTITY =
             MEMORY_MODULE_TYPES.register("found_entity",

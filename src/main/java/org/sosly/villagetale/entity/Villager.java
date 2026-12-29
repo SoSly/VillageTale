@@ -75,6 +75,7 @@ import org.sosly.villagetale.data.VillagerStatProgression;
 import org.sosly.villagetale.data.VillagerStatProgression.Gain;
 import org.sosly.villagetale.data.VillagerStats;
 import org.sosly.villagetale.entity.ai.CraftingOrder;
+import org.sosly.villagetale.entity.ai.GatheringOrder;
 import org.sosly.villagetale.entity.ai.SensorTypes;
 import org.sosly.villagetale.entity.ai.behavior.TakeBreak;
 import org.sosly.villagetale.entity.ai.goals.VillagerGoalPackages;
@@ -217,6 +218,7 @@ public class Villager extends PathfinderMob {
 
     public void refreshBrain(ServerLevel serverLevel) {
         this.getBrain().stopAll(serverLevel, this);
+        GatheringOrder.cancel(this);
         this.rebuildBrainWithProfession();
         this.registerBrainGoals(this.getBrain());
     }
@@ -291,6 +293,7 @@ public class Villager extends PathfinderMob {
         }
         this.getBrain().tick((ServerLevel) this.level(), this);
         TakeBreak.updateSession(this.getBrain(), this.level().getGameTime());
+        GatheringOrder.checkDelivery(this, this.level().getGameTime());
         CraftingOrder order = CraftingOrder.current(this);
         if (order != null && !order.authorized(this, level().getGameTime())) {
             CraftingOrder.cancel(this);
@@ -427,6 +430,7 @@ public class Villager extends PathfinderMob {
     @Override
     public void onRemovedFromWorld() {
         CraftingOrder.cancel(this);
+        GatheringOrder.cancel(this);
         super.onRemovedFromWorld();
     }
 
@@ -677,6 +681,7 @@ public class Villager extends PathfinderMob {
         }
 
         CraftingOrder.cancel(this);
+        GatheringOrder.cancel(this);
         this.brain.eraseMemory(MemoryModuleTypes.HOME_ZONE.get());
         this.brain.eraseMemory(MemoryModuleTypes.WORK_ZONE.get());
         this.brain.eraseMemory(MemoryModuleTypes.WORK_POS.get());
@@ -696,6 +701,7 @@ public class Villager extends PathfinderMob {
         restoreAssignments = false;
         learnedAs = null;
         CraftingOrder.cancel(this);
+        GatheringOrder.cancel(this);
         rememberBed(null);
         this.brain.eraseMemory(MemoryModuleTypes.VILLAGE.get());
         this.brain.eraseMemory(MemoryModuleTypes.HOME_ZONE.get());
@@ -864,6 +870,7 @@ public class Villager extends PathfinderMob {
                 MemoryModuleTypes.WORK_ZONE.get(),
                 MemoryModuleTypes.HOME_ZONE.get(),
                 MemoryModuleTypes.BUSY.get(),
+                MemoryModuleTypes.GATHERING_ORDER.get(),
                 MemoryModuleTypes.GATES_TO_CLOSE.get(),
                 MemoryModuleTypes.FOLLOWING_PLAYER.get()
             );
