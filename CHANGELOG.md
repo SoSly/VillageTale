@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 **Professions & Zones**
+- Farmers, Foresters, and Herders prioritize supplies below the village’s production goals and skip those already stocked. Butchers can take adults for needed meat, hides, and other eligible products even below a Pen’s culling limit. They still leave at least two animals of each species.
 - Crafters prioritize items below the village’s production goals and skip recipes when supplies are missing. They choose recipes only during working hours.
 - Porters bring replacement tools to workplaces and carry surplus goods back to communal storage. They work across the village without an assigned workplace.
 - Villagers look for supplies at their own workplace before visiting communal storage. Enable **Deposit Surplus Locally** in the Mayor’s Ledger to have them fill workplace containers first, too.

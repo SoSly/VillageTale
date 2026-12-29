@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
@@ -17,8 +18,10 @@ import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.NotNull;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.data.CullingTarget;
+import org.sosly.villagetale.data.Production;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.GatheringOrder;
 import org.sosly.villagetale.entity.ai.goal.FollowWhenLeashed;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
@@ -35,7 +38,8 @@ public class BringAnimalToButchery extends VillagerBehavior {
         APPROACHING,
         LEASHING,
         LEADING,
-        RELEASING
+        RELEASING,
+        DELIVERED
     }
 
     private boolean claimed;
@@ -52,6 +56,7 @@ public class BringAnimalToButchery extends VillagerBehavior {
         super("bring_animal_to_butchery", ImmutableMap.of(
                 MemoryModuleTypes.WORK_ZONE.get(), MemoryStatus.VALUE_PRESENT,
                 MemoryModuleTypes.FOUND_ENTITY.get(), MemoryStatus.VALUE_PRESENT,
+                MemoryModuleTypes.GATHERING_ORDER.get(), MemoryStatus.VALUE_ABSENT,
                 MemoryModuleTypes.BUSY.get(), MemoryStatus.VALUE_ABSENT
         ), BEHAVIOR_DURATION);
     }
@@ -73,7 +78,8 @@ public class BringAnimalToButchery extends VillagerBehavior {
         }
 
         Animal animal = target.animal();
-        if (!animal.isAlive() || animal.getLeashHolder() != null || zone.containsPosition(animal.blockPosition())) {
+        if (!animal.isAlive() || animal.isBaby() || animal.getLeashHolder() != null || zone.containsPosition(animal.blockPosition())
+                || !zone.getEntityTypeFilter().contains(EntityType.getKey(animal.getType()))) {
             villager.getBrain().eraseMemory(MemoryModuleTypes.FOUND_ENTITY.get());
             return false;
         }
@@ -91,7 +97,8 @@ public class BringAnimalToButchery extends VillagerBehavior {
 
         Animal animal = target.animal();
 
-        if (!butchery.claim(animal.getUUID(), villager.getUUID(), BEHAVIOR_DURATION, gameTime)) {
+        if (!GatheringOrder.claimSlaughter(level, villager, butchery, animal, Production.CLAIM_DURATION)) {
+            villager.getBrain().eraseMemory(MemoryModuleTypes.FOUND_ENTITY.get());
             return;
         }
 
@@ -106,6 +113,7 @@ public class BringAnimalToButchery extends VillagerBehavior {
 
         ItemStack lead = InventoryHelper.getItem(villager, stack -> stack.is(Items.LEAD));
         if (lead.isEmpty()) {
+            GatheringOrder.cancel(villager);
             butchery.release(animalId);
             claimed = false;
             return;
@@ -124,8 +132,8 @@ public class BringAnimalToButchery extends VillagerBehavior {
             return false;
         }
 
-        if (currentPhase == Phase.RELEASING && butchery.containsPosition(targetAnimal.blockPosition())) {
-            return true;
+        if (currentPhase == Phase.DELIVERED) {
+            return false;
         }
 
         if (villager.distanceToSqr(targetAnimal) > 225) {
@@ -174,7 +182,11 @@ public class BringAnimalToButchery extends VillagerBehavior {
             return false;
         }
         PenPopulation population = new PenPopulation(level, pen);
-        return population.animals().contains(targetAnimal) && population.canCull(targetAnimal);
+        if (!population.animals().contains(targetAnimal) || pen.getActiveEntityClaims(level.getGameTime()).containsKey(animalId)) {
+            return false;
+        }
+        return population.canCull(targetAnimal) || (villager.getBrain().hasMemoryValue(MemoryModuleTypes.GATHERING_ORDER.get())
+                && population.canRemove(targetAnimal));
     }
 
     private void tickLeashing(ServerLevel level, Villager villager) {
@@ -190,6 +202,7 @@ public class BringAnimalToButchery extends VillagerBehavior {
 
             ItemStack lead = findLead(villager);
             if (!villager.equipWorkItem(lead)) {
+                phaseTicks = BEHAVIOR_DURATION;
                 return;
             }
 
@@ -279,7 +292,7 @@ public class BringAnimalToButchery extends VillagerBehavior {
                 villager.getBrain().eraseMemory(MemoryModuleTypes.BUSY.get());
             }
 
-            phaseTicks = BEHAVIOR_DURATION;
+            currentPhase = Phase.DELIVERED;
         }
     }
 
@@ -309,7 +322,11 @@ public class BringAnimalToButchery extends VillagerBehavior {
             villager.storeWorkOutput(leadDrop);
         }
 
-        if (claimed && animalId != null) {
+        if (claimed && currentPhase == Phase.DELIVERED && targetAnimal.isAlive() && butchery.containsPosition(targetAnimal.blockPosition())
+                && villager.getBrain().hasMemoryValue(MemoryModuleTypes.GATHERING_ORDER.get())) {
+            GatheringOrder.deliver(villager, butchery, targetAnimal, gameTime);
+        } else if (claimed) {
+            GatheringOrder.cancel(villager);
             butchery.release(animalId);
         }
 

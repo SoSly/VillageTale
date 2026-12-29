@@ -19,6 +19,7 @@ import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.config.CommonConfig;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.GatheringOrder;
 import org.sosly.villagetale.entity.ai.ToolReplacements;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
@@ -68,9 +69,17 @@ public class HarvestCrop extends PhysicalWork {
             return;
         }
 
+        BlockState state = level.getBlockState(pos.above());
+        if (!(state.getBlock() instanceof CropBlock crop) || !crop.isMaxAge(state)) {
+            return;
+        }
         int reservation = startWork(gameTime, actionTicks(villager));
-        claimed = workplace.claim(pos, villager.getUUID(), reservation, gameTime);
+        if (!workplace.claim(pos, villager.getUUID(), reservation, gameTime)) {
+            return;
+        }
+        claimed = GatheringOrder.claim(level, villager, GatheringOrder.crop(crop));
         if (!claimed) {
+            workplace.release(pos);
             return;
         }
 
@@ -91,6 +100,7 @@ public class HarvestCrop extends PhysicalWork {
         villager.getBrain().eraseMemory(MemoryModuleTypes.NEAREST_HARVESTABLE_CROP.get());
 
         if (claimed) {
+            GatheringOrder.cancel(villager);
             workplace.release(pos);
             claimed = false;
         }
@@ -127,6 +137,7 @@ public class HarvestCrop extends PhysicalWork {
             return;
         }
 
+        GatheringOrder.cancel(villager);
         BlockPos cropPos = pos.above();
         BlockState cropState = level.getBlockState(cropPos);
         if (!(cropState.getBlock() instanceof CropBlock cropBlock) || !cropBlock.isMaxAge(cropState)) {

@@ -28,6 +28,7 @@ import org.jetbrains.annotations.NotNull;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.GatheringOrder;
 import org.sosly.villagetale.entity.ai.ToolReplacements;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
@@ -90,7 +91,7 @@ public class ShearAnimal extends AnimalWork {
         }
 
         int reservation = startWork(gameTime, actionTicks(villager));
-        if (!workplace.claim(sheep.getUUID(), villager.getUUID(), reservation, gameTime)) {
+        if (!claimTending(level, villager, workplace, sheep, reservation, getWoolItem(sheep.getColor()))) {
             return;
         }
 
@@ -100,6 +101,7 @@ public class ShearAnimal extends AnimalWork {
 
         ItemStack shears = InventoryHelper.getItem(villager, stack -> stack.getItem() instanceof ShearsItem);
         if (shears.isEmpty()) {
+            GatheringOrder.cancel(villager);
             workplace.release(sheepId);
             claimed = false;
             return;
@@ -138,6 +140,7 @@ public class ShearAnimal extends AnimalWork {
             return;
         }
 
+        GatheringOrder.cancel(villager);
         ItemStack shears = villager.getMainHandItem();
         if (!(shears.getItem() instanceof ShearsItem)) {
             return;
@@ -166,6 +169,7 @@ public class ShearAnimal extends AnimalWork {
     @Override
     protected void onStop(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
         if (claimed && sheepId != null) {
+            GatheringOrder.cancel(villager);
             workplace.release(sheepId);
         }
 
@@ -199,7 +203,7 @@ public class ShearAnimal extends AnimalWork {
         }
     }
 
-    private Item getWoolItem(DyeColor color) {
+    public static Item getWoolItem(DyeColor color) {
         return switch (color) {
             case ORANGE -> Blocks.ORANGE_WOOL.asItem();
             case MAGENTA -> Blocks.MAGENTA_WOOL.asItem();

@@ -22,6 +22,7 @@ import org.sosly.villagetale.config.CommonConfig;
 import org.sosly.villagetale.data.NBTTags;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.GatheringOrder;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
 
@@ -93,7 +94,7 @@ public class MilkAnimal extends AnimalWork {
         }
 
         int reservation = startWork(gameTime, actionTicks(villager));
-        if (!workplace.claim(animal.getUUID(), villager.getUUID(), reservation, gameTime)) {
+        if (!claimTending(level, villager, workplace, animal, reservation, Items.MILK_BUCKET)) {
             return;
         }
 
@@ -103,6 +104,7 @@ public class MilkAnimal extends AnimalWork {
 
         ItemStack bucket = InventoryHelper.getItem(villager, stack -> stack.is(Items.BUCKET));
         if (bucket.isEmpty()) {
+            GatheringOrder.cancel(villager);
             workplace.release(animalId);
             claimed = false;
             return;
@@ -141,6 +143,7 @@ public class MilkAnimal extends AnimalWork {
             return;
         }
 
+        GatheringOrder.cancel(villager);
         ItemStack bucket = villager.getMainHandItem();
         if (!bucket.is(Items.BUCKET) || !tendingSucceeds(villager, targetAnimal)) {
             return;
@@ -156,6 +159,7 @@ public class MilkAnimal extends AnimalWork {
     @Override
     protected void onStop(@NotNull ServerLevel level, @NotNull Villager villager, long gameTime) {
         if (claimed && animalId != null) {
+            GatheringOrder.cancel(villager);
             workplace.release(animalId);
         }
 

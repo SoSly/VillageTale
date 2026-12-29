@@ -1,10 +1,13 @@
 package org.sosly.villagetale.entity.ai.sensor;
 
 import com.google.common.collect.ImmutableSet;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.Chicken;
@@ -12,14 +15,20 @@ import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.animal.MushroomCow;
 import net.minecraft.world.entity.animal.Sheep;
 import net.minecraft.world.entity.animal.goat.Goat;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ShearsItem;
 import org.jetbrains.annotations.NotNull;
-import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.config.CommonConfig;
 import org.sosly.villagetale.data.NBTTags;
+import org.sosly.villagetale.data.Production;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.GatheringOrder;
+import org.sosly.villagetale.entity.ai.behavior.ShearAnimal;
+import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
 import org.sosly.villagetale.zone.PenPopulation;
 import org.sosly.villagetale.zone.type.Pen;
@@ -68,34 +77,37 @@ public class WhichAnimalsNeedTending extends VillagerSensor {
         villager.getBrain().eraseMemory(MemoryModuleTypes.SHEARABLE_ANIMAL.get());
         villager.getBrain().eraseMemory(MemoryModuleTypes.BREEDABLE_ANIMAL.get());
 
+        Production production = village.getProduction();
+        var claimed = pen.getActiveEntityClaims(currentTime);
+        List<Tending> work = new ArrayList<>();
+        boolean bucket = production.targets().isEmpty() || !InventoryHelper.getItem(villager, stack -> stack.is(Items.BUCKET)).isEmpty();
+        boolean shears = production.targets().isEmpty() || !InventoryHelper.getItem(villager, stack -> stack.getItem() instanceof ShearsItem).isEmpty();
         for (Animal animal : population.animals()) {
             if (animal.distanceToSqr(villager) > CommonConfig.scanRadius * CommonConfig.scanRadius) {
                 continue;
             }
 
-            if (animal instanceof Chicken chicken && !chicken.isBaby()) {
-                if (isPluckable(chicken, currentTime)) {
-                    villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.PLUCKABLE_ANIMAL.get(), chicken, 200);
-                    VillageTale.LOGGER.debug("Found pluckable chicken: " + chicken);
-                }
+            if (animal.isBaby()) {
+                continue;
             }
-
-            if ((animal instanceof Cow || animal instanceof MushroomCow || animal instanceof Goat) && !animal.isBaby()) {
-                if (isMilkable(animal, currentTime)) {
-                    villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.MILKABLE_ANIMAL.get(), animal, 200);
-                    VillageTale.LOGGER.debug("Found milkable animal: " + animal);
-                }
-            }
-
-            if (animal instanceof Sheep sheep && !sheep.isBaby() && !sheep.isSheared()) {
-                villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.SHEARABLE_ANIMAL.get(), sheep, 200);
-                VillageTale.LOGGER.debug("Found shearable sheep: " + sheep);
-            }
-
-            if (!animal.isBaby() && animal.canFallInLove() && !animal.isInLove() && population.canBreed(animal.getType())) {
+            if (animal.canFallInLove() && !animal.isInLove() && population.canBreed(animal.getType())) {
                 villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.BREEDABLE_ANIMAL.get(), animal, 200);
-                VillageTale.LOGGER.debug("Found breedable animal: " + animal);
             }
+            if (claimed.containsKey(animal.getUUID())) {
+                continue;
+            }
+            if (animal instanceof Chicken chicken && isPluckable(chicken, currentTime)) {
+                work.add(new Tending(MemoryModuleTypes.PLUCKABLE_ANIMAL.get(), chicken, Items.FEATHER));
+            }
+            if (bucket && (animal instanceof Cow || animal instanceof MushroomCow || animal instanceof Goat) && isMilkable(animal, currentTime)) {
+                work.add(new Tending(MemoryModuleTypes.MILKABLE_ANIMAL.get(), animal, Items.MILK_BUCKET));
+            }
+            if (shears && animal instanceof Sheep sheep && !sheep.isSheared()) {
+                work.add(new Tending(MemoryModuleTypes.SHEARABLE_ANIMAL.get(), sheep, ShearAnimal.getWoolItem(sheep.getColor())));
+            }
+        }
+        for (Tending job : GatheringOrder.preferred(work, task -> GatheringOrder.item(task.product()), production, currentTime)) {
+            villager.getBrain().setMemoryWithExpiry(job.memory(), job.animal(), 200);
         }
 
         observe(level, villager, "pluck", villager.getBrain().hasMemoryValue(MemoryModuleTypes.PLUCKABLE_ANIMAL.get()) ? "can_pluck" : "cannot_pluck");
@@ -103,6 +115,8 @@ public class WhichAnimalsNeedTending extends VillagerSensor {
         observe(level, villager, "shear", villager.getBrain().hasMemoryValue(MemoryModuleTypes.SHEARABLE_ANIMAL.get()) ? "can_shear" : "cannot_shear");
         observe(level, villager, "breed", villager.getBrain().hasMemoryValue(MemoryModuleTypes.BREEDABLE_ANIMAL.get()) ? "can_breed" : "cannot_breed");
     }
+
+    private record Tending(MemoryModuleType<Entity> memory, Animal animal, Item product) {}
 
     private boolean isPluckable(Chicken chicken, long currentTime) {
         CompoundTag tag = chicken.getPersistentData();

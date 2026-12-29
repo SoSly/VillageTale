@@ -12,10 +12,12 @@ import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.sosly.villagetale.api.IVillageZone;
+import org.sosly.villagetale.data.Production;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.GatheringOrder;
+import org.sosly.villagetale.entity.ai.StorageRoute;
 import org.sosly.villagetale.helper.InventoryHelper;
-import org.sosly.villagetale.helper.VillagesHelper;
 import org.sosly.villagetale.zone.type.Farmland;
 
 public class IsFarmland extends VillagerSensor {
@@ -30,12 +32,12 @@ public class IsFarmland extends VillagerSensor {
             return;
         }
 
-        Optional<UUID> village = villager.getVillage();
-        if (village.isEmpty()) {
+        var village = StorageRoute.village(level, villager);
+        if (village == null) {
             return;
         }
 
-        IVillageZone zone = VillagesHelper.getZoneById(level, village.get(), workplaceId);
+        IVillageZone zone = village.getZones().stream().filter(z -> z.getUUID().equals(workplaceId)).findFirst().orElse(null);
         if (zone == null) {
             return;
         }
@@ -47,10 +49,8 @@ public class IsFarmland extends VillagerSensor {
         long gameTime = level.getGameTime();
         List<BlockPos> claims = zone.getAvailableClaims(gameTime, Optional.empty());
 
-        List<BlockPos> harvestable = claims
-            .stream()
-            .filter(pos -> Farmland.isHarvestableBlock(level, pos))
-            .toList();
+        List<BlockPos> harvestable = harvestable(level, claims, village.getProduction());
+        villager.getBrain().eraseMemory(MemoryModuleTypes.NEAREST_HARVESTABLE_CROP.get());
         observe(level, villager, "harvest", harvestable.isEmpty() ? "cannot_harvest" : "can_harvest");
         if (!harvestable.isEmpty()) {
             BlockPos selected = harvestable.get(villager.getRandom().nextInt(harvestable.size()));
@@ -79,6 +79,11 @@ public class IsFarmland extends VillagerSensor {
             BlockPos selected = tillable.get(villager.getRandom().nextInt(tillable.size()));
             villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.NEAREST_TILLABLE_SOIL.get(), selected, 600L);
         }
+    }
+
+    static List<BlockPos> harvestable(ServerLevel level, List<BlockPos> claims, Production production) {
+        List<BlockPos> ripe = claims.stream().filter(pos -> Farmland.isHarvestableBlock(level, pos)).toList();
+        return GatheringOrder.preferred(ripe, pos -> GatheringOrder.crop(level.getBlockState(pos.above()).getBlock()), production, level.getGameTime());
     }
 
     @Override

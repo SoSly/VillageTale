@@ -79,7 +79,11 @@ class PenPopulationTest {
         when(chick.isBaby()).thenReturn(true);
         Animal[] animals = {cow, animal(EntityType.COW, 3), chicken, chick, animal(EntityType.CHICKEN, 29)};
         pen.setConfiguration(Pen.CULLING_LIMIT, 5);
-        assertFalse(scan(pen, animals).canCull(chicken));
+        PenPopulation atLimit = scan(pen, animals);
+        assertFalse(atLimit.canCull(chicken));
+        assertTrue(atLimit.canRemove(chicken));
+        assertFalse(atLimit.canRemove(chick));
+        assertFalse(atLimit.canRemove(cow));
         pen.setConfiguration(Pen.CULLING_LIMIT, 4);
         PenPopulation herd = scan(pen, animals);
         assertTrue(herd.canCull(chicken));
@@ -97,7 +101,7 @@ class PenPopulationTest {
         Animal leaving = animal(EntityType.COW, 0);
         when(leaving.getLeashHolder()).thenReturn(butcher);
         Animal cow = animal(EntityType.COW, 1);
-        assertFalse(scan(pen, leaving, cow, animal(EntityType.COW, 2)).canCull(cow));
+        assertFalse(scan(pen, leaving, cow, animal(EntityType.COW, 2)).canRemove(cow));
     }
 
     private Zone pen(int width) {

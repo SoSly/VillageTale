@@ -2,9 +2,12 @@ package org.sosly.villagetale.entity.ai.behavior;
 
 import com.google.common.collect.ImmutableMap;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalDouble;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -23,6 +26,7 @@ import org.sosly.villagetale.config.CommonConfig;
 import org.sosly.villagetale.data.Tree;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.GatheringOrder;
 import org.sosly.villagetale.entity.ai.ToolReplacements;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
@@ -78,6 +82,7 @@ public class ChopTree extends PhysicalWork {
     @Override
     protected void onStart(@NotNull ServerLevel level, Villager villager, long gameTime) {
         logs = new ArrayList<>();
+        Map<ResourceLocation, Integer> yields = new HashMap<>();
         double playerTicks = 0;
         for (BlockPos pos : tree.getBlocks()) {
             OptionalDouble ticks = logBreakTicks(level, pos);
@@ -85,6 +90,7 @@ public class ChopTree extends PhysicalWork {
                 continue;
             }
             logs.add(pos);
+            yields.merge(GatheringOrder.item(level.getBlockState(pos).getBlock().asItem()), 1, Integer::sum);
             playerTicks += ticks.getAsDouble();
         }
         if (logs.isEmpty()) {
@@ -93,8 +99,12 @@ public class ChopTree extends PhysicalWork {
 
         int ticks = Mth.clamp(breakDuration(villager, playerTicks), MINIMUM_DURATION, MAXIMUM_DURATION);
         int reservation = startWork(gameTime, ticks);
-        claimed = workplace.claim(tree.getBase(), villager.getUUID(), reservation, gameTime);
+        if (!workplace.claim(tree.getBase(), villager.getUUID(), reservation, gameTime)) {
+            return;
+        }
+        claimed = GatheringOrder.claim(level, villager, yields);
         if (!claimed) {
+            workplace.release(tree.getBase());
             return;
         }
 
@@ -113,6 +123,7 @@ public class ChopTree extends PhysicalWork {
         villager.getBrain().eraseMemory(MemoryModuleTypes.NEAREST_TREE.get());
 
         if (claimed) {
+            GatheringOrder.cancel(villager);
             workplace.release(tree.getBase());
             level.destroyBlockProgress(villager.getId(), tree.getBase(), -1);
         }
@@ -162,6 +173,7 @@ public class ChopTree extends PhysicalWork {
         level.destroyBlockProgress(villager.getId(), tree.getBase(), -1);
 
         int logCount = fellTree(level);
+        GatheringOrder.cancel(villager);
         if (logCount == 0) {
             return;
         }

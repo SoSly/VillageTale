@@ -5,16 +5,18 @@ import java.util.LinkedList;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.Set;
-import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.config.CommonConfig;
+import org.sosly.villagetale.data.Production;
+import org.sosly.villagetale.data.Production.Demand;
 import org.sosly.villagetale.data.Tree;
-import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.GatheringOrder;
 
 public class TreeHelper {
     private static final int MAX_TREE_BLOCKS = 256;
@@ -94,20 +96,11 @@ public class TreeHelper {
         return state.is(BlockTags.LEAVES);
     }
 
-    public static Optional<Tree> findNearestTree(ServerLevel level, Villager villager) {
-        BlockPos villagerPos = villager.blockPosition();
+    public static Optional<Tree> findNearestTree(ServerLevel level, BlockPos villagerPos, IVillageZone zone, ItemStack tool, Production production) {
         int scanRadius = (int) CommonConfig.scanRadius;
-
-        Optional<UUID> villageUUID = villager.getVillage();
-        if (!villageUUID.isPresent()) {
-            return Optional.empty();
-        }
-
-        IVillageZone zone = VillagesHelper.getWorkplaceZone(level, villager);
-        if (zone == null) {
-            return Optional.empty();
-        }
-
+        Set<BlockPos> claimed = zone.getActiveClaims(level.getGameTime(), Optional.empty()).keySet();
+        Set<BlockPos> visited = new HashSet<>();
+        Demand best = Demand.UNLIMITED;
         Optional<Tree> nearestTree = Optional.empty();
         double nearestDistance = Double.MAX_VALUE;
 
@@ -116,7 +109,7 @@ public class TreeHelper {
                 for (int y = -scanRadius; y <= scanRadius; y++) {
                     BlockPos checkPos = villagerPos.offset(x, y, z);
 
-                    if (!isLog(level.getBlockState(checkPos))) {
+                    if (visited.contains(checkPos) || !isLog(level.getBlockState(checkPos))) {
                         continue;
                     }
 
@@ -125,14 +118,18 @@ public class TreeHelper {
                         continue;
                     }
 
+                    visited.addAll(tree.get().getBlocks());
                     BlockPos basePos = tree.get().getBase();
-
-                    if (!zone.containsPosition(basePos)) {
+                    if (!zone.containsPosition(basePos) || claimed.contains(basePos)) {
                         continue;
                     }
-
+                    Demand demand = demand(level, tree.get(), tool, production);
+                    if (demand == Demand.SATISFIED || (best == Demand.NEEDED && demand == Demand.UNLIMITED)) {
+                        continue;
+                    }
                     double distance = basePos.distSqr(villagerPos);
-                    if (distance < nearestDistance) {
+                    if (demand != best || distance < nearestDistance) {
+                        best = demand;
                         nearestDistance = distance;
                         nearestTree = tree;
                     }
@@ -141,6 +138,25 @@ public class TreeHelper {
         }
 
         return nearestTree;
+    }
+
+    private static Demand demand(ServerLevel level, Tree tree, ItemStack tool, Production production) {
+        Demand result = null;
+        for (BlockPos pos : tree.getBlocks()) {
+            BlockState state = level.getBlockState(pos);
+            if (!isLog(state) || state.requiresCorrectToolForDrops() && !tool.isCorrectToolForDrops(state)
+                    || state.getDestroySpeed(level, pos) < 0 || tool.getDestroySpeed(state) <= 0) {
+                continue;
+            }
+            Demand demand = production.demand(GatheringOrder.item(state.getBlock().asItem()), level.getGameTime());
+            if (demand == Demand.SATISFIED) {
+                return demand;
+            }
+            if (result != Demand.NEEDED) {
+                result = demand;
+            }
+        }
+        return result == null ? Demand.SATISFIED : result;
     }
 }
 
