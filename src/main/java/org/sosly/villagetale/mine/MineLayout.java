@@ -1,13 +1,18 @@
 package org.sosly.villagetale.mine;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.AABB;
@@ -26,6 +31,8 @@ public final class MineLayout {
     private final StructurePlan plan = new StructurePlan();
     private final String wood;
     private final BlockPos landing;
+    private final List<BlockPos> incoming;
+    private final List<BlockPos> chamberOrder;
 
     public MineLayout(StructureTemplate chamber, StructureTemplate stairs, IVillageZone zone, String wood) {
         this.chamber = chamber;
@@ -41,6 +48,39 @@ public final class MineLayout {
         if (shaft.exit() != null) {
             addStairs(top(origin.below(HEIGHT), shaft.exit()), shaft.exit(), zone, false);
         }
+        incoming = shaft.descending() ? incomingStairs(top(origin, shaft.travel()), shaft.travel()) : List.of();
+        chamberOrder = fromEntrance(plan.positions());
+    }
+
+    private List<BlockPos> incomingStairs(BlockPos top, Direction travel) {
+        List<BlockPos> positions = new ArrayList<>();
+        for (BlockPos pos : staircase(stairs, top, travel).positions()) {
+            BlockState step = plan.expected(pos);
+            if (step == null) {
+                continue;
+            }
+            positions.add(pos);
+            BlockState support = plan.expected(pos.below());
+            if (step.getBlock() instanceof StairBlock && support != null && !support.isAir()) {
+                positions.add(pos.below());
+            }
+        }
+        return fromEntrance(positions);
+    }
+
+    private List<BlockPos> fromEntrance(Iterable<BlockPos> positions) {
+        List<BlockPos> ordered = new ArrayList<>();
+        positions.forEach(ordered::add);
+        ordered.sort(Comparator.comparingDouble(landing::distSqr));
+        return List.copyOf(ordered);
+    }
+
+    public List<BlockPos> unfinishedStairs(BlockGetter level) {
+        return incoming.stream().filter(pos -> !StructurePlan.matches(level.getBlockState(pos), plan.expected(pos))).toList();
+    }
+
+    public List<BlockPos> chamberOrder() {
+        return chamberOrder;
     }
 
     public static MineLayout get(ServerLevel level, IVillageZone zone, IVillageZone entrance) {

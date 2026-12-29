@@ -50,7 +50,9 @@ public class WhatShouldIMine extends VillagerSensor {
         MineTarget target = MineTarget.select(work, villager);
         if (target.pos() == null) {
             brain.eraseMemory(MemoryModuleTypes.WHICH_BLOCK_TO_BUILD.get());
-            if (target.missingToolFor() != null) {
+            if (target.missingSupply() != null) {
+                StorageSearch.request(brain, target.missingSupply(), level.getGameTime());
+            } else if (target.missingToolFor() != null) {
                 requestPickaxe(level, villager, target.missingToolFor());
             } else if (!work.plan().matches(level)) {
                 observe(level, villager, "blocked");

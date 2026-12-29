@@ -1,5 +1,6 @@
 package org.sosly.villagetale.mine;
 
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
@@ -17,7 +18,9 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import org.sosly.villagetale.api.IVillageZone;
+import org.sosly.villagetale.api.IWantedItem;
 import org.sosly.villagetale.config.CommonConfig;
+import org.sosly.villagetale.data.WantedItem;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.InventoryHelper;
@@ -50,6 +53,21 @@ public record MineWork(ServerLevel level, IVillageZone zone, MineLayout layout, 
         return layout.plan();
     }
 
+    public IWantedItem stairSupply() {
+        List<BlockPos> stairs = layout.unfinishedStairs(level);
+        for (BlockPos pos : stairs) {
+            BlockState expected = plan().expected(pos);
+            if (expected.isAir()) {
+                continue;
+            }
+            if (expected.getBlock() instanceof StairBlock && stairs.contains(pos.below())) {
+                expected = plan().expected(pos.below());
+            }
+            return new WantedItem(expected.getBlock().asItem(), 1, 0);
+        }
+        return null;
+    }
+
     public static Predicate<ItemStack> pickaxeFor(BlockState state) {
         return stack -> stack.is(ItemTags.PICKAXES) && (!state.requiresCorrectToolForDrops() || stack.isCorrectToolForDrops(state));
     }
@@ -74,6 +92,10 @@ public record MineWork(ServerLevel level, IVillageZone zone, MineLayout layout, 
 
     @Override
     public boolean safe(Villager villager, BlockPos target, BlockState result) {
+        List<BlockPos> stairs = layout.unfinishedStairs(level);
+        if (!stairs.isEmpty() && !stairs.contains(target)) {
+            return false;
+        }
         if (!visible(villager, feet(villager), target) || !access.safeAfter(feet(villager), target, result)) {
             return false;
         }
@@ -98,11 +120,9 @@ public record MineWork(ServerLevel level, IVillageZone zone, MineLayout layout, 
                 return false;
             }
         }
-        if (result.getBlock() instanceof StairBlock) {
-            BlockState floor = plan().expected(pos.below());
-            if (floor != null && !floor.isAir() && floor != level.getBlockState(pos.below())) {
-                return false;
-            }
+        BlockState support = plan().expected(pos.below());
+        if (support != null && !support.isAir() && support != level.getBlockState(pos.below())) {
+            return false;
         }
         return level.isUnobstructed(result, pos, CollisionContext.empty());
     }
