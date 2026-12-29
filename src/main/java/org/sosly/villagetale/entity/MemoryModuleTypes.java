@@ -87,7 +87,7 @@ public class MemoryModuleTypes {
 
     public static final RegistryObject<MemoryModuleType<UUID>> WORK_ZONE =
             MEMORY_MODULE_TYPES.register("work_zone",
-                    () -> new MemoryModuleType<>(Optional.of(Codecs.UUID_CODEC)));
+                    () -> new MemoryModuleType<>(Optional.empty()));
 
     public static final RegistryObject<MemoryModuleType<GlobalPos>> WORK_POS =
             MEMORY_MODULE_TYPES.register("work_pos",
@@ -95,7 +95,7 @@ public class MemoryModuleTypes {
 
     public static final RegistryObject<MemoryModuleType<UUID>> HOME_ZONE =
             MEMORY_MODULE_TYPES.register("home_zone",
-                    () -> new MemoryModuleType<>(Optional.of(Codecs.UUID_CODEC)));
+                    () -> new MemoryModuleType<>(Optional.empty()));
 
     public static final RegistryObject<MemoryModuleType<UUID>> FOLLOWING_PLAYER =
             MEMORY_MODULE_TYPES.register("following_player",

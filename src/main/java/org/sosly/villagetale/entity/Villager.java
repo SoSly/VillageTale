@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -99,6 +100,8 @@ public class Villager extends PathfinderMob {
     private final RecipeKnowledge recipeKnowledge;
     private long lastRecipeCapacity;
     private boolean restoreAssignments;
+    @Nullable
+    private ResourceLocation learnedAs;
     private final VillagerStats stats;
     private final VillagerStatProgression statProgression = new VillagerStatProgression();
     private final VillagerEventLog eventLog = new VillagerEventLog();
@@ -240,10 +243,9 @@ public class Villager extends PathfinderMob {
     @Override
     public void tick() {
         if (restoreAssignments && level() instanceof ServerLevel server) {
-            restoreAssignments = false;
             getVillage().map(id -> VillagesHelper.getVillageCapability(server, id))
                     .map(village -> village.getResidents().get(getUUID()))
-                    .ifPresentOrElse(resident -> applyAssignments(server, resident), () -> rememberBed(null));
+                    .ifPresentOrElse(resident -> applyAssignments(server, resident), this::clearVillage);
         }
         if (!this.level().isClientSide()) {
             this.refreshRecipeCapacity();
@@ -340,32 +342,17 @@ public class Villager extends PathfinderMob {
             tag.put("InventoryOverflow", overflow);
         }
 
-        Optional<UUID> villageId = this.brain.getMemory(MemoryModuleTypes.VILLAGE.get());
-        if (villageId.isPresent()) {
-            tag.putString("VillageId", villageId.get().toString());
+        CompoundTag recipes = recipeKnowledge.serializeNBT();
+        if (getVillage().isPresent()) {
+            CompoundTag memories = tag.getCompound("Brain").getCompound("memories");
+            memories.remove(MemoryModuleTypes.PROFESSION.getId().toString());
+            memories.remove("minecraft:home");
+            if (!recipes.getList("recipes", Tag.TAG_STRING).isEmpty()) {
+                ResourceLocation job = learnedAs == null ? getProfession().getID() : learnedAs;
+                recipes.putString("LearnedAs", job.toString());
+            }
         }
-
-        Optional<ResourceLocation> profession = this.brain.getMemory(MemoryModuleTypes.PROFESSION.get());
-        if (profession.isPresent()) {
-            tag.putString("Profession", profession.get().toString());
-        }
-
-        Optional<UUID> workZoneId = this.brain.getMemory(MemoryModuleTypes.WORK_ZONE.get());
-        if (workZoneId.isPresent()) {
-            tag.putString("WorkZoneId", workZoneId.get().toString());
-        }
-
-        Optional<UUID> homeZoneId = this.brain.getMemory(MemoryModuleTypes.HOME_ZONE.get());
-        if (homeZoneId.isPresent()) {
-            tag.putString("HomeZoneId", homeZoneId.get().toString());
-        }
-
-        Optional<UUID> followingPlayerId = this.brain.getMemory(MemoryModuleTypes.FOLLOWING_PLAYER.get());
-        if (followingPlayerId.isPresent()) {
-            tag.putString("FollowingPlayerId", followingPlayerId.get().toString());
-        }
-
-        tag.put("RecipeKnowledge", this.recipeKnowledge.serializeNBT());
+        tag.put("RecipeKnowledge", recipes);
         tag.put("Stats", this.stats.serializeNBT());
         tag.put("StatProgression", this.statProgression.serializeNBT());
     }
@@ -374,35 +361,11 @@ public class Villager extends PathfinderMob {
     public void readAdditionalSaveData(@NotNull CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         this.foodData.readAdditionalSaveData(tag);
-        restoreAssignments = tag.contains("VillageId");
-        if (tag.contains("VillageId")) {
-            UUID villageId = UUID.fromString(tag.getString("VillageId"));
-            this.brain.setMemory(MemoryModuleTypes.VILLAGE.get(), villageId);
-        }
-
-        ResourceLocation profession = Commoner.ID;
-        if (tag.contains("Profession") && ResourceLocation.tryParse(tag.getString("Profession")) != null) {
-            profession = ResourceLocation.tryParse(tag.getString("Profession"));
-        }
-        this.brain.setMemory(MemoryModuleTypes.PROFESSION.get(), profession);
-
-        if (tag.contains("WorkZoneId")) {
-            UUID workZoneId = UUID.fromString(tag.getString("WorkZoneId"));
-            this.brain.setMemory(MemoryModuleTypes.WORK_ZONE.get(), workZoneId);
-        }
-
-        if (tag.contains("HomeZoneId")) {
-            UUID homeZoneId = UUID.fromString(tag.getString("HomeZoneId"));
-            this.brain.setMemory(MemoryModuleTypes.HOME_ZONE.get(), homeZoneId);
-        }
-
-        if (tag.contains("FollowingPlayerId")) {
-            UUID followingPlayerId = UUID.fromString(tag.getString("FollowingPlayerId"));
-            this.brain.setMemory(MemoryModuleTypes.FOLLOWING_PLAYER.get(), followingPlayerId);
-        }
-
+        restoreAssignments = getVillage().isPresent();
         if (tag.contains("RecipeKnowledge")) {
-            this.recipeKnowledge.deserializeInto(tag.getCompound("RecipeKnowledge"));
+            CompoundTag recipes = tag.getCompound("RecipeKnowledge");
+            learnedAs = recipes.contains("LearnedAs") ? ResourceLocation.tryParse(recipes.getString("LearnedAs")) : null;
+            this.recipeKnowledge.deserializeInto(recipes);
         } else if (tag.contains("forge:recipe_knowledge")) {
             this.recipeKnowledge.deserializeInto(tag.getCompound("forge:recipe_knowledge"));
         }
@@ -415,6 +378,9 @@ public class Villager extends PathfinderMob {
         if (this.level() instanceof ServerLevel serverLevel) {
             this.lastRecipeCapacity = this.recipeKnowledge.getRecipeCapacity();
             this.recipeKnowledge.pruneToCapacity(this.random);
+            if (restoreAssignments) {
+                return;
+            }
             this.refreshBrain(serverLevel);
             VillagerProfessionSync.sendToNearbyPlayers(this);
         }
@@ -523,8 +489,11 @@ public class Villager extends PathfinderMob {
     }
 
     public void setProfession(ResourceLocation professionId) {
-        changeProfession(professionId);
-        recordAssignments();
+        if (getVillage().isEmpty()) {
+            changeProfession(professionId);
+        } else if (ProfessionRegistry.INSTANCE.getProfession(professionId).isPresent()) {
+            updateResident(resident -> resident.withProfession(professionId));
+        }
     }
 
     private void changeProfession(ResourceLocation professionId) {
@@ -568,11 +537,11 @@ public class Villager extends PathfinderMob {
     public void setCustomName(@Nullable Component name) {
         super.setCustomName(name);
         if (isAddedToWorld() && !restoreAssignments) {
-            recordAssignments();
+            updateResident(resident -> resident.withName(getName().getString()));
         }
     }
 
-    public void recordAssignments() {
+    private void updateResident(UnaryOperator<Resident> edit) {
         if (!(level() instanceof ServerLevel server)) {
             return;
         }
@@ -581,8 +550,7 @@ public class Villager extends PathfinderMob {
         if (stored == null) {
             return;
         }
-        Resident next = resident();
-        village.putResident(Objects.equals(next.home(), stored.home()) ? next.withBed(stored.bed()) : next);
+        village.putResident(edit.apply(stored));
     }
 
     private Resident resident() {
@@ -591,7 +559,26 @@ public class Villager extends PathfinderMob {
                 brain.getMemory(MemoryModuleTypes.WORK_ZONE.get()).orElse(null));
     }
 
+    private void restoreResident(ServerLevel server, Resident resident) {
+        restoreAssignments = false;
+        if (learnedAs != null && !learnedAs.equals(resident.profession())) {
+            recipeKnowledge.forgetAll();
+            VillagerRecipesSync.sendToNearbyPlayers(this);
+        }
+        learnedAs = null;
+        brain.setMemory(MemoryModuleTypes.PROFESSION.get(), resident.profession());
+        brain.setMemory(MemoryModuleTypes.HOME_ZONE.get(), Optional.ofNullable(resident.home()));
+        brain.setMemory(MemoryModuleTypes.WORK_ZONE.get(), Optional.ofNullable(resident.workplace()));
+        rememberBed(resident.bed());
+        refreshBrain(server);
+        VillagerProfessionSync.sendToNearbyPlayers(this);
+    }
+
     public void applyAssignments(ServerLevel server, Resident resident) {
+        if (restoreAssignments) {
+            restoreResident(server, resident);
+            return;
+        }
         Resident current = resident().withBed(resident.bed());
         boolean changedProfession = !current.profession().equals(resident.profession());
         if (changedProfession) {
@@ -684,7 +671,8 @@ public class Villager extends PathfinderMob {
             return;
         }
 
-        // Clear all village and zone-related memories
+        restoreAssignments = false;
+        learnedAs = null;
         rememberBed(null);
         this.brain.eraseMemory(MemoryModuleTypes.VILLAGE.get());
         this.brain.eraseMemory(MemoryModuleTypes.HOME_ZONE.get());

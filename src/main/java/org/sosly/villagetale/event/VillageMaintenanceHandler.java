@@ -15,6 +15,7 @@ import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.api.capability.IVillagesCapability;
 import org.sosly.villagetale.capability.Capabilities;
+import org.sosly.villagetale.capability.villages.VillagesCapability;
 import org.sosly.villagetale.data.VillageInfo;
 import org.sosly.villagetale.entity.Villager;
 
@@ -24,6 +25,14 @@ public class VillageMaintenanceHandler {
     private static final int MAINTENANCE_INTERVAL = 6000;
     private static long lastMaintenanceTick = 0;
     
+    @SubscribeEvent
+    public static void onLevelTick(TickEvent.LevelTickEvent event) {
+        if (event.phase == TickEvent.Phase.START && event.level instanceof ServerLevel server
+                && server.getCapability(Capabilities.VILLAGES_CAPABILITY).orElse(null) instanceof VillagesCapability villages) {
+            villages.tickSimulation();
+        }
+    }
+
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) {

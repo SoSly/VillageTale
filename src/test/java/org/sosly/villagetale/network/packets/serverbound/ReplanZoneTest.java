@@ -2,6 +2,7 @@ package org.sosly.villagetale.network.packets.serverbound;
 
 import io.netty.buffer.Unpooled;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.SharedConstants;
@@ -24,8 +25,10 @@ import org.mockito.MockedStatic;
 import org.sosly.villagetale.api.IZoneShape;
 import org.sosly.villagetale.api.IZoneType;
 import org.sosly.villagetale.api.capability.IVillageCapability;
+import org.sosly.villagetale.data.Resident;
 import org.sosly.villagetale.data.VillageInfo;
 import org.sosly.villagetale.network.packets.clientbound.ZoneBoundary;
+import org.sosly.villagetale.profession.professions.Herder;
 import org.sosly.villagetale.zone.Zone;
 import org.sosly.villagetale.zone.ZoneRegistry;
 import org.sosly.villagetale.zone.shape.Box;
@@ -84,7 +87,7 @@ class ReplanZoneTest {
         Box original = new Box(new AABB(0, 0, 0, 5, 3, 5));
         Zone pen = zone(original, new Pen());
         UUID worker = UUID.randomUUID();
-        pen.addAssignedVillager(worker);
+        when(village.getResidents()).thenReturn(Map.of(worker, new Resident(worker, "Robin", Herder.ID, null, zoneId)));
         pen.setFilter(List.of(new ItemStack(Items.WHEAT)));
         pen.setEntityTypeFilter(Set.of(new ResourceLocation("minecraft:cow")));
         assertTrue(pen.setConfiguration(Pen.BREEDING_LIMIT, 3));
@@ -95,7 +98,9 @@ class ReplanZoneTest {
         assertTrue(replan(smaller));
         assertSame(pen, village.getZones().get(0));
         Zone restored = new Zone(null);
-        restored.deserializeNBT(village, pen.serializeNBT());
+        CompoundTag saved = pen.serializeNBT();
+        assertFalse(saved.contains("villagers"));
+        restored.deserializeNBT(village, saved);
         assertEquals(zoneId, restored.getUUID());
         assertEquals("Meadow", restored.getName());
         assertEquals(Pen.ID, restored.getType().getID());

@@ -22,11 +22,18 @@ public class VillagesCapability implements IVillagesCapability {
     private final Map<UUID, VillageInfo> villages;
     private final Map<String, UUID> villagesByName;
     private final Level level;
+    private final VillageSimulation simulation = new VillageSimulation();
 
     public VillagesCapability(Level level) {
         this.villages = new HashMap<>();
         this.villagesByName = new HashMap<>();
         this.level = level;
+    }
+
+    public void tickSimulation() {
+        if (level instanceof ServerLevel server) {
+            simulation.tick(server, villages.values());
+        }
     }
 
     @Override

@@ -10,6 +10,7 @@ import org.jetbrains.annotations.NotNull;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.capability.IVillageCapability;
+import org.sosly.villagetale.data.Resident;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.VillagesHelper;
@@ -40,9 +41,14 @@ public class HasWorkZone extends VillagerSensor {
             return;
         }
 
+        Resident resident = village.getResidents().get(villager.getUUID());
+        if (resident == null || resident.workplace() == null) {
+            observe(level, villager, "missing");
+            return;
+        }
         Optional<IVillageZone> zone = village.getZones()
             .stream()
-            .filter(z -> z.getAssignedVillagers().contains(villager.getUUID()))
+            .filter(z -> z.getUUID().equals(resident.workplace()))
             .filter(z -> villager.getProfession().isValidWorkZone(z))
             .findFirst();
 

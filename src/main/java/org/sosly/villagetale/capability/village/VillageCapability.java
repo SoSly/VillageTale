@@ -102,13 +102,11 @@ public class VillageCapability implements IVillageCapability {
             zones.values().removeIf(child -> child.getType() instanceof Mineshaft shaft && zoneId.equals(shaft.entrance()));
         }
         zones.remove(zoneId);
-        residents.replaceAll((id, resident) -> {
-            if (zoneId.equals(resident.home())) {
-                updateBed(id, null);
-                return resident.withHome(null);
+        for (Resident resident : residents.values()) {
+            if (resident.assignedTo(zoneId)) {
+                updateResident(zoneId.equals(resident.home()) ? resident.withHome(null) : resident.withWorkplace(null));
             }
-            return zoneId.equals(resident.workplace()) ? resident.withWorkplace(null) : resident;
-        });
+        }
         markDirty();
         return true;
     }
@@ -140,32 +138,25 @@ public class VillageCapability implements IVillageCapability {
         if (!Objects.equals(resident.bed(), previous == null ? null : previous.bed())) {
             transferBed(resident);
         }
-        residents.put(resident.id(), resident);
-        for (IVillageZone zone : getZones()) {
-            if (resident.assignedTo(zone.getUUID())) {
-                zone.addAssignedVillager(resident.id());
-            } else {
-                zone.removeAssignedVillager(resident.id());
-            }
-        }
+        updateResident(resident);
         residentsChanged();
     }
 
     private void transferBed(Resident resident) {
         BlockPos bed = resident.bed();
-        if (bed != null) {
-            residents.values().stream().filter(other -> bed.equals(other.bed())).findFirst().ifPresent(other -> {
-                residents.put(other.id(), other.withBed(null));
-                updateBed(other.id(), null);
-            });
+        if (bed == null) {
+            return;
         }
-        updateBed(resident.id(), bed);
+        residents.values().stream().filter(other -> bed.equals(other.bed())).findFirst()
+                .ifPresent(other -> updateResident(other.withBed(null)));
     }
 
-    private void updateBed(UUID id, @Nullable BlockPos bed) {
+    private void updateResident(Resident resident) {
+        residents.put(resident.id(), resident);
         LevelChunk owner = getChunk();
-        if (owner != null && owner.getLevel() instanceof ServerLevel level && level.getEntity(id) instanceof Villager villager) {
-            villager.rememberBed(bed);
+        if (owner != null && owner.getLevel() instanceof ServerLevel level && level.getEntity(resident.id()) instanceof Villager villager
+                && villager.getVillage().filter(id::equals).isPresent()) {
+            villager.applyAssignments(level, resident);
         }
     }
 
@@ -182,7 +173,6 @@ public class VillageCapability implements IVillageCapability {
         if (residents.remove(villager) == null) {
             return false;
         }
-        getZones().forEach(zone -> zone.removeAssignedVillager(villager));
         residentsChanged();
         return true;
     }

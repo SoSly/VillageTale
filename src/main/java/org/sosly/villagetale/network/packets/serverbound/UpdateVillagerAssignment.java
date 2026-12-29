@@ -90,9 +90,6 @@ public class UpdateVillagerAssignment extends BasePacket {
                 SyncVillageCapability.send(player, village);
             } else {
                 village.putResident(update);
-                if (entity instanceof Villager villager) {
-                    villager.applyAssignments(player.serverLevel(), update);
-                }
             }
         });
     }
