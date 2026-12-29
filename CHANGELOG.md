@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 **Professions & Zones**
+- Villagers look for supplies at their own workplace before visiting communal storage. Enable **Deposit Surplus Locally** in the Mayor’s Ledger to have them fill workplace containers first, too.
 - Miners dig and expand Mineshafts, building stairs and lighting chambers with supplies from village storage. Choose the target Y-level, wood species, and stair direction at the Mine Entrance. These settings lock when Miners plan the first chamber.
 - Smelters tend furnaces and blast furnaces in Foundries. Teach them blasting recipes and smelting recipes that don't produce food.
 - Blacksmiths craft tools, armor, and metal goods at anvils and upgrade gear at smithing tables in Smithies.

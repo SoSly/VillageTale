@@ -12,12 +12,15 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.sosly.villagetale.api.ZoneSetting;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.data.LedgerDetails;
 import org.sosly.villagetale.gui.components.NoShadowEditBox;
 import org.sosly.villagetale.gui.ledger.LedgerArt.ActionIcon;
+import org.sosly.villagetale.network.packets.serverbound.AdjustZoneSetting;
 import org.sosly.villagetale.zone.Zone;
 import org.sosly.villagetale.zone.shape.Point;
+import org.sosly.villagetale.zone.type.Smithy;
 import org.sosly.villagetale.zone.type.Storage;
 import org.sosly.villagetale.zone.type.TownHall;
 
@@ -28,6 +31,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -69,6 +73,39 @@ class LedgerHeaderTest {
     }
 
     @Test
+    void depositToggleSpansTheRowOnlyForWorkplaces() {
+        IVillageCapability village = mock(IVillageCapability.class);
+        UUID id = UUID.randomUUID();
+        UUID villageId = UUID.randomUUID();
+        when(village.getUUID()).thenReturn(villageId);
+        Zone zone = new Zone(null, id, village, 1, new Point(BlockPos.ZERO), new Smithy());
+        zone.setName("Smithy");
+        ZoneRecord record = new ZoneRecord(id);
+        LedgerDetails details = mock(LedgerDetails.class);
+        when(details.choices(id, "jobs")).thenReturn(List.of(Smithy.ID));
+        Sheet sheet = new Sheet() {
+            @Override
+            void layout() {
+                record.layout(this, village, zone, details, () -> { }, () -> { });
+            }
+        };
+        var key = ZoneSetting.DEPOSIT_LOCALLY.id();
+        try (var packets = mockStatic(AdjustZoneSetting.class)) {
+            Button toggle = sheet.depositToggle().get(0);
+            assertEquals(LedgerArt.LEFT, toggle.getX());
+            assertEquals(LedgerArt.RIGHT - LedgerArt.LEFT, toggle.getWidth());
+            toggle.onPress();
+            packets.verify(() -> AdjustZoneSetting.send(villageId, id, key, 1));
+            zone.setConfiguration(key, 1);
+            sheet.depositToggle().get(0).onPress();
+            packets.verify(() -> AdjustZoneSetting.send(villageId, id, key, -1));
+        }
+        when(details.choices(id, "jobs")).thenReturn(List.of());
+        zone.setType(new Storage());
+        assertTrue(sheet.depositToggle().isEmpty());
+    }
+
+    @Test
     void longAddActionLeavesRoomForFilterAndClearButton() {
         Register register = new Register();
         register.search("Farm");
@@ -100,6 +137,12 @@ class LedgerHeaderTest {
             init();
             return children().stream().filter(Button.class::isInstance).map(Button.class::cast)
                     .filter(button -> button.getY() < LedgerArt.TOP).sorted(Comparator.comparingInt(Button::getX)).toList();
+        }
+
+        List<Button> depositToggle() {
+            init();
+            return children().stream().filter(Button.class::isInstance).map(Button.class::cast)
+                    .filter(button -> button.getMessage().getString().startsWith(tr("deposit_locally"))).toList();
         }
 
         int fieldEnd() {

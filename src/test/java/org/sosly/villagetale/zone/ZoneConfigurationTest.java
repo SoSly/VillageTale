@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 import org.junit.jupiter.api.Test;
 import org.sosly.villagetale.api.IZoneShape;
+import org.sosly.villagetale.api.ZoneSetting;
 import org.sosly.villagetale.zone.shape.Box;
 import org.sosly.villagetale.zone.shape.Cylinder;
 import org.sosly.villagetale.zone.shape.Point;
@@ -37,6 +38,23 @@ class ZoneConfigurationTest {
         restored.deserializeNBT(null, second.serializeNBT());
         assertEquals(25, restored.getConfiguration(Pen.BREEDING_LIMIT));
         assertEquals(25, restored.getConfiguration(Pen.CULLING_LIMIT));
+    }
+
+    @Test
+    void localDepositsAreOptInPerWorkplaceAndSurviveReload() {
+        ZoneRegistry.INSTANCE.register(Pen.ID, type);
+        Zone first = pen(new Point(BlockPos.ZERO));
+        Zone second = pen(new Point(BlockPos.ZERO.east()));
+        var key = ZoneSetting.DEPOSIT_LOCALLY.id();
+        assertEquals(0, first.getConfiguration(key));
+        assertFalse(first.setConfiguration(key, 2));
+        assertTrue(first.setConfiguration(key, 1));
+        assertEquals(0, second.getConfiguration(key));
+        Zone restored = new Zone(null);
+        restored.deserializeNBT(null, first.serializeNBT());
+        assertEquals(1, restored.getConfiguration(key));
+        assertTrue(restored.setConfiguration(key, 0));
+        assertEquals(0, restored.getConfiguration(key));
     }
 
     @Test

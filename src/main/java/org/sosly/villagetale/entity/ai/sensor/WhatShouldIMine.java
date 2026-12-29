@@ -86,6 +86,7 @@ public class WhatShouldIMine extends VillagerSensor {
         if (obsolete.isEmpty()) {
             return false;
         }
+        villager.getBrain().eraseMemory(MemoryModuleTypes.DEPOSIT_ATTEMPTS.get());
         villager.getBrain().setMemoryWithExpiry(MemoryModuleTypes.ITEMS_TO_DEPOSIT.get(), obsolete, 1200);
         return true;
     }
@@ -109,7 +110,7 @@ public class WhatShouldIMine extends VillagerSensor {
     public Set<MemoryModuleType<?>> requires() {
         return Set.of(MemoryModuleTypes.CURRENT_STRUCTURE.get(), MemoryModuleTypes.WHICH_BLOCK_TO_BUILD.get(),
                 MemoryModuleTypes.WORK_POS.get(), MemoryModuleTypes.WANTED_ITEM.get(), MemoryModuleTypes.BUSY.get(),
-                MemoryModuleTypes.ITEMS_TO_DEPOSIT.get(), MemoryModuleTypes.ALREADY_SCANNED_STORAGES.get(),
+                MemoryModuleTypes.ITEMS_TO_DEPOSIT.get(), MemoryModuleTypes.DEPOSIT_ATTEMPTS.get(), MemoryModuleTypes.ALREADY_SCANNED_STORAGES.get(),
                 MemoryModuleTypes.FOUND_ITEM.get(), MemoryModuleTypes.COULD_NOT_FIND_ITEM.get(), MemoryModuleType.WALK_TARGET);
     }
 }

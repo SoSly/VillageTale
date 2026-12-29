@@ -7,12 +7,14 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
 import org.sosly.villagetale.api.IVillageZone;
+import org.sosly.villagetale.api.ZoneSetting;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.helper.LedgerAccess;
 import org.sosly.villagetale.network.BasePacket;
 import org.sosly.villagetale.network.NetworkHandler;
 import org.sosly.villagetale.network.ServerPacketHandler;
 import org.sosly.villagetale.network.packets.clientbound.SyncVillageCapability;
+import org.sosly.villagetale.profession.ProfessionRegistry;
 
 public class AdjustZoneSetting extends BasePacket {
     private final UUID villageId;
@@ -68,7 +70,10 @@ public class AdjustZoneSetting extends BasePacket {
         if (zone == null || zone.getType() == null || zone.getShape() == null) {
             return false;
         }
-        if (zone.getType().getSettings(zone.getShape()).stream().noneMatch(setting -> setting.id().equals(key))) {
+        boolean supported = ZoneSetting.DEPOSIT_LOCALLY.id().equals(key)
+                ? ProfessionRegistry.INSTANCE.getProfessions().stream().anyMatch(job -> job.isValidWorkZone(zone))
+                : zone.getType().getSettings(zone.getShape()).stream().anyMatch(setting -> setting.id().equals(key));
+        if (!supported) {
             return false;
         }
         return zone.setConfiguration(key, zone.getConfiguration(key) + step);

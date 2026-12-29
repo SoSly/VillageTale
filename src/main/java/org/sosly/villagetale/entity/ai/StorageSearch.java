@@ -20,6 +20,10 @@ public final class StorageSearch {
         if (isOnCooldown(brain, item, now)) {
             return false;
         }
+        IWantedItem active = brain.getMemory(MemoryModuleTypes.WANTED_ITEM.get()).orElse(null);
+        if (active != null && active.getAmount() == item.getAmount() && active.getSearchKey().equals(item.getSearchKey())) {
+            return true;
+        }
         brain.setMemoryWithExpiry(MemoryModuleTypes.WANTED_ITEM.get(), item, 2400L);
         brain.eraseMemory(MemoryModuleTypes.ALREADY_SCANNED_STORAGES.get());
         brain.eraseMemory(MemoryModuleTypes.FOUND_ITEM.get());
@@ -43,8 +47,19 @@ public final class StorageSearch {
     }
 
     public static void found(Brain<Villager> brain, IWantedItem item, ItemStack stack) {
-        brain.eraseMemory(MemoryModuleTypes.ALREADY_SCANNED_STORAGES.get());
         forget(brain, failure -> failure.matches(item) || failure.getItem().getMatcher().test(stack));
+    }
+
+    public static int remaining(Villager villager, IWantedItem wanted) {
+        int remaining = wanted.getAmount();
+        var inventory = villager.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            ItemStack stack = inventory.getItem(slot);
+            if (!stack.isEmpty() && wanted.getMatcher().test(stack)) {
+                remaining -= stack.getCount();
+            }
+        }
+        return Math.max(0, remaining);
     }
 
     public static void expire(Brain<Villager> brain, long now) {

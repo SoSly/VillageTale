@@ -1,0 +1,111 @@
+package org.sosly.villagetale.zone;
+
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Stream;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.AABB;
+import org.sosly.villagetale.api.IVillageZone;
+import org.sosly.villagetale.api.ZoneSetting;
+import org.sosly.villagetale.api.capability.IVillageCapability;
+import org.sosly.villagetale.data.Resident;
+import org.sosly.villagetale.data.TagKeys;
+import org.sosly.villagetale.zone.type.Storage;
+
+public final class VillageStorage {
+    private static final int CLAIM_DURATION = 60;
+    private final IVillageCapability village;
+    private final Map<BlockPos, Claim> claims = new HashMap<>();
+
+    public VillageStorage(IVillageCapability village) {
+        this.village = village;
+    }
+
+    public enum Use { RETRIEVE, DEPOSIT }
+
+    public Stream<IVillageZone> zones(UUID worker, BlockPos origin, Use use) {
+        List<IVillageZone> zones = village.getZones();
+        Resident resident = village.getResidents().get(worker);
+        Stream<IVillageZone> communal = zones.stream().filter(zone -> Storage.ID.equals(zone.getType().getID()))
+                .sorted(Comparator.comparingDouble(zone -> origin.distSqr(zone.getStartPosition())));
+        if (resident == null || resident.workplace() == null) {
+            return communal;
+        }
+        Stream<IVillageZone> local = zones.stream().filter(zone -> resident.workplace().equals(zone.getUUID()))
+                .filter(zone -> use == Use.RETRIEVE || zone.getConfiguration(ZoneSetting.DEPOSIT_LOCALLY.id()) == 1);
+        return Stream.concat(local, communal);
+    }
+
+    public static Set<BlockPos> containers(ServerLevel level, IVillageZone zone) {
+        Set<BlockPos> containers = new HashSet<>();
+        AABB bounds = zone.getShape().getBounds();
+        int lastX = SectionPos.blockToSectionCoord(Math.nextDown(bounds.maxX));
+        int lastZ = SectionPos.blockToSectionCoord(Math.nextDown(bounds.maxZ));
+        for (int x = SectionPos.blockToSectionCoord(bounds.minX); x <= lastX; x++) {
+            for (int z = SectionPos.blockToSectionCoord(bounds.minZ); z <= lastZ; z++) {
+                LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
+                if (chunk != null) {
+                    collect(level, zone, chunk, containers);
+                }
+            }
+        }
+        return containers;
+    }
+
+    private static void collect(ServerLevel level, IVillageZone zone, LevelChunk chunk, Set<BlockPos> containers) {
+        for (BlockPos pos : chunk.getBlockEntitiesPos()) {
+            if (!zone.containsPosition(pos)) {
+                continue;
+            }
+            BlockPos container = primary(level, pos);
+            if (container != null) {
+                containers.add(container);
+            }
+        }
+    }
+
+    private static BlockPos primary(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        if (!state.is(TagKeys.STORAGE_CONTAINERS)) {
+            return null;
+        }
+        if (!(state.getBlock() instanceof ChestBlock) || state.getValue(ChestBlock.TYPE) == ChestType.SINGLE) {
+            return pos;
+        }
+        BlockPos other = pos.relative(ChestBlock.getConnectedDirection(state));
+        if (!level.hasChunkAt(other)) {
+            return null;
+        }
+        return state.getValue(ChestBlock.TYPE) == ChestType.RIGHT ? other : pos;
+    }
+
+    public boolean accessible(ServerLevel level, UUID worker, BlockPos pos, Use use) {
+        if (!level.hasChunkAt(pos) || !pos.equals(primary(level, pos))) {
+            return false;
+        }
+        BlockState state = level.getBlockState(pos);
+        BlockPos other = state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) == ChestType.LEFT
+                ? pos.relative(ChestBlock.getConnectedDirection(state)) : pos;
+        return zones(worker, pos, use).anyMatch(zone -> zone.containsPosition(pos) || zone.containsPosition(other));
+    }
+
+    public boolean claim(BlockPos pos, UUID worker, long now) {
+        claims.values().removeIf(claim -> claim.isExpired(now));
+        return claims.putIfAbsent(pos, new Claim(worker, now + CLAIM_DURATION)) == null;
+    }
+
+    public void release(BlockPos pos, UUID worker) {
+        claims.computeIfPresent(pos, (key, claim) -> claim.getVillagerUUID().equals(worker) ? null : claim);
+    }
+}

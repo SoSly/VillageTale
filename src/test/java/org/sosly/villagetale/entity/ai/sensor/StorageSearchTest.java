@@ -4,36 +4,61 @@ import com.google.common.collect.ImmutableList;
 import com.google.gson.JsonParser;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.ai.Brain;
+import net.minecraft.world.entity.ai.control.LookControl;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.registries.RegistryObject;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
 import org.sosly.villagetale.api.IProfession;
 import org.sosly.villagetale.api.IVillageZone;
-import org.sosly.villagetale.api.capability.IVillageCapability;
+import org.sosly.villagetale.api.ZoneSetting;
+import org.sosly.villagetale.capability.village.VillageCapability;
+import org.sosly.villagetale.config.CommonConfig;
+import org.sosly.villagetale.data.LivingEntityFoodData;
+import org.sosly.villagetale.data.Resident;
+import org.sosly.villagetale.data.TagKeys;
 import org.sosly.villagetale.data.WantedItem;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.entity.VillagerInventory;
 import org.sosly.villagetale.entity.ai.StorageSearch;
+import org.sosly.villagetale.entity.ai.behavior.GetFromContainer;
 import org.sosly.villagetale.entity.ai.behavior.GoToNearestStorage;
+import org.sosly.villagetale.entity.ai.behavior.PutInContainer;
+import org.sosly.villagetale.entity.ai.behavior.VillagerBehavior;
 import org.sosly.villagetale.helper.ItemMatcher;
 import org.sosly.villagetale.helper.VillagesHelper;
 import org.sosly.villagetale.profession.professions.Miner;
+import org.sosly.villagetale.zone.Zone;
+import org.sosly.villagetale.zone.shape.Box;
+import org.sosly.villagetale.zone.shape.Point;
 import org.sosly.villagetale.zone.type.Farmland;
 import org.sosly.villagetale.zone.type.Forest;
 import org.sosly.villagetale.zone.type.Storage;
@@ -41,7 +66,9 @@ import org.sosly.villagetale.zone.type.Storage;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
@@ -54,6 +81,12 @@ class StorageSearchTest {
     private final UUID villageId = UUID.randomUUID();
     private final WantedItem hoe = new WantedItem(Items.IRON_HOE, 1, 0);
     private final WantedItem seeds = new WantedItem(Items.WHEAT_SEEDS, 16, 0);
+    private final VillageCapability village = new VillageCapability();
+    private final Set<BlockPos> containers = new HashSet<>();
+    private final double interactionDistance = CommonConfig.interactionDistance;
+    private final BlockPos local = new BlockPos(3, 0, 0);
+    private final BlockPos shared = new BlockPos(1, 0, 0);
+    private final SimpleContainer carried = new SimpleContainer(1);
     private Brain<Villager> brain;
 
     @BeforeAll
@@ -62,7 +95,8 @@ class StorageSearchTest {
         Bootstrap.bootStrap();
         memories = List.of(MemoryModuleTypes.VILLAGE, MemoryModuleTypes.WANTED_ITEM, MemoryModuleTypes.FOUND_ITEM,
                 MemoryModuleTypes.ALREADY_SCANNED_STORAGES, MemoryModuleTypes.COULD_NOT_FIND_ITEM,
-                MemoryModuleTypes.BREAK_END, MemoryModuleTypes.ITEMS_TO_DEPOSIT);
+                MemoryModuleTypes.BREAK_END, MemoryModuleTypes.ITEMS_TO_DEPOSIT, MemoryModuleTypes.DEPOSIT_ATTEMPTS,
+                MemoryModuleTypes.BUSY, MemoryModuleTypes.CURRENT_RECIPE);
         Field value = RegistryObject.class.getDeclaredField("value");
         value.setAccessible(true);
         for (var memory : memories) {
@@ -96,6 +130,268 @@ class StorageSearchTest {
         when(villager.level()).thenReturn(level);
         when(villager.blockPosition()).thenReturn(BlockPos.ZERO);
         when(level.getRandom()).thenReturn(RandomSource.create(0));
+        CommonConfig.interactionDistance = 4.5;
+        when(villager.getFoodData()).thenReturn(mock(LivingEntityFoodData.class));
+        when(villager.getLookControl()).thenReturn(mock(LookControl.class));
+        ServerChunkCache source = mock(ServerChunkCache.class);
+        LevelChunk chunk = mock(LevelChunk.class);
+        when(level.getChunkSource()).thenReturn(source);
+        when(source.getChunkNow(0, 0)).thenReturn(chunk);
+        when(chunk.getBlockEntitiesPos()).thenReturn(containers);
+        VillagerInventory inventory = villager.getInventory();
+        when(inventory.getContainerSize()).thenReturn(1);
+        when(inventory.getItem(0)).thenAnswer(call -> carried.getItem(0));
+        when(inventory.canAddItem(any())).thenAnswer(call -> carried.canAddItem(call.getArgument(0)));
+        when(inventory.addItem(any())).thenAnswer(call -> carried.addItem(call.getArgument(0)));
+    }
+
+    @AfterEach
+    void restoreDistance() {
+        CommonConfig.interactionDistance = interactionDistance;
+    }
+
+    private MockedStatic<VillagesHelper> resolveVillage() {
+        var villages = mockStatic(VillagesHelper.class);
+        villages.when(() -> VillagesHelper.getVillageCapability(level, villageId)).thenReturn(village);
+        return villages;
+    }
+
+    private Zone workplace() {
+        Zone zone = new Zone(null, UUID.randomUUID(), village, 1, new Point(local), new Farmland());
+        village.addZone(zone);
+        village.putResident(new Resident(villager.getUUID(), "Farmer", profession.getID(), null, zone.getUUID()));
+        return zone;
+    }
+
+    private BarrelBlockEntity container(BlockPos pos, int count) {
+        containers.add(pos);
+        BlockState state = mock(BlockState.class);
+        when(state.is(TagKeys.STORAGE_CONTAINERS)).thenReturn(true);
+        when(state.getBlock()).thenReturn(Blocks.BARREL);
+        when(level.hasChunkAt(pos)).thenReturn(true);
+        when(level.getBlockState(pos)).thenReturn(state);
+        var container = new BarrelBlockEntity(pos, Blocks.BARREL.defaultBlockState());
+        when(level.getBlockEntity(pos)).thenReturn(container);
+        container.setItem(0, new ItemStack(Items.WHEAT_SEEDS, count));
+        return container;
+    }
+
+    private BarrelBlockEntity communal(BlockPos pos, int count) {
+        village.addZone(new Zone(null, UUID.randomUUID(), village, 1, new Point(pos), new Storage()));
+        return container(pos, count);
+    }
+
+    private void interact(VillagerBehavior behavior, long start) {
+        assertTrue(behavior.tryStart(level, villager, start));
+        try (var ignored = mockConstruction(FakePlayer.class, (player, context) -> when(player.isSpectator()).thenReturn(true))) {
+            behavior.tickOrStop(level, villager, start);
+        }
+        behavior.tickOrStop(level, villager, start + 40);
+        behavior.tickOrStop(level, villager, start + 41);
+    }
+
+    @Test
+    void partialSearchUsesAllLocalSlotsThenTakesOnlyTheRemainderFromCloserCommunalStorage() {
+        workplace();
+        var first = container(local, 3);
+        first.setItem(1, new ItemStack(Items.WHEAT_SEEDS, 2));
+        var second = communal(shared, 20);
+        var sensor = new IsItemInStorage();
+        try (var ignored = resolveVillage()) {
+            StorageSearch.request(brain, seeds, 0);
+            sensor.doTick(level, villager);
+            interact(new GetFromContainer(), 0);
+            assertEquals(5, carried.countItem(Items.WHEAT_SEEDS));
+            assertEquals(0, first.countItem(Items.WHEAT_SEEDS));
+            assertEquals(20, second.countItem(Items.WHEAT_SEEDS));
+            sensor.doTick(level, villager);
+            interact(new GetFromContainer(), 50);
+            assertEquals(16, carried.countItem(Items.WHEAT_SEEDS));
+            assertEquals(9, second.countItem(Items.WHEAT_SEEDS));
+            assertFalse(brain.hasMemoryValue(MemoryModuleTypes.WANTED_ITEM.get()));
+        }
+    }
+
+    @Test
+    void exhaustsMultipleWorkplaceContainersBeforeCommunalStorage() {
+        workplace().setShape(new Box(new AABB(3, 0, 0, 5, 1, 1)));
+        var first = container(local, 2);
+        var next = container(local.east(), 8);
+        var last = communal(shared, 30);
+        var sensor = new IsItemInStorage();
+        try (var ignored = resolveVillage()) {
+            StorageSearch.request(brain, seeds, 0);
+            var get = new GetFromContainer();
+            sensor.doTick(level, villager);
+            interact(get, 0);
+            sensor.doTick(level, villager);
+            interact(get, 50);
+            assertTrue(first.isEmpty());
+            assertTrue(next.isEmpty());
+            assertEquals(30, last.countItem(Items.WHEAT_SEEDS));
+            sensor.doTick(level, villager);
+            interact(get, 100);
+            assertEquals(16, carried.countItem(Items.WHEAT_SEEDS));
+            assertEquals(24, last.countItem(Items.WHEAT_SEEDS));
+        }
+    }
+
+    @Test
+    void defaultDepositsBypassTheWorkplace() {
+        workplace();
+        var first = container(local, 0);
+        var second = communal(shared, 0);
+        carried.setItem(0, new ItemStack(Items.WHEAT_SEEDS, 8));
+        try (var ignored = resolveVillage()) {
+            brain.setMemory(MemoryModuleTypes.ITEMS_TO_DEPOSIT.get(), Map.of(BuiltInRegistries.ITEM.getKey(Items.WHEAT_SEEDS), 8));
+            interact(new PutInContainer(), 0);
+            assertTrue(first.isEmpty());
+            assertEquals(8, second.countItem(Items.WHEAT_SEEDS));
+        }
+    }
+
+    @Test
+    void localOnlyStorageSupportsRetrievalAndOptInDeposit() {
+        Zone zone = workplace();
+        var first = container(local, 16);
+        try (var ignored = resolveVillage()) {
+            StorageSearch.request(brain, seeds, 0);
+            new IsItemInStorage().doTick(level, villager);
+            interact(new GetFromContainer(), 0);
+            assertEquals(16, carried.countItem(Items.WHEAT_SEEDS));
+            brain.setMemory(MemoryModuleTypes.ITEMS_TO_DEPOSIT.get(), Map.of(BuiltInRegistries.ITEM.getKey(Items.WHEAT_SEEDS), 6));
+            assertFalse(new PutInContainer().tryStart(level, villager, 45));
+            zone.setConfiguration(ZoneSetting.DEPOSIT_LOCALLY.id(), 1);
+            interact(new PutInContainer(), 50);
+            assertEquals(10, carried.countItem(Items.WHEAT_SEEDS));
+            assertEquals(6, first.countItem(Items.WHEAT_SEEDS));
+        }
+    }
+
+    @Test
+    void depositsFillLocalSpaceBeforeSendingOnlyOverflowToCommunalStorage() {
+        workplace().setConfiguration(ZoneSetting.DEPOSIT_LOCALLY.id(), 1);
+        var first = container(local, 62);
+        for (int slot = 1; slot < first.getContainerSize(); slot++) {
+            first.setItem(slot, new ItemStack(Items.COAL, 64));
+        }
+        var second = communal(shared, 0);
+        carried.setItem(0, new ItemStack(Items.WHEAT_SEEDS, 8));
+        try (var ignored = resolveVillage()) {
+            brain.setMemory(MemoryModuleTypes.ITEMS_TO_DEPOSIT.get(), Map.of(BuiltInRegistries.ITEM.getKey(Items.WHEAT_SEEDS), 8));
+            var put = new PutInContainer();
+            interact(put, 0);
+            assertEquals(64, first.countItem(Items.WHEAT_SEEDS));
+            assertEquals(6, carried.countItem(Items.WHEAT_SEEDS));
+            interact(put, 50);
+            assertEquals(6, second.countItem(Items.WHEAT_SEEDS));
+            assertTrue(carried.isEmpty());
+            assertFalse(brain.hasMemoryValue(MemoryModuleTypes.ITEMS_TO_DEPOSIT.get()));
+        }
+    }
+
+    @Test
+    void cooldownWaitsForBothTiersAndOverlappingStorageIsNotSearchedTwice() {
+        workplace();
+        var overlap = communal(local, 0);
+        communal(shared, 0);
+        var sensor = new IsItemInStorage();
+        try (var ignored = resolveVillage()) {
+            StorageSearch.request(brain, seeds, 0);
+            sensor.doTick(level, villager);
+            assertFalse(StorageSearch.isOnCooldown(brain, seeds, 0));
+            overlap.setItem(0, new ItemStack(Items.WHEAT_SEEDS, 16));
+            sensor.doTick(level, villager);
+            sensor.doTick(level, villager);
+            assertFalse(brain.hasMemoryValue(MemoryModuleTypes.FOUND_ITEM.get()));
+            assertTrue(StorageSearch.isOnCooldown(brain, seeds, 0));
+        }
+    }
+
+    @Test
+    void fullInventoryDoesNotTurnAvailableSuppliesIntoAMissingItemCooldown() {
+        workplace();
+        var first = container(local, 12);
+        carried.setItem(0, new ItemStack(Items.WHEAT_SEEDS, 63));
+        var bulk = new WantedItem(Items.WHEAT_SEEDS, 80, 0);
+        var sensor = new IsItemInStorage();
+        try (var ignored = resolveVillage()) {
+            StorageSearch.request(brain, bulk, 0);
+            sensor.doTick(level, villager);
+            interact(new GetFromContainer(), 0);
+            sensor.doTick(level, villager);
+            assertEquals(64, carried.countItem(Items.WHEAT_SEEDS));
+            assertEquals(11, first.countItem(Items.WHEAT_SEEDS));
+            assertFalse(brain.hasMemoryValue(MemoryModuleTypes.WANTED_ITEM.get()));
+            assertFalse(StorageSearch.isOnCooldown(brain, bulk, 50));
+        }
+    }
+
+    @Test
+    void losingTheAssignmentWhileSearchingPreventsExtraction() {
+        workplace();
+        var first = container(local, 16);
+        var second = communal(shared, 16);
+        var sensor = new IsItemInStorage();
+        try (var ignored = resolveVillage()) {
+            StorageSearch.request(brain, seeds, 0);
+            sensor.doTick(level, villager);
+            var get = new GetFromContainer();
+            assertTrue(get.tryStart(level, villager, 0));
+            try (var players = mockConstruction(FakePlayer.class, (player, context) -> when(player.isSpectator()).thenReturn(true))) {
+                get.tickOrStop(level, villager, 0);
+            }
+            village.putResident(village.getResidents().get(villager.getUUID()).withWorkplace(null));
+            get.tickOrStop(level, villager, 40);
+            get.tickOrStop(level, villager, 41);
+            assertTrue(carried.isEmpty());
+            sensor.doTick(level, villager);
+            interact(get, 50);
+            assertEquals(16, first.countItem(Items.WHEAT_SEEDS));
+            assertTrue(second.isEmpty());
+        }
+    }
+
+    @Test
+    void unreachableLocalContainerDoesNotBlockCommunalPickup() {
+        var distant = new BlockPos(14, 0, 0);
+        workplace().setShape(new Point(distant));
+        container(distant, 16);
+        communal(shared, 16);
+        var sensor = new IsItemInStorage();
+        try (var ignored = resolveVillage()) {
+            StorageSearch.request(brain, seeds, 0);
+            sensor.doTick(level, villager);
+            var walk = new GoToNearestStorage();
+            assertTrue(walk.tryStart(level, villager, 0));
+            assertEquals(distant, brain.getMemory(MemoryModuleType.WALK_TARGET).orElseThrow().getTarget().currentBlockPosition());
+            walk.tickOrStop(level, villager, 201);
+            sensor.doTick(level, villager);
+            assertEquals(shared, brain.getMemory(MemoryModuleTypes.FOUND_ITEM.get()).orElseThrow().containerPos());
+            interact(new GetFromContainer(), 210);
+            assertEquals(16, carried.countItem(Items.WHEAT_SEEDS));
+        }
+    }
+
+    @Test
+    void failedClaimFallsBackWithoutTakingFromTheReservedContainer() {
+        workplace();
+        var first = container(local, 16);
+        communal(shared, 16);
+        village.getStorage().claim(local, UUID.randomUUID(), 0);
+        var sensor = new IsItemInStorage();
+        try (var ignored = resolveVillage()) {
+            StorageSearch.request(brain, seeds, 0);
+            sensor.doTick(level, villager);
+            var get = new GetFromContainer();
+            assertTrue(get.tryStart(level, villager, 0));
+            get.tickOrStop(level, villager, 0);
+            get.tickOrStop(level, villager, 1);
+            sensor.doTick(level, villager);
+            interact(get, 2);
+            assertEquals(16, first.countItem(Items.WHEAT_SEEDS));
+            assertEquals(16, carried.countItem(Items.WHEAT_SEEDS));
+        }
     }
 
     @Test
@@ -134,20 +430,14 @@ class StorageSearchTest {
         var tools = new HasTool();
         tools.doTick(level, villager);
         assertEquals(hoe, brain.getMemory(MemoryModuleTypes.WANTED_ITEM.get()).orElseThrow());
-        brain.setMemory(MemoryModuleTypes.ALREADY_SCANNED_STORAGES.get(), List.of(UUID.randomUUID()));
+        brain.setMemory(MemoryModuleTypes.ALREADY_SCANNED_STORAGES.get(), Set.of(BlockPos.ZERO));
         StorageSearch.failed(brain, hoe, 0);
         tools.doTick(level, villager);
         assertFalse(brain.hasMemoryValue(MemoryModuleTypes.WANTED_ITEM.get()));
         assertFalse(brain.hasMemoryValue(MemoryModuleTypes.ALREADY_SCANNED_STORAGES.get()));
 
-        IVillageCapability village = mock(IVillageCapability.class);
-        IVillageZone zone = mock(IVillageZone.class);
-        BlockPos storage = new BlockPos(20, 0, 0);
-        when(zone.getType()).thenReturn(new Storage());
-        when(zone.getUUID()).thenReturn(UUID.randomUUID());
-        when(zone.getStartPosition()).thenReturn(storage);
-        when(zone.getClaims(0)).thenReturn(Map.of(storage, Optional.empty()));
-        when(village.getZones()).thenReturn(List.of(zone));
+        BlockPos storage = new BlockPos(12, 0, 0);
+        communal(storage, 16);
         IVillageZone workplace = mock(IVillageZone.class);
         try (var villages = mockStatic(VillagesHelper.class)) {
             villages.when(() -> VillagesHelper.getWorkplaceZone(level, villager)).thenReturn(workplace);
