@@ -430,7 +430,7 @@ public class Villager extends PathfinderMob {
     @Override
     @Nullable
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.VILLAGER_AMBIENT;
+        return isSleeping() ? null : SoundEvents.VILLAGER_AMBIENT;
     }
 
     @Override
