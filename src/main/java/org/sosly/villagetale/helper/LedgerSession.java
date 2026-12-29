@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Predicate;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,6 +23,7 @@ public final class LedgerSession {
     private final BlockPos hall;
     private final int slot;
     private boolean surveying;
+    private BlockPos bed;
 
     private LedgerSession(UUID villageId, BlockPos hall, int slot) {
         this.villageId = villageId;
@@ -30,18 +32,29 @@ public final class LedgerSession {
     }
 
     public static void openAtHall(ServerPlayer player, IVillageCapability village, BlockPos pos) {
-        new LedgerSession(village.getUUID(), pos.immutable(), -1).open(player, village);
+        new LedgerSession(village.getUUID(), pos.immutable(), -1).open(player, village, null);
     }
 
     public static void openHeld(ServerPlayer player, IVillageCapability village, ItemStack ledger) {
-        int slot = ledger == player.getOffhandItem() ? Inventory.SLOT_OFFHAND : player.getInventory().selected;
-        new LedgerSession(village.getUUID(), null, slot).open(player, village);
+        openHeld(player, village, ledger, null);
     }
 
-    private void open(ServerPlayer player, IVillageCapability village) {
+    public static void openHeld(ServerPlayer player, IVillageCapability village, ItemStack ledger, @Nullable BlockPos bed) {
+        int slot = ledger == player.getOffhandItem() ? Inventory.SLOT_OFFHAND : player.getInventory().selected;
+        new LedgerSession(village.getUUID(), null, slot).open(player, village, bed);
+    }
+
+    private void open(ServerPlayer player, IVillageCapability village, @Nullable BlockPos bed) {
+        this.bed = bed;
         OPEN.put(player.getUUID(), this);
         SyncVillageCapability.open(player, village);
-        SetLedgerScreen.send(player, villageId, true);
+        SetLedgerScreen.send(player, villageId, true, bed);
+    }
+
+    public static boolean editingBed(ServerPlayer player, UUID village, BlockPos bed) {
+        LedgerSession session = OPEN.get(player.getUUID());
+        return session != null && village.equals(session.villageId) && bed.equals(session.bed)
+                && LedgerAccess.linked(player.getInventory().getItem(session.slot), village);
     }
 
     static boolean canUse(ServerPlayer player, VillageInfo info) {

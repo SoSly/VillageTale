@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Set separate breeding and culling limits for each Pen in the Ledger. Herders check for room before breeding animals. When a Pen exceeds its culling limit, Butchers take only adults and leave at least two animals of each species.
 
 **Villagers & the Mayor's Ledger**
+- Residents choose their own beds and keep them across nights and world reloads. Right-click either half of a bed with the Mayor’s Ledger to assign it to someone in that Home.
+- Sleep in a resident’s bed and you might wake up to a very pointed stare and a grumble.
 - Choose **Replan Zone** at the top of a zone’s page to resize a Box or Cylinder, move a Point, or redraw a Route without losing assignments or filters. Shrinking a Pen lowers breeding and culling limits that exceed its new area.
 - Right-click residents without the Ledger to chat, exchange items, or teach recipes. Demonstrations use ingredients from your inventory without consuming them or creating an item.
 - Right-click a resident with the Ledger to open their Resident Record. Select **Log** to see their latest activities and spot problems such as missing supplies.

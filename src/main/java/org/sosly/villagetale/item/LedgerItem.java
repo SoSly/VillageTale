@@ -1,6 +1,7 @@
 package org.sosly.villagetale.item;
 
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -18,6 +19,7 @@ import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.data.ResidentRecord;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.event.VillagerInteractionHandler;
+import org.sosly.villagetale.helper.HomeBeds;
 import org.sosly.villagetale.helper.LedgerAccess;
 import org.sosly.villagetale.helper.LedgerSession;
 import org.sosly.villagetale.network.packets.clientbound.OpenResidentRecord;
@@ -70,6 +72,30 @@ public class LedgerItem extends Item {
 
     public static boolean hasVillageLink(ItemStack stack) {
         return getVillageUUID(stack) != null;
+    }
+
+    @Override
+    public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
+        UUID id = getVillageUUID(stack);
+        BlockPos clicked = context.getClickedPos();
+        Level level = context.getLevel();
+        BlockPos bed = HomeBeds.head(clicked, level.getBlockState(clicked));
+        if (id == null || bed == null) {
+            return InteractionResult.PASS;
+        }
+        if (!(context.getPlayer() instanceof ServerPlayer player)) {
+            return InteractionResult.SUCCESS;
+        }
+        IVillageCapability village = LedgerAccess.resolve(player, id);
+        if (village == null) {
+            return InteractionResult.FAIL;
+        }
+        if (HomeBeds.zoneAt(village, bed) == null) {
+            player.sendSystemMessage(Component.translatable("villagetale.ledger.bed_outside_home"));
+            return InteractionResult.FAIL;
+        }
+        LedgerSession.openHeld(player, village, stack, bed);
+        return InteractionResult.CONSUME;
     }
 
     @Override

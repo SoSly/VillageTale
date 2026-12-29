@@ -98,6 +98,9 @@ public final class ReplanZone extends BasePacket {
         Optional<Component> error = ZoneValidationHelper.validateSelection(info, level, shape);
         if (error.isEmpty()) {
             zone.setShape(shape);
+            village.getResidents().values().stream()
+                    .filter(person -> zoneId.equals(person.home()) && person.bed() != null && !shape.containsPosition(person.bed()))
+                    .toList().forEach(person -> village.putResident(person.withBed(null)));
         }
         return error;
     }
