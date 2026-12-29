@@ -13,6 +13,7 @@ import org.sosly.villagetale.config.CommonConfig;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.VillagesHelper;
+import org.sosly.villagetale.profession.professions.Porter;
 import org.sosly.villagetale.zone.type.MineEntrance;
 
 public class TakeBreak extends VillagerBehavior {
@@ -58,7 +59,7 @@ public class TakeBreak extends VillagerBehavior {
         }
         IVillageZone zone = VillagesHelper.getWorkplaceZone(level, villager);
         if (zone == null) {
-            return false;
+            return Porter.ID.equals(villager.getProfession().getID());
         }
         if (zone.getType() instanceof MineEntrance) {
             return atEntrance(villager.blockPosition(), zone.getStartPosition());

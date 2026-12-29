@@ -53,6 +53,25 @@ class ContainerHelperTest {
     }
 
     @Test
+    void depositsOnlyUnreservedItemsEvenWhenCargoSpansSlotsAndSharesAnItemId() {
+        ServerLevel level = mock(ServerLevel.class);
+        var state = Blocks.BARREL.defaultBlockState();
+        var barrel = new BarrelBlockEntity(BlockPos.ZERO, state);
+        when(level.getBlockState(BlockPos.ZERO)).thenReturn(state);
+        when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(barrel);
+        var cargo = new ItemStack(Items.WHEAT, 20);
+        cargo.getOrCreateTag().putInt("batch", 1);
+        var inventory = new SimpleContainer(cargo.copyWithCount(12), cargo.copyWithCount(10), new ItemStack(Items.WHEAT, 5));
+        var surplus = Map.of(BuiltInRegistries.ITEM.getKey(Items.WHEAT), 7);
+        var remaining = ContainerHelper.tryDepositFromInventory(level, BlockPos.ZERO, inventory, surplus, cargo, stack -> { });
+        assertTrue(remaining.isEmpty());
+        assertEquals(20, inventory.countItem(Items.WHEAT));
+        assertEquals(7, barrel.countItem(Items.WHEAT));
+        assertTrue(inventory.getItem(2).isEmpty());
+        assertEquals(20, cargo.getCount());
+    }
+
+    @Test
     void depositLimitAppliesAcrossAllStacksOfTheSameItem() {
         ServerLevel level = mock(ServerLevel.class);
         var state = Blocks.BARREL.defaultBlockState();

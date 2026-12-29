@@ -13,6 +13,7 @@ import java.util.UUID;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
@@ -21,6 +22,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.control.LookControl;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -44,18 +46,25 @@ import org.sosly.villagetale.config.CommonConfig;
 import org.sosly.villagetale.data.LivingEntityFoodData;
 import org.sosly.villagetale.data.Resident;
 import org.sosly.villagetale.data.TagKeys;
+import org.sosly.villagetale.data.VillagerActivity;
 import org.sosly.villagetale.data.WantedItem;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.entity.VillagerInventory;
 import org.sosly.villagetale.entity.ai.StorageSearch;
+import org.sosly.villagetale.entity.ai.ToolReplacements;
+import org.sosly.villagetale.entity.ai.behavior.FulfillRequisition;
 import org.sosly.villagetale.entity.ai.behavior.GetFromContainer;
 import org.sosly.villagetale.entity.ai.behavior.GoToNearestStorage;
 import org.sosly.villagetale.entity.ai.behavior.PutInContainer;
 import org.sosly.villagetale.entity.ai.behavior.VillagerBehavior;
+import org.sosly.villagetale.event.VillagerActivityEvent;
+import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.ItemMatcher;
 import org.sosly.villagetale.helper.VillagesHelper;
+import org.sosly.villagetale.profession.ProfessionRegistry;
 import org.sosly.villagetale.profession.professions.Miner;
+import org.sosly.villagetale.profession.professions.Porter;
 import org.sosly.villagetale.zone.Zone;
 import org.sosly.villagetale.zone.shape.Box;
 import org.sosly.villagetale.zone.shape.Point;
@@ -96,7 +105,7 @@ class StorageSearchTest {
         memories = List.of(MemoryModuleTypes.VILLAGE, MemoryModuleTypes.WANTED_ITEM, MemoryModuleTypes.FOUND_ITEM,
                 MemoryModuleTypes.ALREADY_SCANNED_STORAGES, MemoryModuleTypes.COULD_NOT_FIND_ITEM,
                 MemoryModuleTypes.BREAK_END, MemoryModuleTypes.ITEMS_TO_DEPOSIT, MemoryModuleTypes.DEPOSIT_ATTEMPTS,
-                MemoryModuleTypes.BUSY, MemoryModuleTypes.CURRENT_RECIPE);
+                MemoryModuleTypes.BUSY, MemoryModuleTypes.CURRENT_RECIPE, MemoryModuleTypes.FOLLOWING_PLAYER);
         Field value = RegistryObject.class.getDeclaredField("value");
         value.setAccessible(true);
         for (var memory : memories) {
@@ -247,6 +256,7 @@ class StorageSearchTest {
             interact(new PutInContainer(), 0);
             assertTrue(first.isEmpty());
             assertEquals(8, second.countItem(Items.WHEAT_SEEDS));
+            assertTrue(village.getRequisitions().serializeNBT().isEmpty());
         }
     }
 
@@ -285,6 +295,10 @@ class StorageSearchTest {
             assertEquals(6, carried.countItem(Items.WHEAT_SEEDS));
             interact(put, 50);
             assertEquals(6, second.countItem(Items.WHEAT_SEEDS));
+            var pickup = village.getRequisitions().claim(UUID.randomUUID());
+            assertEquals(2, pickup.remaining());
+            assertTrue(pickup.requested().is(Items.WHEAT_SEEDS));
+            assertEquals(1, village.getRequisitions().serializeNBT().size());
             assertTrue(carried.isEmpty());
             assertFalse(brain.hasMemoryValue(MemoryModuleTypes.ITEMS_TO_DEPOSIT.get()));
         }
@@ -391,6 +405,178 @@ class StorageSearchTest {
             interact(get, 2);
             assertEquals(16, first.countItem(Items.WHEAT_SEEDS));
             assertEquals(16, carried.countItem(Items.WHEAT_SEEDS));
+        }
+    }
+
+    private Zone porterWorkplace() {
+        Zone zone = new Zone(null, UUID.randomUUID(), village, 1, new Point(local), new Farmland());
+        village.addZone(zone);
+        village.putResident(new Resident(villager.getUUID(), "Porter", Porter.ID, null, null));
+        when(villager.getProfession()).thenReturn(new Porter());
+        brain.addActivity(Activity.WORK, ImmutableList.of());
+        brain.addActivity(Activity.REST, ImmutableList.of());
+        brain.setActiveActivityIfPossible(Activity.WORK);
+        return zone;
+    }
+
+    @Test
+    void porterCollectsOnlyAvailableGoodsAndKeepsThemAcrossRestUntilDelivery() {
+        var zone = porterWorkplace();
+        var source = container(local, 24);
+        var destination = communal(shared, 0);
+        var orders = village.getRequisitions();
+        orders.pickup(zone.getUUID(), new ItemStack(Items.WHEAT_SEEDS, 64));
+        var trip = new FulfillRequisition();
+        try (var ignored = resolveVillage()) {
+            interact(trip, 0);
+            assertTrue(source.isEmpty());
+            assertEquals(24, carried.countItem(Items.WHEAT_SEEDS));
+            assertTrue(InventoryHelper.itemsToDeposit(villager).isEmpty());
+            brain.setActiveActivityIfPossible(Activity.REST);
+            assertFalse(trip.tryStart(level, villager, 45));
+            assertEquals(24, orders.active(villager.getUUID()).cargo().getCount());
+            brain.setActiveActivityIfPossible(Activity.WORK);
+            interact(trip, 50);
+            assertTrue(carried.isEmpty());
+            assertEquals(24, destination.countItem(Items.WHEAT_SEEDS));
+            assertTrue(orders.serializeNBT().isEmpty());
+        }
+    }
+
+    @Test
+    void onePickupCanSpanMultipleContainersOnBothLegs() {
+        var zone = porterWorkplace();
+        zone.setShape(new Box(new AABB(3, 0, 0, 5, 1, 1)));
+        var first = container(local, 10);
+        var second = container(local.east(), 18);
+        var near = communal(shared, 61);
+        for (int slot = 1; slot < near.getContainerSize(); slot++) {
+            near.setItem(slot, new ItemStack(Items.COAL, 64));
+        }
+        var far = communal(shared.east(), 0);
+        var orders = village.getRequisitions();
+        orders.pickup(zone.getUUID(), new ItemStack(Items.WHEAT_SEEDS, 25));
+        try (var ignored = resolveVillage()) {
+            var trip = new FulfillRequisition();
+            interact(trip, 0);
+            interact(trip, 50);
+            assertTrue(first.isEmpty());
+            assertEquals(3, second.countItem(Items.WHEAT_SEEDS));
+            assertEquals(25, carried.countItem(Items.WHEAT_SEEDS));
+            interact(trip, 100);
+            assertEquals(64, near.countItem(Items.WHEAT_SEEDS));
+            assertEquals(22, orders.active(villager.getUUID()).cargo().getCount());
+            interact(trip, 150);
+            assertEquals(22, far.countItem(Items.WHEAT_SEEDS));
+            assertTrue(carried.isEmpty());
+            assertTrue(orders.serializeNBT().isEmpty());
+        }
+    }
+
+    @Test
+    void porterDeliversWornMatchingToolWithoutGeneratingAPickup() {
+        var zone = porterWorkplace();
+        var destination = container(local, 0);
+        var source = communal(shared, 0);
+        ItemStack replacement = new ItemStack(Items.STONE_HOE);
+        replacement.setDamageValue(replacement.getMaxDamage() - 1);
+        source.setItem(0, replacement.copy());
+        var tool = new WantedItem("hoes", stack -> stack.is(Items.STONE_HOE) || stack.is(Items.IRON_HOE), 1, 0);
+        when(profession.getTools()).thenReturn(List.of(tool));
+        when(profession.getID()).thenReturn(new ResourceLocation("test", "delivery_worker"));
+        UUID worker = UUID.randomUUID();
+        village.putResident(new Resident(worker, "Farmer", profession.getID(), null, zone.getUUID()));
+        var orders = village.getRequisitions();
+        orders.requestTool(zone.getUUID(), worker, tool, new ItemStack(Items.IRON_HOE));
+        ProfessionRegistry.INSTANCE.register(profession);
+        try (var ignored = resolveVillage()) {
+            var trip = new FulfillRequisition();
+            interact(trip, 0);
+            assertTrue(source.isEmpty());
+            assertTrue(ItemStack.matches(replacement, carried.getItem(0)));
+            interact(trip, 50);
+            assertTrue(carried.isEmpty());
+            assertTrue(ItemStack.matches(replacement, destination.getItem(0)));
+            assertTrue(orders.serializeNBT().isEmpty());
+        } finally {
+            ProfessionRegistry.INSTANCE.getProfessions().remove(profession);
+        }
+    }
+
+    @Test
+    void failedDeliveryReleasesActualCargoForSurplusDeposit() {
+        var zone = porterWorkplace();
+        var source = container(local, 32);
+        var orders = village.getRequisitions();
+        orders.pickup(zone.getUUID(), new ItemStack(Items.WHEAT_SEEDS, 32));
+        var trip = new FulfillRequisition();
+        try (var ignored = resolveVillage()) {
+            interact(trip, 0);
+            assertTrue(source.isEmpty());
+            assertTrue(InventoryHelper.itemsToDeposit(villager).isEmpty());
+            assertFalse(trip.tryStart(level, villager, 50));
+            assertTrue(orders.serializeNBT().isEmpty());
+            assertEquals(32, carried.countItem(Items.WHEAT_SEEDS));
+            assertEquals(32, InventoryHelper.itemsToDeposit(villager).get(BuiltInRegistries.ITEM.getKey(Items.WHEAT_SEEDS)));
+        }
+    }
+
+    @Test
+    void replacementsRequireLocalStorageAndRespectTheInclusiveThreshold() {
+        workplace();
+        when(villager.getVillage()).thenReturn(Optional.of(villageId));
+        when(profession.getTools()).thenReturn(List.of(hoe));
+        var current = new ItemStack(Items.IRON_HOE);
+        carried.setItem(0, current);
+        var orders = village.getRequisitions();
+        var tools = new HasTool();
+        try (var ignored = resolveVillage()) {
+            current.setDamageValue(200);
+            tools.doTick(level, villager);
+            assertTrue(orders.serializeNBT().isEmpty());
+            var barrel = container(local, 0);
+            current.setDamageValue(199);
+            tools.doTick(level, villager);
+            assertTrue(orders.serializeNBT().isEmpty());
+            current.setDamageValue(200);
+            var spare = new ItemStack(Items.IRON_HOE);
+            spare.setDamageValue(249);
+            barrel.setItem(0, spare);
+            tools.doTick(level, villager);
+            assertTrue(orders.serializeNBT().isEmpty());
+            barrel.clearContent();
+            ToolReplacements.afterUse(level, villager, current);
+            tools.doTick(level, villager);
+            assertEquals(1, orders.serializeNBT().size());
+            assertFalse(brain.hasMemoryValue(MemoryModuleTypes.WANTED_ITEM.get()));
+            assertEquals(200, current.getDamageValue());
+            current.shrink(1);
+            ToolReplacements.afterUse(level, villager, current);
+            assertTrue(orders.serializeNBT().isEmpty());
+            assertEquals(hoe, brain.getMemory(MemoryModuleTypes.WANTED_ITEM.get()).orElseThrow());
+        }
+    }
+
+    @Test
+    void workerWaitsOnlyWhileTheBrokenToolsDeliveryIsClaimed() {
+        var zone = workplace();
+        when(villager.getVillage()).thenReturn(Optional.of(villageId));
+        when(profession.getTools()).thenReturn(List.of(hoe));
+        var orders = village.getRequisitions();
+        orders.requestTool(zone.getUUID(), villager.getUUID(), hoe, new ItemStack(Items.IRON_HOE));
+        var order = orders.claim(UUID.randomUUID());
+        try (var ignored = resolveVillage(); var events = mockStatic(VillagerActivityEvent.class)) {
+            ToolReplacements.afterUse(level, villager, ItemStack.EMPTY);
+            var tools = new HasTool();
+            tools.doTick(level, villager);
+            assertFalse(brain.hasMemoryValue(MemoryModuleTypes.WANTED_ITEM.get()));
+            events.verify(() -> VillagerActivityEvent.publish(villager, VillagerActivity.Type.OBSERVATION, "requisition", 0,
+                    Map.of(VillagerActivity.RESULT, "waiting", VillagerActivity.TARGET_NAME, Items.IRON_HOE.getDescriptionId())));
+            orders.fail(order, villager, "missing");
+            events.verify(() -> VillagerActivityEvent.publish(villager, VillagerActivity.Type.OBSERVATION, "requisition", 0,
+                    Map.of(VillagerActivity.RESULT, "missing", VillagerActivity.TARGET_NAME, Items.IRON_HOE.getDescriptionId())));
+            tools.doTick(level, villager);
+            assertEquals(hoe, brain.getMemory(MemoryModuleTypes.WANTED_ITEM.get()).orElseThrow());
         }
     }
 

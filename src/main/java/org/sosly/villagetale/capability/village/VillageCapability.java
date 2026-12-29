@@ -19,6 +19,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.capability.IVillageCapability;
+import org.sosly.villagetale.data.Requisitions;
 import org.sosly.villagetale.data.Resident;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.network.packets.clientbound.SyncVillageCapability;
@@ -39,6 +40,7 @@ public class VillageCapability implements IVillageCapability {
     private Map<UUID, IVillageZone> zones = Collections.synchronizedMap(new HashMap<>());
     private final Map<UUID, Resident> residents = new HashMap<>();
     private final VillageStorage storage = new VillageStorage(this);
+    private final Requisitions requisitions = new Requisitions(this::markDirty);
     private Map<UUID, Permission> players = Collections.synchronizedMap(new HashMap<>());
     private WeakReference<LevelChunk> chunk;
 
@@ -81,6 +83,11 @@ public class VillageCapability implements IVillageCapability {
     @Override
     public VillageStorage getStorage() {
         return storage;
+    }
+
+    @Override
+    public Requisitions getRequisitions() {
+        return requisitions;
     }
 
     @Override
@@ -159,11 +166,25 @@ public class VillageCapability implements IVillageCapability {
     }
 
     private void updateResident(Resident resident) {
-        residents.put(resident.id(), resident);
+        Resident previous = residents.put(resident.id(), resident);
+        if (previous != null && (!Objects.equals(previous.profession(), resident.profession())
+                || !Objects.equals(previous.workplace(), resident.workplace()))) {
+            cancelOrders(resident.id());
+        }
         LevelChunk owner = getChunk();
         if (owner != null && owner.getLevel() instanceof ServerLevel level && level.getEntity(resident.id()) instanceof Villager villager
                 && villager.getVillage().filter(id::equals).isPresent()) {
             villager.applyAssignments(level, resident);
+        }
+    }
+
+    private void cancelOrders(UUID id) {
+        LevelChunk owner = getChunk();
+        for (var order : requisitions.forResident(id)) {
+            UUID recipient = order.porter() == null ? id : order.porter();
+            Villager reporter = owner != null && owner.getLevel() instanceof ServerLevel level
+                    && level.getEntity(recipient) instanceof Villager villager ? villager : null;
+            requisitions.fail(order, reporter, "reassigned");
         }
     }
 
@@ -180,6 +201,7 @@ public class VillageCapability implements IVillageCapability {
         if (residents.remove(villager) == null) {
             return false;
         }
+        cancelOrders(villager);
         residentsChanged();
         return true;
     }
@@ -221,7 +243,11 @@ public class VillageCapability implements IVillageCapability {
     }
 
     public CompoundTag serializeNBT() {
-        return serializeZones(getZones());
+        CompoundTag tag = serializeZones(getZones());
+        if (id != null) {
+            tag.put("requisitions", requisitions.serializeNBT());
+        }
+        return tag;
     }
 
     public CompoundTag serializeForLedger() {
@@ -266,6 +292,7 @@ public class VillageCapability implements IVillageCapability {
 
         id = tag.getUUID("village");
         name = tag.getString("name");
+        requisitions.deserializeNBT(tag.getList("requisitions", 10));
 
         if (tag.contains("zones")) {
             ListTag zoneList = tag.getList("zones", 10);

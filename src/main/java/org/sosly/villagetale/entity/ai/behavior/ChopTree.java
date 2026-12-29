@@ -23,6 +23,7 @@ import org.sosly.villagetale.config.CommonConfig;
 import org.sosly.villagetale.data.Tree;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.entity.ai.ToolReplacements;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
 
@@ -173,6 +174,7 @@ public class ChopTree extends PhysicalWork {
             level.playSound(null, tree.getBase(), SoundEvents.ITEM_BREAK, SoundSource.NEUTRAL, volume, pitch);
         }
 
+        ToolReplacements.afterUse(level, villager, axe);
         if (!succeeds(villager, (long) logCount * CommonConfig.treeDifficultyMultiplier)) {
             villager.hurt(level.damageSources().generic(), logCount);
             VillagerPanicTrigger.panic(villager);

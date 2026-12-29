@@ -175,7 +175,7 @@ public final class MayorsLedgerScreen extends LedgerSheet {
         List<IVillageZone> homes = zones.values().stream().filter(zone -> zone.getType() instanceof Home).toList();
         int beds = homes.stream().mapToInt(zone -> Math.max(0, details.count(zone.getUUID()))).sum();
         long workplaces = zones.keySet().stream().filter(zone -> !details.choices(zone, "jobs").isEmpty()).count();
-        long unemployed = village.getResidents().values().stream().filter(resident -> resident.workplace() == null).count();
+        long unemployed = village.getResidents().values().stream().filter(Resident::unemployed).count();
         fact(0, tr("mayor"), minecraft.getUser().getName());
         fact(1, tr("residents"), tr("population", village.getResidents().size(), unemployed));
         fact(2, tr("homes"), tr("housing", homes.size(), beds));
