@@ -81,12 +81,30 @@ public class VillageSimulationGameTest {
             helper.assertTrue(villager.getNavigation().createPath(edge.east(), 0) == null, "Accepted an outside target");
             Path restricted = villager.getNavigation().createPath(target, 0);
             helper.assertTrue(restricted == null || !restricted.canReach(), "Path crossed boundary to reach an inside target");
+            checkOutsideClimb(helper, villager, edge.south(2));
         } finally {
             level.removeBlock(edge.south(2), false);
             level.removeBlock(edge.south(2).above(), false);
             for (BlockPos floor : BlockPos.betweenClosed(edge.below(), target.below().east())) {
                 level.removeBlock(floor, false);
             }
+        }
+    }
+
+    private static void checkOutsideClimb(GameTestHelper helper, Villager villager, BlockPos wall) {
+        ServerLevel level = helper.getLevel();
+        BlockPos tower = wall.east();
+        try {
+            level.setBlock(tower, Blocks.SCAFFOLDING.defaultBlockState(), 2);
+            level.setBlock(tower.above(), Blocks.SCAFFOLDING.defaultBlockState(), 2);
+            Path restricted = villager.getNavigation().createPath(wall.above(2), 0);
+            helper.assertTrue(restricted == null || !restricted.canReach(), "Resident planned a climb outside the village");
+            villager.getBrain().eraseMemory(MemoryModuleTypes.VILLAGE.get());
+            Path unrestricted = villager.getNavigation().createPath(wall.above(2), 0);
+            helper.assertTrue(unrestricted != null && unrestricted.canReach(), "Scaffolding did not provide a route onto the wall");
+        } finally {
+            level.removeBlock(tower.above(), false);
+            level.removeBlock(tower, false);
         }
     }
 }

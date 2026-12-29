@@ -78,6 +78,7 @@ import org.sosly.villagetale.entity.ai.SensorTypes;
 import org.sosly.villagetale.entity.ai.behavior.TakeBreak;
 import org.sosly.villagetale.entity.ai.goals.VillagerGoalPackages;
 import org.sosly.villagetale.entity.ai.navigation.VillagerGroundPathNavigation;
+import org.sosly.villagetale.entity.ai.navigation.VillagerMoveControl;
 import org.sosly.villagetale.event.VillagerInteractionHandler;
 import org.sosly.villagetale.helper.VillagesHelper;
 import org.sosly.villagetale.network.packets.clientbound.VillagerEquipmentSync;
@@ -123,6 +124,7 @@ public class Villager extends PathfinderMob {
 
     public Villager(EntityType<? extends Villager> entityType, Level level) {
         super(entityType, level);
+        this.moveControl = new VillagerMoveControl(this);
         this.stats = new VillagerStats();
         this.foodData = new LivingEntityFoodData(this.stats);
         this.recipeKnowledge = new RecipeKnowledge(this.stats);
@@ -142,6 +144,11 @@ public class Villager extends PathfinderMob {
     @Override
     protected PathNavigation createNavigation(Level level) {
         return new VillagerGroundPathNavigation(this, level);
+    }
+
+    @Override
+    public boolean isDescending() {
+        return super.isDescending() || navigation instanceof VillagerGroundPathNavigation ground && ground.isDescendingScaffolding();
     }
 
     @Override
