@@ -5,10 +5,6 @@
 *.ipr
 *.iws
 
-# Claude Code
-.claude
-CLAUDE.md
-
 # IntelliJ
 out/
 # mpeltonen/sbt-idea plugin

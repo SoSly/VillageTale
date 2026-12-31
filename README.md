@@ -33,7 +33,7 @@ For multiplayer, install VillageTale with the same loader on the server and ever
 
 ## Development
 
-Track what's coming in the [roadmap](ROADMAP.md), see what's changed in the [changelog](CHANGELOG.md), or follow current work on our [project board](https://github.com/orgs/SoSly/projects/8).
+See what's changed in the [changelog](CHANGELOG.md) or follow current work on our [project board](https://github.com/orgs/SoSly/projects/8).
 
 ## License
 
