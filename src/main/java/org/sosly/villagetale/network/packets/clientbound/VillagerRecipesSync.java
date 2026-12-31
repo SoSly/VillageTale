@@ -2,24 +2,26 @@ package org.sosly.villagetale.network.packets.clientbound;
 
 import java.util.HashSet;
 import java.util.Set;
-import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.NetworkEvent;
-import net.minecraftforge.network.PacketDistributor;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.client.ClientDataManager;
 import org.sosly.villagetale.data.RecipeKnowledge;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.network.BasePacket;
-import org.sosly.villagetale.network.ClientPacketHandler;
-import org.sosly.villagetale.network.NetworkHandler;
+import org.sosly.villagetale.network.PacketTransport;
 
 public class VillagerRecipesSync extends BasePacket {
+    public static final Type<VillagerRecipesSync> TYPE = packetType("villager_recipes_sync");
+
+    @Override
+    public Type<VillagerRecipesSync> type() {
+        return TYPE;
+    }
+
     private final int entityId;
     private final long capacity;
     private final Set<ResourceLocation> recipes;
@@ -36,11 +38,11 @@ public class VillagerRecipesSync extends BasePacket {
     }
 
     public static void sendToPlayer(Villager villager, ServerPlayer player) {
-        NetworkHandler.CHANNEL.sendTo(create(villager), player.connection.connection, NetworkDirection.PLAY_TO_CLIENT);
+        PacketTransport.send(player, create(villager));
     }
 
     public static void sendToNearbyPlayers(Villager villager) {
-        NetworkHandler.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> villager), create(villager));
+        PacketTransport.tracking(villager, create(villager));
     }
 
     public static void encode(VillagerRecipesSync msg, FriendlyByteBuf buffer) {
@@ -73,8 +75,10 @@ public class VillagerRecipesSync extends BasePacket {
         return msg;
     }
 
-    public static void handle(VillagerRecipesSync msg, Supplier<NetworkEvent.Context> ctx) {
-        ClientPacketHandler.enqueue(msg, ctx.get(), () -> Client.handle(msg));
+    public static void handle(VillagerRecipesSync msg) {
+        if (msg.isMessageValid()) {
+            Client.handle(msg);
+        }
     }
 
     private static class Client {

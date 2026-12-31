@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import org.sosly.villagetale.api.IWantedItem;
 import org.sosly.villagetale.data.Production;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
@@ -15,13 +16,13 @@ import org.sosly.villagetale.helper.ItemMatcher;
 
 public final class CraftingOrder {
     private final Production production;
-    private final Recipe<?> recipe;
+    private final RecipeHolder<?> recipe;
     private final ResourceLocation output;
     private final int amount;
     private final List<IWantedItem> ingredients;
     private long expiresAt;
 
-    public CraftingOrder(Production production, Recipe<?> recipe, ItemStack result) {
+    public CraftingOrder(Production production, RecipeHolder<?> recipe, ItemStack result) {
         this.production = production;
         this.recipe = recipe;
         this.output = BuiltInRegistries.ITEM.getKey(result.getItem());
@@ -38,7 +39,11 @@ public final class CraftingOrder {
     }
 
     public Recipe<?> recipe() {
-        return recipe;
+        return recipe.value();
+    }
+
+    public ResourceLocation recipeId() {
+        return recipe.id();
     }
 
     public List<IWantedItem> ingredients() {
@@ -72,8 +77,8 @@ public final class CraftingOrder {
     public boolean stillAssigned(ServerLevel level, Villager villager) {
         var village = StorageRoute.village(level, villager);
         return village != null && village.getProduction() == production
-                && villager.getRecipeKnowledge().knows(level, recipe.getId())
-                && level.getRecipeManager().byKey(recipe.getId()).orElse(null) == recipe;
+                && villager.getRecipeKnowledge().knows(level, recipe.id())
+                && level.getRecipeManager().byKey(recipe.id()).orElse(null) == recipe;
     }
 
     public boolean renew(Villager villager, long now) {

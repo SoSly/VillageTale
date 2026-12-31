@@ -5,19 +5,21 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.NetworkEvent;
-import net.minecraftforge.network.PacketDistributor;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.client.ClientDataManager;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.network.BasePacket;
-import org.sosly.villagetale.network.ClientPacketHandler;
-import org.sosly.villagetale.network.NetworkHandler;
+import org.sosly.villagetale.network.PacketTransport;
 
-import java.util.function.Supplier;
 
 public class VillagerProfessionSync extends BasePacket {
+    public static final Type<VillagerProfessionSync> TYPE = packetType("villager_profession_sync");
+
+    @Override
+    public Type<VillagerProfessionSync> type() {
+        return TYPE;
+    }
+
     private final int entityId;
     private final ResourceLocation professionId;
 
@@ -29,13 +31,13 @@ public class VillagerProfessionSync extends BasePacket {
     public static void sendToPlayer(Villager villager, ServerPlayer player) {
         ResourceLocation professionId = villager.getProfession().getID();
         VillagerProfessionSync packet = new VillagerProfessionSync(villager.getId(), professionId);
-        NetworkHandler.CHANNEL.sendTo(packet, player.connection.connection, NetworkDirection.PLAY_TO_CLIENT);
+        PacketTransport.send(player, packet);
     }
 
     public static void sendToNearbyPlayers(Villager villager) {
         ResourceLocation professionId = villager.getProfession().getID();
         VillagerProfessionSync packet = new VillagerProfessionSync(villager.getId(), professionId);
-        NetworkHandler.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> villager), packet);
+        PacketTransport.tracking(villager, packet);
     }
 
     public static void encode(VillagerProfessionSync msg, FriendlyByteBuf buffer) {
@@ -59,8 +61,10 @@ public class VillagerProfessionSync extends BasePacket {
         return msg;
     }
 
-    public static void handle(VillagerProfessionSync msg, Supplier<NetworkEvent.Context> ctx) {
-        ClientPacketHandler.enqueue(msg, ctx.get(), () -> Client.handle(msg));
+    public static void handle(VillagerProfessionSync msg) {
+        if (msg.isMessageValid()) {
+            Client.handle(msg);
+        }
     }
 
     private static class Client {

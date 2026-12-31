@@ -1,22 +1,24 @@
 package org.sosly.villagetale.network.packets.clientbound;
 
+import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraftforge.network.NetworkEvent;
-import net.minecraftforge.network.PacketDistributor;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.client.BoundaryDataStorage;
 import org.sosly.villagetale.data.VillageBoundaryData;
 import org.sosly.villagetale.network.BasePacket;
-import org.sosly.villagetale.network.ClientPacketHandler;
-
-import java.util.UUID;
-import java.util.function.Supplier;
-import org.sosly.villagetale.network.NetworkHandler;
+import org.sosly.villagetale.network.PacketTransport;
 
 public class VillageBoundary extends BasePacket {
+    public static final Type<VillageBoundary> TYPE = packetType("village_boundary");
+
+    @Override
+    public Type<VillageBoundary> type() {
+        return TYPE;
+    }
+
     private final UUID villageId;
     private final ChunkPos centerChunk;
     private final int squadius;
@@ -54,11 +56,13 @@ public class VillageBoundary extends BasePacket {
 
     public static void send(ServerLevel level, UUID villageId, ChunkPos centerChunk, int squadius) {
         VillageBoundary packet = new VillageBoundary(villageId, centerChunk, squadius);
-        NetworkHandler.CHANNEL.send(PacketDistributor.DIMENSION.with(level::dimension), packet);
+        PacketTransport.broadcast(level, packet);
     }
 
-    public static void handle(VillageBoundary msg, Supplier<NetworkEvent.Context> ctx) {
-        ClientPacketHandler.enqueue(msg, ctx.get(), () -> Client.handle(msg));
+    public static void handle(VillageBoundary msg) {
+        if (msg.isMessageValid()) {
+            Client.handle(msg);
+        }
     }
 
     private static class Client {

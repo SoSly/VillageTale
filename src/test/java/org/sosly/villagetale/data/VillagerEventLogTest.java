@@ -53,12 +53,12 @@ class VillagerEventLogTest {
         Map<String, Object> data = new HashMap<>();
         data.put(VillagerActivity.ITEMS_CARRIED, 6);
         VillagerActivity event = new VillagerActivity(VillagerActivity.Type.BEHAVIOR_STOP, 0,
-            new ResourceLocation("villagetale", "get_from_container"), villager, data);
+            ResourceLocation.fromNamespaceAndPath("villagetale", "get_from_container"), villager, data);
         data.clear();
         assertEquals(Map.of(VillagerActivity.ITEMS_CARRIED, 6), event.data());
     }
 
     private VillagerActivity activity(VillagerActivity.Type type, long timestamp) {
-        return new VillagerActivity(type, timestamp, new ResourceLocation("villagetale", "test"), villager, Map.of());
+        return new VillagerActivity(type, timestamp, ResourceLocation.fromNamespaceAndPath("villagetale", "test"), villager, Map.of());
     }
 }

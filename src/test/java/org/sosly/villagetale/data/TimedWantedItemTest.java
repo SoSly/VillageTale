@@ -2,6 +2,7 @@ package org.sosly.villagetale.data;
 
 import com.google.gson.JsonArray;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeAll;
@@ -49,8 +50,8 @@ class TimedWantedItemTest {
 
     @Test
     void predicateIdentitySurvivesReconstructionWithoutMergingOverlappingSearches() {
-        var missing = new TimedWantedItem(new WantedItem("villagetale:food", stack -> stack.isEdible(), 3, 0), 18000);
-        assertTrue(missing.matches(new WantedItem("villagetale:food", stack -> stack.isEdible(), 1, 0)));
+        var missing = new TimedWantedItem(new WantedItem("villagetale:food", stack -> stack.has(DataComponents.FOOD), 3, 0), 18000);
+        assertTrue(missing.matches(new WantedItem("villagetale:food", stack -> stack.has(DataComponents.FOOD), 1, 0)));
         assertFalse(missing.matches(new WantedItem(Items.BREAD, 1, 0)));
     }
 

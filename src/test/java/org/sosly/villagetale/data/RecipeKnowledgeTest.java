@@ -12,6 +12,7 @@ import net.minecraft.server.Bootstrap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -64,15 +65,15 @@ class RecipeKnowledgeTest {
 
     @Test
     void testLearningAtCapacityAndAfterForgetting() {
-        ResourceLocation first = new ResourceLocation("minecraft", "iron_sword");
-        ResourceLocation second = new ResourceLocation("minecraft", "diamond_pickaxe");
+        ResourceLocation first = ResourceLocation.withDefaultNamespace("iron_sword");
+        ResourceLocation second = ResourceLocation.withDefaultNamespace("diamond_pickaxe");
         ServerLevel level = mock(ServerLevel.class);
         RecipeManager manager = mock(RecipeManager.class);
         Recipe<?> recipe = mock(Recipe.class);
         CommonConfig.recipeCapacityMultiplier = 1;
         when(level.getRecipeManager()).thenReturn(manager);
-        doReturn(Optional.of(recipe)).when(manager).byKey(first);
-        doReturn(Optional.of(recipe)).when(manager).byKey(second);
+        doReturn(Optional.of(new RecipeHolder<>(first, recipe))).when(manager).byKey(first);
+        doReturn(Optional.of(new RecipeHolder<>(second, recipe))).when(manager).byKey(second);
 
         assertTrue(knowledge.learn(level, first));
         assertFalse(knowledge.learn(level, second));
@@ -83,9 +84,9 @@ class RecipeKnowledgeTest {
     @Test
     void testLoweringCapacityPrunesOnlyTheExcess() {
         List<ResourceLocation> recipes = List.of(
-            new ResourceLocation("minecraft", "iron_sword"),
-            new ResourceLocation("minecraft", "diamond_pickaxe"),
-            new ResourceLocation("villagetale", "custom_recipe")
+            ResourceLocation.withDefaultNamespace("iron_sword"),
+            ResourceLocation.withDefaultNamespace("diamond_pickaxe"),
+            ResourceLocation.fromNamespaceAndPath("villagetale", "custom_recipe")
         );
         CompoundTag tag = new CompoundTag();
         ListTag recipeList = new ListTag();
@@ -115,10 +116,10 @@ class RecipeKnowledgeTest {
         ServerLevel level = mock(ServerLevel.class);
         RecipeManager manager = mock(RecipeManager.class);
         when(level.getRecipeManager()).thenReturn(manager);
-        ResourceLocation bread = new ResourceLocation("minecraft", "bread");
-        ResourceLocation cake = new ResourceLocation("minecraft", "cake");
-        doReturn(Optional.of(mock(Recipe.class))).when(manager).byKey(bread);
-        doReturn(Optional.of(mock(Recipe.class))).when(manager).byKey(cake);
+        ResourceLocation bread = ResourceLocation.withDefaultNamespace("bread");
+        ResourceLocation cake = ResourceLocation.withDefaultNamespace("cake");
+        doReturn(Optional.of(new RecipeHolder<>(bread, mock(Recipe.class)))).when(manager).byKey(bread);
+        doReturn(Optional.of(new RecipeHolder<>(cake, mock(Recipe.class)))).when(manager).byKey(cake);
         assertTrue(knowledge.learn(level, bread));
         assertTrue(knowledge.learn(level, cake));
 
@@ -138,7 +139,7 @@ class RecipeKnowledgeTest {
 
     @Test
     void testForgetRemovesRecipe() {
-        knowledge.forget(new ResourceLocation("minecraft", "iron_sword"));
+        knowledge.forget(ResourceLocation.withDefaultNamespace("iron_sword"));
 
         assertTrue(knowledge.known().isEmpty());
     }
@@ -181,7 +182,7 @@ class RecipeKnowledgeTest {
         knowledge.deserializeInto(tag);
 
         assertEquals(1, knowledge.known().size());
-        assertTrue(knowledge.known().contains(new ResourceLocation("minecraft", "iron_sword")));
+        assertTrue(knowledge.known().contains(ResourceLocation.withDefaultNamespace("iron_sword")));
     }
 
     @Test
@@ -196,9 +197,9 @@ class RecipeKnowledgeTest {
         knowledge.deserializeInto(tag);
 
         assertEquals(3, knowledge.known().size());
-        assertTrue(knowledge.known().contains(new ResourceLocation("minecraft", "iron_sword")));
-        assertTrue(knowledge.known().contains(new ResourceLocation("minecraft", "diamond_pickaxe")));
-        assertTrue(knowledge.known().contains(new ResourceLocation("villagetale", "custom_recipe")));
+        assertTrue(knowledge.known().contains(ResourceLocation.withDefaultNamespace("iron_sword")));
+        assertTrue(knowledge.known().contains(ResourceLocation.withDefaultNamespace("diamond_pickaxe")));
+        assertTrue(knowledge.known().contains(ResourceLocation.fromNamespaceAndPath("villagetale", "custom_recipe")));
     }
 
     @Test
@@ -242,8 +243,8 @@ class RecipeKnowledgeTest {
         RecipeKnowledge deserialized = RecipeKnowledge.deserializeNBT(tag, stats);
 
         assertEquals(2, deserialized.known().size());
-        assertTrue(deserialized.known().contains(new ResourceLocation("minecraft", "iron_sword")));
-        assertTrue(deserialized.known().contains(new ResourceLocation("minecraft", "diamond_pickaxe")));
+        assertTrue(deserialized.known().contains(ResourceLocation.withDefaultNamespace("iron_sword")));
+        assertTrue(deserialized.known().contains(ResourceLocation.withDefaultNamespace("diamond_pickaxe")));
     }
 
     @Test
@@ -255,12 +256,12 @@ class RecipeKnowledgeTest {
         tag.put("recipes", recipeList);
 
         knowledge.deserializeInto(tag);
-        boolean removed = knowledge.forget(new ResourceLocation("minecraft", "iron_sword"));
+        boolean removed = knowledge.forget(ResourceLocation.withDefaultNamespace("iron_sword"));
 
         assertTrue(removed);
         assertEquals(1, knowledge.known().size());
-        assertFalse(knowledge.known().contains(new ResourceLocation("minecraft", "iron_sword")));
-        assertTrue(knowledge.known().contains(new ResourceLocation("minecraft", "diamond_pickaxe")));
+        assertFalse(knowledge.known().contains(ResourceLocation.withDefaultNamespace("iron_sword")));
+        assertTrue(knowledge.known().contains(ResourceLocation.withDefaultNamespace("diamond_pickaxe")));
     }
 
     @Test
@@ -271,7 +272,7 @@ class RecipeKnowledgeTest {
         tag.put("recipes", recipeList);
 
         knowledge.deserializeInto(tag);
-        boolean removed = knowledge.forget(new ResourceLocation("minecraft", "diamond_pickaxe"));
+        boolean removed = knowledge.forget(ResourceLocation.withDefaultNamespace("diamond_pickaxe"));
 
         assertFalse(removed);
         assertEquals(1, knowledge.known().size());

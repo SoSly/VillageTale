@@ -11,22 +11,18 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.capability.IVillagesCapability;
 import org.sosly.villagetale.capability.Capabilities;
 import org.sosly.villagetale.entity.EntityTypes;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.mixin.DistanceManagerAccessor;
 
-@GameTestHolder(VillageTale.MOD_ID)
-@PrefixGameTestTemplate(false)
 public class VillageSimulationGameTest {
-    @GameTest(template = "empty", batch = "village_simulation", timeoutTicks = 400)
+    @GameTest(template = "villagetale:empty", batch = "village_simulation", timeoutTicks = 400)
     public static void vanillaForceLoadActivatesAndReleasesTheOppositeCorner(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        IVillagesCapability villages = level.getCapability(Capabilities.VILLAGES_CAPABILITY).orElseThrow(AssertionError::new);
+        IVillagesCapability villages = Capabilities.villages(level).orElseThrow(AssertionError::new);
         DistanceManager distances = level.getChunkSource().chunkMap.getDistanceManager();
         ChunkPos spawn = new ChunkPos(level.getSharedSpawnPos());
         ChunkPos center = new ChunkPos(spawn.x + 100, spawn.z + 100);
@@ -41,7 +37,7 @@ public class VillageSimulationGameTest {
             long previous = chunk.getInhabitedTime();
             helper.runAfterDelay(3, () -> {
                 try {
-                    helper.assertTrue(distances.shouldForceTicks(far.toLong()), "Missing full tick ticket at far corner");
+                    helper.assertTrue(VillageSimulation.hasTicket(((DistanceManagerAccessor) distances).getVillageTaleTickingTracker(), far), "Missing full tick ticket at far corner");
                     helper.assertTrue(chunk.getInhabitedTime() > previous, "Far corner never received a full chunk tick");
                     helper.assertFalse(level.getForcedChunks().contains(far.toLong()), "Village tickets persisted");
                     checkNavigation(helper, id, far);
@@ -51,7 +47,7 @@ public class VillageSimulationGameTest {
             });
         }).thenExecuteAfter(6, () -> {
             try {
-                helper.assertFalse(distances.shouldForceTicks(far.toLong()), "Village kept itself active");
+                helper.assertFalse(VillageSimulation.hasTicket(((DistanceManagerAccessor) distances).getVillageTaleTickingTracker(), far), "Village kept itself active");
                 helper.assertFalse(distances.inEntityTickingRange(far.toLong()), "Village still simulated");
             } finally {
                 villages.removeVillage(id);

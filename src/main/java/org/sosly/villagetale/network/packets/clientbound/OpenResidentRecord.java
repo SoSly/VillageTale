@@ -1,18 +1,21 @@
 package org.sosly.villagetale.network.packets.clientbound;
 
-import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.NetworkEvent;
 import org.sosly.villagetale.data.ResidentRecord;
 import org.sosly.villagetale.gui.ledger.ResidentRecordScreen;
 import org.sosly.villagetale.network.BasePacket;
-import org.sosly.villagetale.network.ClientPacketHandler;
-import org.sosly.villagetale.network.NetworkHandler;
+import org.sosly.villagetale.network.PacketTransport;
 
 public final class OpenResidentRecord extends BasePacket {
+    public static final Type<OpenResidentRecord> TYPE = packetType("open_resident_record");
+
+    @Override
+    public Type<OpenResidentRecord> type() {
+        return TYPE;
+    }
+
     private final ResidentRecord record;
 
     private OpenResidentRecord(ResidentRecord record) {
@@ -20,7 +23,7 @@ public final class OpenResidentRecord extends BasePacket {
     }
 
     public static void send(ServerPlayer player, ResidentRecord record) {
-        NetworkHandler.CHANNEL.sendTo(new OpenResidentRecord(record), player.connection.connection, NetworkDirection.PLAY_TO_CLIENT);
+        PacketTransport.send(player, new OpenResidentRecord(record));
     }
 
     public static void encode(OpenResidentRecord msg, FriendlyByteBuf buffer) {
@@ -33,8 +36,10 @@ public final class OpenResidentRecord extends BasePacket {
         return msg;
     }
 
-    public static void handle(OpenResidentRecord msg, Supplier<NetworkEvent.Context> ctx) {
-        ClientPacketHandler.enqueue(msg, ctx.get(), () -> Client.open(msg.record));
+    public static void handle(OpenResidentRecord msg) {
+        if (msg.isMessageValid()) {
+            Client.open(msg.record);
+        }
     }
 
     private static class Client {

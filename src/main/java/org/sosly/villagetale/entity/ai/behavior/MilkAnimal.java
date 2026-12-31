@@ -1,15 +1,17 @@
 package org.sosly.villagetale.entity.ai.behavior;
 
 import com.google.common.collect.ImmutableMap;
+import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.animal.MushroomCow;
@@ -18,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.NotNull;
 import org.sosly.villagetale.api.IVillageZone;
+import org.sosly.villagetale.capability.VillageAttachments;
 import org.sosly.villagetale.config.CommonConfig;
 import org.sosly.villagetale.data.NBTTags;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
@@ -25,10 +28,6 @@ import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.entity.ai.GatheringOrder;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.VillagesHelper;
-
-import java.util.Optional;
-
-import java.util.UUID;
 
 public class MilkAnimal extends AnimalWork {
     private boolean claimed;
@@ -151,7 +150,7 @@ public class MilkAnimal extends AnimalWork {
 
         bucket.shrink(1);
         villager.storeWorkOutput(new ItemStack(Items.MILK_BUCKET));
-        CompoundTag tag = targetAnimal.getPersistentData();
+        CompoundTag tag = VillageAttachments.cooldowns(targetAnimal);
         tag.putLong(NBTTags.MILK_COOLDOWN, gameTime);
         level.playSound(null, targetAnimal.blockPosition(), getMilkSound(), SoundSource.NEUTRAL, 1.0F, 1.0F);
     }
@@ -173,7 +172,7 @@ public class MilkAnimal extends AnimalWork {
     }
 
     private boolean isMilkable(Animal animal, long currentTime) {
-        CompoundTag tag = animal.getPersistentData();
+        CompoundTag tag = VillageAttachments.cooldowns(animal);
         if (!tag.contains(NBTTags.MILK_COOLDOWN)) {
             return true;
         }

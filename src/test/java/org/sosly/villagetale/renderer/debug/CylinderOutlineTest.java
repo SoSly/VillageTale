@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
-import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -25,8 +25,8 @@ class CylinderOutlineTest {
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        when(mockConsumer.vertex(anyDouble(), anyDouble(), anyDouble())).thenReturn(mockConsumer);
-        when(mockConsumer.color(eq(1.0f), eq(0.0f), eq(0.0f), eq(1.0f))).thenReturn(mockConsumer);
+        when(mockConsumer.addVertex(anyFloat(), anyFloat(), anyFloat())).thenReturn(mockConsumer);
+        when(mockConsumer.setColor(eq(1.0f), eq(0.0f), eq(0.0f), eq(1.0f))).thenReturn(mockConsumer);
     }
 
     @Test
@@ -39,27 +39,26 @@ class CylinderOutlineTest {
         outline.render(poseStack, mockConsumer, camera);
 
         int expectedVertices = (SEGMENTS * 2 * 2) + (4 * 2);
-        verify(mockConsumer, times(expectedVertices)).vertex(anyDouble(), anyDouble(), anyDouble());
-        verify(mockConsumer, times(expectedVertices)).color(1.0f, 0.0f, 0.0f, 1.0f);
-        verify(mockConsumer, times(expectedVertices)).endVertex();
+        verify(mockConsumer, times(expectedVertices)).addVertex(anyFloat(), anyFloat(), anyFloat());
+        verify(mockConsumer, times(expectedVertices)).setColor(1.0f, 0.0f, 0.0f, 1.0f);
     }
 
     @Test
     void highlightedCapIsAFlatDiskAtTheTopOfTheOutline() {
         CylinderOutline outline = new CylinderOutline(new BlockPos(10, 64, 8), 3, 5, 1, 0, 0, 1);
         outline.renderFace(new PoseStack(), mockConsumer, new Vec3(10, 60, 8), Direction.UP);
-        verify(mockConsumer, times(SEGMENTS * 2)).vertex(anyDouble(), eq(9.0), anyDouble());
-        verify(mockConsumer, times(SEGMENTS / 2)).vertex(0, 9, 0);
+        verify(mockConsumer, times(SEGMENTS * 2)).addVertex(anyFloat(), eq(9.0F), anyFloat());
+        verify(mockConsumer, times(SEGMENTS / 2)).addVertex(0, 9, 0);
     }
 
     @Test
     void highlightedSideConnectsBothRimsWithoutFillingTheCaps() {
         CylinderOutline outline = new CylinderOutline(BlockPos.ZERO, 3, 5, 1, 0, 0, 1);
         outline.renderFace(new PoseStack(), mockConsumer, Vec3.ZERO, Direction.NORTH);
-        verify(mockConsumer, times(SEGMENTS * 2)).vertex(anyDouble(), eq(0.0), anyDouble());
-        verify(mockConsumer, times(SEGMENTS * 2)).vertex(anyDouble(), eq(5.0), anyDouble());
-        verify(mockConsumer, times(2)).vertex(3, 0, 0);
-        verify(mockConsumer, times(2)).vertex(3, 5, 0);
+        verify(mockConsumer, times(SEGMENTS * 2)).addVertex(anyFloat(), eq(0.0F), anyFloat());
+        verify(mockConsumer, times(SEGMENTS * 2)).addVertex(anyFloat(), eq(5.0F), anyFloat());
+        verify(mockConsumer, times(2)).addVertex(3, 0, 0);
+        verify(mockConsumer, times(2)).addVertex(3, 5, 0);
     }
 
     @Test
@@ -71,13 +70,13 @@ class CylinderOutlineTest {
         PoseStack poseStack = new PoseStack();
         Vec3 camera = new Vec3(5, 10, 15);
 
-        when(mockConsumer.color(eq(0.0f), eq(1.0f), eq(0.0f), eq(0.5f))).thenReturn(mockConsumer);
+        when(mockConsumer.setColor(eq(0.0f), eq(1.0f), eq(0.0f), eq(0.5f))).thenReturn(mockConsumer);
 
         outline.render(poseStack, mockConsumer, camera);
 
         int expectedVertices = (SEGMENTS * 2 * 2) + (4 * 2);
-        verify(mockConsumer, times(expectedVertices)).vertex(anyDouble(), anyDouble(), anyDouble());
-        verify(mockConsumer, times(expectedVertices)).color(0.0f, 1.0f, 0.0f, 0.5f);
+        verify(mockConsumer, times(expectedVertices)).addVertex(anyFloat(), anyFloat(), anyFloat());
+        verify(mockConsumer, times(expectedVertices)).setColor(0.0f, 1.0f, 0.0f, 0.5f);
     }
 
     @Test
@@ -87,12 +86,12 @@ class CylinderOutlineTest {
         PoseStack poseStack = new PoseStack();
         Vec3 camera = Vec3.ZERO;
 
-        when(mockConsumer.color(eq(1.0f), eq(1.0f), eq(1.0f), eq(1.0f))).thenReturn(mockConsumer);
+        when(mockConsumer.setColor(eq(1.0f), eq(1.0f), eq(1.0f), eq(1.0f))).thenReturn(mockConsumer);
 
         outline.render(poseStack, mockConsumer, camera);
 
         int expectedVertices = (SEGMENTS * 2 * 2) + (4 * 2);
-        verify(mockConsumer, times(expectedVertices)).vertex(anyDouble(), anyDouble(), anyDouble());
+        verify(mockConsumer, times(expectedVertices)).addVertex(anyFloat(), anyFloat(), anyFloat());
     }
 
     @Test
@@ -102,12 +101,12 @@ class CylinderOutlineTest {
         PoseStack poseStack = new PoseStack();
         Vec3 camera = Vec3.ZERO;
 
-        when(mockConsumer.color(eq(1.0f), eq(1.0f), eq(1.0f), eq(1.0f))).thenReturn(mockConsumer);
+        when(mockConsumer.setColor(eq(1.0f), eq(1.0f), eq(1.0f), eq(1.0f))).thenReturn(mockConsumer);
 
         outline.render(poseStack, mockConsumer, camera);
 
         int expectedVertices = (SEGMENTS * 2 * 2) + (4 * 2);
-        verify(mockConsumer, times(expectedVertices)).vertex(anyDouble(), anyDouble(), anyDouble());
+        verify(mockConsumer, times(expectedVertices)).addVertex(anyFloat(), anyFloat(), anyFloat());
     }
 
     @Test
@@ -122,11 +121,11 @@ class CylinderOutlineTest {
         PoseStack poseStack = new PoseStack();
         Vec3 camera = Vec3.ZERO;
 
-        when(mockConsumer.color(eq(red), eq(green), eq(blue), eq(alpha))).thenReturn(mockConsumer);
+        when(mockConsumer.setColor(eq(red), eq(green), eq(blue), eq(alpha))).thenReturn(mockConsumer);
 
         outline.render(poseStack, mockConsumer, camera);
 
         int expectedVertices = (SEGMENTS * 2 * 2) + (4 * 2);
-        verify(mockConsumer, times(expectedVertices)).color(red, green, blue, alpha);
+        verify(mockConsumer, times(expectedVertices)).setColor(red, green, blue, alpha);
     }
 }

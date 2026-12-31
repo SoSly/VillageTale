@@ -24,8 +24,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class ProductionTest {
-    private final ResourceLocation bread = new ResourceLocation("minecraft:bread");
-    private final ResourceLocation wheat = new ResourceLocation("minecraft:wheat");
+    private final ResourceLocation bread = ResourceLocation.parse("minecraft:bread");
+    private final ResourceLocation wheat = ResourceLocation.parse("minecraft:wheat");
     private final UUID first = UUID.randomUUID();
     private final UUID second = UUID.randomUUID();
     private final VillageCapability village = new VillageCapability();
@@ -59,8 +59,8 @@ class ProductionTest {
     @Test
     void rejectsInvalidOrStaleChangesWithoutPartiallyApplyingBatches() {
         assertFalse(production.add(Map.of(bread, -1)));
-        assertFalse(production.add(Map.of(new ResourceLocation("missing:item"), 3)));
-        assertFalse(production.add(Map.of(new ResourceLocation("minecraft:air"), 3)));
+        assertFalse(production.add(Map.of(ResourceLocation.parse("missing:item"), 3)));
+        assertFalse(production.add(Map.of(ResourceLocation.parse("minecraft:air"), 3)));
         assertFalse(production.edit(bread, 1));
         assertTrue(production.add(Map.of(bread, 1)));
         assertFalse(production.add(Map.of(wheat, 1, bread, 2)));

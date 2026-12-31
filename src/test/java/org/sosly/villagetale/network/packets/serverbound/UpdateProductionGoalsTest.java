@@ -20,8 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class UpdateProductionGoalsTest {
     private final UUID owner = UUID.randomUUID();
     private final UUID id = UUID.randomUUID();
-    private final ResourceLocation bread = new ResourceLocation("minecraft:bread");
-    private final ResourceLocation wheat = new ResourceLocation("minecraft:wheat");
+    private final ResourceLocation bread = ResourceLocation.parse("minecraft:bread");
+    private final ResourceLocation wheat = ResourceLocation.parse("minecraft:wheat");
     private final VillageCapability village = new VillageCapability();
 
     @BeforeAll

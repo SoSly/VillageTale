@@ -1,19 +1,15 @@
 package org.sosly.villagetale.entity.ai;
 
 import com.google.common.collect.ImmutableList;
-import java.lang.reflect.Field;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.schedule.Activity;
-import net.minecraftforge.registries.RegistryObject;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.sosly.villagetale.api.IVillageZone;
@@ -27,8 +23,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 public abstract class CraftingTest {
-    private static final List<RegistryObject<? extends MemoryModuleType<?>>> TEMPORARY_MEMORIES = new ArrayList<>();
-    private static List<RegistryObject<? extends MemoryModuleType<?>>> memories;
+    private static List<Supplier<? extends MemoryModuleType<?>>> memories;
     protected final ServerLevel level = mock(ServerLevel.class);
     protected final Villager villager = mock(Villager.class);
     protected final VillagerInventory inventory = mock(VillagerInventory.class);
@@ -40,7 +35,7 @@ public abstract class CraftingTest {
     protected Brain<Villager> brain;
 
     @BeforeAll
-    static void bootstrap() throws ReflectiveOperationException {
+    static void bootstrap() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
         memories = List.of(MemoryModuleTypes.VILLAGE, MemoryModuleTypes.CURRENT_RECIPE,
@@ -49,24 +44,6 @@ public abstract class CraftingTest {
                 MemoryModuleTypes.COULD_NOT_FIND_ITEM, MemoryModuleTypes.BUSY, MemoryModuleTypes.WORK_ZONE,
                 MemoryModuleTypes.NEAREST_WORKSTATION, MemoryModuleTypes.GATHERING_ORDER, MemoryModuleTypes.SLAUGHTERABLE_ENTITY,
                 MemoryModuleTypes.FOUND_ENTITY, MemoryModuleTypes.ALREADY_SCANNED_PENS, MemoryModuleTypes.GATES_TO_CLOSE);
-        Field value = RegistryObject.class.getDeclaredField("value");
-        value.setAccessible(true);
-        for (var memory : memories) {
-            if (!memory.isPresent()) {
-                value.set(memory, new MemoryModuleType<>(Optional.empty()));
-                TEMPORARY_MEMORIES.add(memory);
-            }
-        }
-    }
-
-    @AfterAll
-    static void clearRegistrations() throws ReflectiveOperationException {
-        Field value = RegistryObject.class.getDeclaredField("value");
-        value.setAccessible(true);
-        for (var memory : TEMPORARY_MEMORIES) {
-            value.set(memory, null);
-        }
-        TEMPORARY_MEMORIES.clear();
     }
 
     @BeforeEach

@@ -8,8 +8,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 public class ItemOrTagMatcher {
     private final List<Item> items = new ArrayList<>();
@@ -25,10 +25,10 @@ public class ItemOrTagMatcher {
         for (JsonElement element : array) {
             String value = element.getAsString();
             if (value.startsWith("#")) {
-                ResourceLocation tagId = new ResourceLocation(value.substring(1));
+                ResourceLocation tagId = ResourceLocation.parse(value.substring(1));
                 tags.add(TagKey.create(BuiltInRegistries.ITEM.key(), tagId));
             } else {
-                ResourceLocation itemId = new ResourceLocation(value);
+                ResourceLocation itemId = ResourceLocation.parse(value);
                 Item item = BuiltInRegistries.ITEM.get(itemId);
                 if (item != null && item != Items.AIR) {
                     items.add(item);

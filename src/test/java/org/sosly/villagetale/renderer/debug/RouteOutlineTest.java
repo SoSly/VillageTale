@@ -2,6 +2,9 @@ package org.sosly.villagetale.renderer.debug;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.BeforeEach;
@@ -9,11 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-
-import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -27,8 +26,8 @@ class RouteOutlineTest {
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        when(mockConsumer.vertex(anyDouble(), anyDouble(), anyDouble())).thenReturn(mockConsumer);
-        when(mockConsumer.color(eq(1.0f), eq(0.0f), eq(0.0f), eq(1.0f))).thenReturn(mockConsumer);
+        when(mockConsumer.addVertex(anyFloat(), anyFloat(), anyFloat())).thenReturn(mockConsumer);
+        when(mockConsumer.setColor(eq(1.0f), eq(0.0f), eq(0.0f), eq(1.0f))).thenReturn(mockConsumer);
     }
 
     @Test
@@ -43,9 +42,8 @@ class RouteOutlineTest {
 
         outline.render(poseStack, mockConsumer, camera);
 
-        verify(mockConsumer, times(2)).vertex(anyDouble(), anyDouble(), anyDouble());
-        verify(mockConsumer, times(2)).color(1.0f, 0.0f, 0.0f, 1.0f);
-        verify(mockConsumer, times(2)).endVertex();
+        verify(mockConsumer, times(2)).addVertex(anyFloat(), anyFloat(), anyFloat());
+        verify(mockConsumer, times(2)).setColor(1.0f, 0.0f, 0.0f, 1.0f);
     }
 
     @Test
@@ -60,14 +58,13 @@ class RouteOutlineTest {
         PoseStack poseStack = new PoseStack();
         Vec3 camera = Vec3.ZERO;
 
-        when(mockConsumer.color(eq(0.0f), eq(1.0f), eq(0.0f), eq(0.5f))).thenReturn(mockConsumer);
+        when(mockConsumer.setColor(eq(0.0f), eq(1.0f), eq(0.0f), eq(0.5f))).thenReturn(mockConsumer);
 
         outline.render(poseStack, mockConsumer, camera);
 
         int expectedSegments = waypoints.size() - 1;
-        verify(mockConsumer, times(expectedSegments * 2)).vertex(anyDouble(), anyDouble(), anyDouble());
-        verify(mockConsumer, times(expectedSegments * 2)).color(0.0f, 1.0f, 0.0f, 0.5f);
-        verify(mockConsumer, times(expectedSegments * 2)).endVertex();
+        verify(mockConsumer, times(expectedSegments * 2)).addVertex(anyFloat(), anyFloat(), anyFloat());
+        verify(mockConsumer, times(expectedSegments * 2)).setColor(0.0f, 1.0f, 0.0f, 0.5f);
     }
 
     @Test
@@ -78,9 +75,8 @@ class RouteOutlineTest {
 
         outline.render(poseStack, mockConsumer, camera);
 
-        verify(mockConsumer, never()).vertex(anyDouble(), anyDouble(), anyDouble());
-        verify(mockConsumer, never()).color(eq(1.0f), eq(1.0f), eq(1.0f), eq(1.0f));
-        verify(mockConsumer, never()).endVertex();
+        verify(mockConsumer, never()).addVertex(anyFloat(), anyFloat(), anyFloat());
+        verify(mockConsumer, never()).setColor(eq(1.0f), eq(1.0f), eq(1.0f), eq(1.0f));
     }
 
     @Test
@@ -92,9 +88,8 @@ class RouteOutlineTest {
 
         outline.render(poseStack, mockConsumer, camera);
 
-        verify(mockConsumer, never()).vertex(anyDouble(), anyDouble(), anyDouble());
-        verify(mockConsumer, never()).color(eq(1.0f), eq(1.0f), eq(1.0f), eq(1.0f));
-        verify(mockConsumer, never()).endVertex();
+        verify(mockConsumer, never()).addVertex(anyFloat(), anyFloat(), anyFloat());
+        verify(mockConsumer, never()).setColor(eq(1.0f), eq(1.0f), eq(1.0f), eq(1.0f));
     }
 
     @Test
@@ -106,9 +101,8 @@ class RouteOutlineTest {
 
         outline.render(poseStack, mockConsumer, camera);
 
-        verify(mockConsumer, never()).vertex(anyDouble(), anyDouble(), anyDouble());
-        verify(mockConsumer, never()).color(eq(1.0f), eq(1.0f), eq(1.0f), eq(1.0f));
-        verify(mockConsumer, never()).endVertex();
+        verify(mockConsumer, never()).addVertex(anyFloat(), anyFloat(), anyFloat());
+        verify(mockConsumer, never()).setColor(eq(1.0f), eq(1.0f), eq(1.0f), eq(1.0f));
     }
 
     @Test
@@ -121,13 +115,12 @@ class RouteOutlineTest {
         PoseStack poseStack = new PoseStack();
         Vec3 camera = new Vec3(5, 10, 15);
 
-        when(mockConsumer.color(eq(0.5f), eq(0.5f), eq(0.5f), eq(0.8f))).thenReturn(mockConsumer);
+        when(mockConsumer.setColor(eq(0.5f), eq(0.5f), eq(0.5f), eq(0.8f))).thenReturn(mockConsumer);
 
         outline.render(poseStack, mockConsumer, camera);
 
-        verify(mockConsumer, times(2)).vertex(anyDouble(), anyDouble(), anyDouble());
-        verify(mockConsumer, times(2)).color(0.5f, 0.5f, 0.5f, 0.8f);
-        verify(mockConsumer, times(2)).endVertex();
+        verify(mockConsumer, times(2)).addVertex(anyFloat(), anyFloat(), anyFloat());
+        verify(mockConsumer, times(2)).setColor(0.5f, 0.5f, 0.5f, 0.8f);
     }
 
     @Test
@@ -146,10 +139,10 @@ class RouteOutlineTest {
         PoseStack poseStack = new PoseStack();
         Vec3 camera = Vec3.ZERO;
 
-        when(mockConsumer.color(eq(red), eq(green), eq(blue), eq(alpha))).thenReturn(mockConsumer);
+        when(mockConsumer.setColor(eq(red), eq(green), eq(blue), eq(alpha))).thenReturn(mockConsumer);
 
         outline.render(poseStack, mockConsumer, camera);
 
-        verify(mockConsumer, times(2)).color(red, green, blue, alpha);
+        verify(mockConsumer, times(2)).setColor(red, green, blue, alpha);
     }
 }

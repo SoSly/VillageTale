@@ -2,6 +2,7 @@ package org.sosly.villagetale.entity.ai.behavior;
 
 import com.google.common.collect.ImmutableMap;
 import java.util.List;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
@@ -84,12 +85,12 @@ public class EatFood extends VillagerBehavior {
                 continue;
             }
 
-            FoodProperties foodProperties = item.getFoodProperties(villager);
+            FoodProperties foodProperties = item.get(DataComponents.FOOD);
             if (foodProperties == null) {
                 continue;
             }
 
-            float saturation = foodProperties.getSaturationModifier();
+            float saturation = foodProperties.nutrition() == 0 ? 0 : foodProperties.saturation() / (foodProperties.nutrition() * 2.0F);
             if (saturation > bestSaturation) {
                 bestFood = item;
                 bestSaturation = saturation;

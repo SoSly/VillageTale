@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.IProfession;
@@ -85,7 +86,7 @@ public class RecipeCommand {
                 ServerLevel level = context.getSource().getLevel();
                 RecipeManager recipeManager = level.getRecipeManager();
                 Stream<ResourceLocation> recipes = recipeManager.getRecipes().stream()
-                        .map(Recipe::getId);
+                        .map(RecipeHolder::id);
                 return SharedSuggestionProvider.suggestResource(recipes, builder);
             };
 
@@ -120,7 +121,7 @@ public class RecipeCommand {
         for (ResourceLocation recipeId : knownRecipes) {
             recipeManager.byKey(recipeId).ifPresentOrElse(
                     recipe -> {
-                        String output = recipe.getResultItem(level.registryAccess()).getDisplayName().getString();
+                        String output = recipe.value().getResultItem(level.registryAccess()).getDisplayName().getString();
                         message.append(String.format("- %s (%s)\n", recipeId, output));
                     },
                     () -> message.append(String.format("- %s (invalid recipe)\n", recipeId))
@@ -133,33 +134,33 @@ public class RecipeCommand {
     public static Result addRecipe(ServerLevel level, Villager villager, ResourceLocation recipeId) {
         RecipeKnowledge knowledge = villager.getRecipeKnowledge();
 
-        Recipe<?> recipe = level.getRecipeManager().byKey(recipeId).orElse(null);
+        Recipe<?> recipe = level.getRecipeManager().byKey(recipeId).map(RecipeHolder::value).orElse(null);
         if (recipe == null) {
             return Result.failure(Component.translatable(
-                    String.format("%s.command.villager.recipes.unknown_recipe", VillageTale.MOD_ID), recipeId));
+                    String.format("%s.command.villager.recipes.unknown_recipe", VillageTale.MOD_ID), recipeId.toString()));
         }
 
         if (knowledge.knows(level, recipeId)) {
             return Result.failure(Component.translatable(
                     String.format("%s.command.villager.recipes.already_knows", VillageTale.MOD_ID),
-                    villager.getDisplayName().getString(), recipeId));
+                    villager.getDisplayName().getString(), recipeId.toString()));
         }
 
         IProfession profession = villager.getProfession();
         if (profession != null && !profession.canLearnRecipe(recipe, level.registryAccess())) {
             return Result.failure(Component.translatable(
                 String.format("%s.command.villager.recipes.not_learnable", VillageTale.MOD_ID),
-                villager.getDisplayName().getString(), recipeId));
+                villager.getDisplayName().getString(), recipeId.toString()));
         }
 
         if (!knowledge.learn(level, recipeId)) {
             return Result.failure(Component.translatable(
-                    String.format("%s.command.villager.recipes.learn_failed", VillageTale.MOD_ID), recipeId));
+                    String.format("%s.command.villager.recipes.learn_failed", VillageTale.MOD_ID), recipeId.toString()));
         }
 
         return Result.success(Component.translatable(
                 String.format("%s.command.villager.recipes.learned", VillageTale.MOD_ID),
-                villager.getDisplayName().getString(), recipeId));
+                villager.getDisplayName().getString(), recipeId.toString()));
     }
 
     public static Result removeRecipe(ServerLevel level, Villager villager, ResourceLocation recipeId) {
@@ -168,13 +169,13 @@ public class RecipeCommand {
         if (!knowledge.knows(level, recipeId)) {
             return Result.failure(Component.translatable(
                     String.format("%s.command.villager.recipes.doesnt_know", VillageTale.MOD_ID),
-                    villager.getDisplayName().getString(), recipeId));
+                    villager.getDisplayName().getString(), recipeId.toString()));
         }
 
         knowledge.forget(recipeId);
 
         return Result.success(Component.translatable(
                 String.format("%s.command.villager.recipes.forgotten", VillageTale.MOD_ID),
-                villager.getDisplayName().getString(), recipeId));
+                villager.getDisplayName().getString(), recipeId.toString()));
     }
 }

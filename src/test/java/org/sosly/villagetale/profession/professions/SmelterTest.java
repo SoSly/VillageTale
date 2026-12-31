@@ -17,6 +17,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Blocks;
@@ -67,10 +68,10 @@ class SmelterTest {
         when(villager.getProfession()).thenReturn(smelter);
         when(villager.getDisplayName()).thenReturn(Component.literal("Smelter"));
         when(villager.getRecipeKnowledge()).thenReturn(new RecipeKnowledge(new VillagerStats()));
-        ResourceLocation craft = new ResourceLocation("minecraft", "iron_ingot_from_iron_block");
-        ResourceLocation smelt = new ResourceLocation("example", "custom_iron");
-        doReturn(Optional.of(recipe(RecipeType.CRAFTING, Items.IRON_INGOT))).when(manager).byKey(craft);
-        doReturn(Optional.of(recipe(RecipeType.SMELTING, Items.IRON_INGOT))).when(manager).byKey(smelt);
+        ResourceLocation craft = ResourceLocation.withDefaultNamespace("iron_ingot_from_iron_block");
+        ResourceLocation smelt = ResourceLocation.fromNamespaceAndPath("example", "custom_iron");
+        doReturn(Optional.of(new RecipeHolder<>(craft, recipe(RecipeType.CRAFTING, Items.IRON_INGOT)))).when(manager).byKey(craft);
+        doReturn(Optional.of(new RecipeHolder<>(smelt, recipe(RecipeType.SMELTING, Items.IRON_INGOT)))).when(manager).byKey(smelt);
 
         assertFalse(RecipeCommand.addRecipe(level, villager, craft).isSuccess());
         assertTrue(RecipeCommand.addRecipe(level, villager, smelt).isSuccess());

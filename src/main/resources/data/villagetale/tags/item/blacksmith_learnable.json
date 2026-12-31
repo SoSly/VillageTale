@@ -1,0 +1,28 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:swords",
+    "#minecraft:axes",
+    "#minecraft:pickaxes",
+    "#minecraft:shovels",
+    "#minecraft:hoes",
+    "#c:tools/shield",
+    "#c:tools/spear",
+    "#c:tools/shear",
+    "#c:armors",
+    "minecraft:bucket",
+    "minecraft:chain",
+    "minecraft:iron_bars",
+    "minecraft:iron_door",
+    "minecraft:iron_trapdoor",
+    "minecraft:flint_and_steel"
+  ],
+  "fabric:remove": [
+    "#villagetale:carpenter_learnable",
+    "#villagetale:tanner_learnable"
+  ],
+  "remove": [
+    "#villagetale:carpenter_learnable",
+    "#villagetale:tanner_learnable"
+  ]
+}

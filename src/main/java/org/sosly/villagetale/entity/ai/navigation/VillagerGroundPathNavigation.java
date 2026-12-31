@@ -27,7 +27,7 @@ public class VillagerGroundPathNavigation extends GroundPathNavigation {
         if (!(mob instanceof Villager villager) || villager.getVillage().isEmpty()) {
             return null;
         }
-        IVillagesCapability villages = mob.level().getCapability(Capabilities.VILLAGES_CAPABILITY).orElse(null);
+        IVillagesCapability villages = Capabilities.villages(mob.level()).orElse(null);
         return villages == null ? null : villages.getVillageById(villager.getVillage().get());
     }
 

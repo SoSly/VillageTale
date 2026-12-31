@@ -1,29 +1,30 @@
 package org.sosly.villagetale.network.packets.clientbound;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.network.NetworkEvent;
-import net.minecraftforge.network.PacketDistributor;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.IZoneShape;
 import org.sosly.villagetale.client.BoundaryDataStorage;
 import org.sosly.villagetale.data.ZoneBoundaryData;
 import org.sosly.villagetale.network.BasePacket;
-import org.sosly.villagetale.network.ClientPacketHandler;
-import org.sosly.villagetale.network.NetworkHandler;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
-import java.util.function.Supplier;
+import org.sosly.villagetale.network.PacketTransport;
 
 public class ZoneBoundary extends BasePacket {
+    public static final Type<ZoneBoundary> TYPE = packetType("zone_boundary");
+
+    @Override
+    public Type<ZoneBoundary> type() {
+        return TYPE;
+    }
+
     private final UUID zoneId;
     private final UUID villageId;
     private final ResourceLocation shapeType;
@@ -57,13 +58,10 @@ public class ZoneBoundary extends BasePacket {
         if (packet == null) {
             return;
         }
-        NetworkHandler.CHANNEL.send(
-            PacketDistributor.PLAYER.with(() -> player),
-            packet
-        );
+        PacketTransport.send(player, packet);
     }
 
-    public static void sendToDimension(ResourceKey<Level> dimension, UUID zoneId, UUID villageId, IZoneShape shape) {
+    public static void sendToDimension(ServerLevel level, UUID zoneId, UUID villageId, IZoneShape shape) {
         if (shape == null) {
             return;
         }
@@ -71,10 +69,7 @@ public class ZoneBoundary extends BasePacket {
         if (packet == null) {
             return;
         }
-        NetworkHandler.CHANNEL.send(
-            PacketDistributor.DIMENSION.with(() -> dimension),
-            packet
-        );
+        PacketTransport.broadcast(level, packet);
     }
 
     public static void encode(ZoneBoundary msg, FriendlyByteBuf buffer) {
@@ -147,8 +142,10 @@ public class ZoneBoundary extends BasePacket {
         return msg;
     }
 
-    public static void handle(ZoneBoundary msg, Supplier<NetworkEvent.Context> ctx) {
-        ClientPacketHandler.enqueue(msg, ctx.get(), () -> Client.handle(msg));
+    public static void handle(ZoneBoundary msg) {
+        if (msg.isMessageValid()) {
+            Client.handle(msg);
+        }
     }
 
     private static class Client {

@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.structure.StructurePlan;
@@ -25,7 +26,7 @@ import org.sosly.villagetale.zone.type.Mineshaft;
 public final class MineLayout {
     public static final int WIDTH = 16;
     public static final int HEIGHT = 5;
-    public static final ResourceLocation STAIRS = new ResourceLocation(VillageTale.MOD_ID, "mineshaft/overlays/stairs");
+    public static final ResourceLocation STAIRS = ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, "mineshaft/overlays/stairs");
     private final StructureTemplate chamber;
     private final StructureTemplate stairs;
     private final StructurePlan plan = new StructurePlan();
@@ -113,7 +114,7 @@ public final class MineLayout {
     }
 
     public static AABB bounds(BlockPos origin) {
-        return new AABB(origin, origin.offset(WIDTH, HEIGHT, WIDTH));
+        return new AABB(Vec3.atLowerCornerOf(origin), Vec3.atLowerCornerOf(origin.offset(WIDTH, HEIGHT, WIDTH)));
     }
 
     public static BlockPos landing(BlockPos origin, Mineshaft shaft) {
@@ -174,7 +175,7 @@ public final class MineLayout {
         } else {
             return state;
         }
-        Block block = BuiltInRegistries.BLOCK.get(new ResourceLocation("minecraft", wood + "_" + suffix));
+        Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace(wood + "_" + suffix));
         return block.withPropertiesOf(state);
     }
 }

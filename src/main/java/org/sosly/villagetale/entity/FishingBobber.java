@@ -1,9 +1,6 @@
 package org.sosly.villagetale.entity;
 
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -20,8 +17,8 @@ public class FishingBobber extends Entity {
     }
 
     @Override
-    protected void defineSynchedData() {
-        this.entityData.define(OWNER_ID, -1);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(OWNER_ID, -1);
     }
 
     public void setOwner(Entity owner) {
@@ -44,11 +41,6 @@ public class FishingBobber extends Entity {
 
     @Override
     protected void addAdditionalSaveData(@NotNull CompoundTag tag) {
-    }
-
-    @Override
-    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return new ClientboundAddEntityPacket(this);
     }
 
     @Override

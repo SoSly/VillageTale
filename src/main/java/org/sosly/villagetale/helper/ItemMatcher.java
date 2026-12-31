@@ -1,10 +1,19 @@
 package org.sosly.villagetale.helper;
 
 import com.mojang.datafixers.util.Pair;
+import com.mojang.serialization.JsonOps;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Predicate;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.SmithingTransformRecipe;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.IWantedItem;
@@ -14,13 +23,6 @@ import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.entity.ai.CraftingOrder;
 import org.sosly.villagetale.zone.type.Farmland;
 import org.sosly.villagetale.zone.type.Forest;
-
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.function.Predicate;
 
 public enum ItemMatcher {
     PROFESSION_TOOL {
@@ -32,7 +34,7 @@ public enum ItemMatcher {
     FOOD {
         @Override
         public List<IWantedItem> getFor(Villager villager) {
-            return List.of(new WantedItem("villagetale:food", ItemStack::isEdible, 3, 0, "villagetale.wanted.food"));
+            return List.of(new WantedItem("villagetale:food", stack -> stack.has(DataComponents.FOOD), 3, 0, "villagetale.wanted.food"));
         }
     },
     RESOURCES {
@@ -88,14 +90,15 @@ public enum ItemMatcher {
         }
     };
 
-    public static List<IWantedItem> ingredients(Recipe<?> recipe) {
+    public static List<IWantedItem> ingredients(RecipeHolder<?> holder) {
+        Recipe<?> recipe = holder.value();
         if (recipe instanceof SmithingTransformRecipe upgrade) {
             List<String> smithingDescriptions = List.of("villagetale.wanted.template",
                     "villagetale.wanted.base", "villagetale.wanted.addition");
             List<Predicate<ItemStack>> inputs = smithingInputs(upgrade);
             List<IWantedItem> wanted = new ArrayList<>();
             for (int i = 0; i < inputs.size(); i++) {
-                String key = "villagetale:smithing/" + upgrade.getId() + "/" + i;
+                String key = "villagetale:smithing/" + holder.id() + "/" + i;
                 wanted.add(new WantedItem(key, inputs.get(i), 1, 0, smithingDescriptions.get(i)));
             }
             return wanted;
@@ -113,8 +116,8 @@ public enum ItemMatcher {
                 continue;
             }
 
-            String key = ingredient.isSimple() ? WantedItem.itemsKey(Arrays.stream(items))
-                    : "villagetale:ingredient/" + ingredient.toJson();
+            String key = IngredientSupport.simple(ingredient) ? WantedItem.itemsKey(Arrays.stream(items))
+                    : "villagetale:ingredient/" + Ingredient.CODEC.encodeStart(JsonOps.INSTANCE, ingredient).getOrThrow();
 
             if (ingredientMap.containsKey(key)) {
                 Pair<Ingredient, Integer> pair = ingredientMap.get(key);

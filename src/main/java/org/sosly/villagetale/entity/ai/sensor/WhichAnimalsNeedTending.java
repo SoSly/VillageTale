@@ -21,6 +21,7 @@ import net.minecraft.world.item.ShearsItem;
 import org.jetbrains.annotations.NotNull;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.capability.IVillageCapability;
+import org.sosly.villagetale.capability.VillageAttachments;
 import org.sosly.villagetale.config.CommonConfig;
 import org.sosly.villagetale.data.NBTTags;
 import org.sosly.villagetale.data.Production;
@@ -119,7 +120,7 @@ public class WhichAnimalsNeedTending extends VillagerSensor {
     private record Tending(MemoryModuleType<Entity> memory, Animal animal, Item product) {}
 
     private boolean isPluckable(Chicken chicken, long currentTime) {
-        CompoundTag tag = chicken.getPersistentData();
+        CompoundTag tag = VillageAttachments.cooldowns(chicken);
         if (!tag.contains(NBTTags.PLUCK_COOLDOWN)) {
             return true;
         }
@@ -129,7 +130,7 @@ public class WhichAnimalsNeedTending extends VillagerSensor {
     }
     
     private boolean isMilkable(Animal animal, long currentTime) {
-        CompoundTag tag = animal.getPersistentData();
+        CompoundTag tag = VillageAttachments.cooldowns(animal);
         if (!tag.contains(NBTTags.MILK_COOLDOWN)) {
             return true;
         }

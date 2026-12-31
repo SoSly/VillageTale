@@ -2,6 +2,7 @@ package org.sosly.villagetale.item;
 
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -10,8 +11,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
@@ -25,56 +26,31 @@ import org.sosly.villagetale.helper.LedgerSession;
 import org.sosly.villagetale.network.packets.clientbound.OpenResidentRecord;
 import org.sosly.villagetale.network.packets.clientbound.SyncVillageCapability;
 
-public class LedgerItem extends Item {
+public class LedgerItem extends LedgerBase {
     private static final String VILLAGE_UUID_KEY = "VillageUUID";
 
     public LedgerItem(Properties properties) {
         super(properties);
     }
 
-    @Override
-    public boolean hasCraftingRemainingItem(ItemStack stack) {
-        return true;
-    }
-
-    @Override
-    public ItemStack getCraftingRemainingItem(ItemStack stack) {
-        return stack.copy();
-    }
-
     @Nullable
     public static UUID getVillageUUID(ItemStack stack) {
-        if (!stack.hasTag()) {
-            return null;
-        }
-
-        CompoundTag tag = stack.getTag();
-        if (tag == null || !tag.hasUUID(VILLAGE_UUID_KEY)) {
-            return null;
-        }
-
-        return tag.getUUID(VILLAGE_UUID_KEY);
+        CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        return tag.hasUUID(VILLAGE_UUID_KEY) ? tag.getUUID(VILLAGE_UUID_KEY) : null;
     }
 
     public static void setVillageUUID(ItemStack stack, @Nullable UUID villageUUID) {
         if (villageUUID == null) {
-            if (stack.hasTag()) {
-                CompoundTag tag = stack.getTag();
-                if (tag != null) {
-                    tag.remove(VILLAGE_UUID_KEY);
-                }
-            }
+            CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.remove(VILLAGE_UUID_KEY));
             return;
         }
-
-        stack.getOrCreateTag().putUUID(VILLAGE_UUID_KEY, villageUUID);
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putUUID(VILLAGE_UUID_KEY, villageUUID));
     }
 
     public static boolean hasVillageLink(ItemStack stack) {
         return getVillageUUID(stack) != null;
     }
 
-    @Override
     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
         UUID id = getVillageUUID(stack);
         BlockPos clicked = context.getClickedPos();

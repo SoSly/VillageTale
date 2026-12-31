@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.world.item.ItemStack;
@@ -23,7 +24,7 @@ public final class Requisitions {
         ItemStack remaining = deposited.copy();
         for (Order order : orders) {
             if (order.porter != null || order.isTool() || !workplace.equals(order.workplace)
-                    || !ItemStack.isSameItemSameTags(order.requested, remaining)) {
+                    || !ItemStack.isSameItemSameComponents(order.requested, remaining)) {
                 continue;
             }
             int amount = Math.min(remaining.getCount(), order.requested.getMaxStackSize() - order.requested.getCount());
@@ -109,24 +110,24 @@ public final class Requisitions {
         return orders.stream().filter(order -> id.equals(order.porter) || id.equals(order.worker)).toList();
     }
 
-    public ListTag serializeNBT() {
+    public ListTag serializeNBT(HolderLookup.Provider registries) {
         ListTag list = new ListTag();
-        orders.forEach(order -> list.add(order.save()));
+        orders.forEach(order -> list.add(order.save(registries)));
         return list;
     }
 
-    public void deserializeNBT(ListTag list) {
+    public void deserializeNBT(ListTag list, HolderLookup.Provider registries) {
         orders.clear();
         for (int i = 0; i < list.size(); i++) {
             CompoundTag tag = list.getCompound(i);
             UUID worker = tag.hasUUID("worker") ? tag.getUUID("worker") : null;
-            Order order = new Order(tag.getUUID("workplace"), ItemStack.of(tag.getCompound("requested")), worker, tag.getString("tool"));
+            Order order = new Order(tag.getUUID("workplace"), ItemStack.parseOptional(registries, tag.getCompound("requested")), worker, tag.getString("tool"));
             if (tag.hasUUID("porter")) {
                 order.porter = tag.getUUID("porter");
                 order.waiting = tag.getBoolean("waiting");
                 order.delivering = tag.getBoolean("delivering");
                 if (tag.contains("cargo")) {
-                    order.cargo = ItemStack.of(tag.getCompound("cargo"));
+                    order.cargo = ItemStack.parseOptional(registries, tag.getCompound("cargo"));
                 }
             }
             orders.add(order);
@@ -219,10 +220,10 @@ public final class Requisitions {
                     Map.of(VillagerActivity.RESULT, reason, VillagerActivity.TARGET_NAME, item.getDescriptionId()));
         }
 
-        private CompoundTag save() {
+        private CompoundTag save(HolderLookup.Provider registries) {
             CompoundTag tag = new CompoundTag();
             tag.putUUID("workplace", workplace);
-            tag.put("requested", requested.save(new CompoundTag()));
+            tag.put("requested", requested.save(registries));
             if (isTool()) {
                 tag.putUUID("worker", worker);
                 tag.putString("tool", toolKey);
@@ -232,7 +233,7 @@ public final class Requisitions {
                 tag.putBoolean("waiting", waiting);
                 tag.putBoolean("delivering", delivering);
                 if (!cargo.isEmpty()) {
-                    tag.put("cargo", cargo.save(new CompoundTag()));
+                    tag.put("cargo", cargo.save(registries));
                 }
             }
             return tag;

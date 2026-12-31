@@ -32,7 +32,7 @@ public class ZoneTypeDataLoader extends SimpleJsonResourceReloadListener {
                 continue;
             }
 
-            ResourceLocation zoneTypeId = new ResourceLocation(entry.getKey().getNamespace(), entry.getKey().getPath());
+            ResourceLocation zoneTypeId = ResourceLocation.fromNamespaceAndPath(entry.getKey().getNamespace(), entry.getKey().getPath());
             IZoneType type = ZoneRegistry.INSTANCE.type(zoneTypeId);
             if (type == null) {
                 LOGGER.warn("No registered zone type found for data: {}", zoneTypeId);

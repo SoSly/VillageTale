@@ -17,7 +17,7 @@ import org.sosly.villagetale.entity.Villager;
 
 public class VillagesHelper {
     public static IVillageCapability getVillageCapability(ServerLevel level, UUID uuid) {
-        IVillagesCapability villages = level.getCapability(Capabilities.VILLAGES_CAPABILITY).orElse(null);
+        IVillagesCapability villages = Capabilities.villages(level).orElse(null);
         if (villages == null) {
             return null;
         }
@@ -30,7 +30,7 @@ public class VillagesHelper {
         ChunkPos startingChunk = info.getVillageStartingChunk();
         LevelChunk chunk = level.getChunk(startingChunk.x, startingChunk.z);
 
-        IVillageCapability village = chunk.getCapability(Capabilities.VILLAGE_CAPABILITY).orElse(null);
+        IVillageCapability village = Capabilities.village(chunk).orElse(null);
         if (village == null) {
             return null;
         }

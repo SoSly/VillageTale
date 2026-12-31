@@ -2,9 +2,16 @@ package org.sosly.villagetale.entity.ai.behavior;
 
 import com.google.common.collect.Sets;
 import com.mojang.datafixers.kinds.OptionalBox;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.behavior.BehaviorControl;
@@ -15,18 +22,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.Path;
-import net.minecraftforge.common.Tags;
 import org.apache.commons.lang3.mutable.MutableInt;
 import org.apache.commons.lang3.mutable.MutableObject;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.event.VillagerActivityEvent;
-
-import javax.annotation.Nullable;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
 
 public class InteractWithGate {
     private static final int COOLDOWN_BEFORE_RERUNNING_IN_SAME_NODE = 20;
@@ -62,7 +61,7 @@ public class InteractWithGate {
                         boolean changedGate = false;
                         BlockPos previousPos = previousNode.asBlockPos();
                         BlockState previousState = level.getBlockState(previousPos);
-                        if (previousState.is(Tags.Blocks.FENCE_GATES)) {
+                        if (previousState.is(BlockTags.FENCE_GATES)) {
                             if (!previousState.getValue(BlockStateProperties.OPEN)) {
                                 changedGate |= level.setBlock(previousPos, previousState.setValue(BlockStateProperties.OPEN, true), 10);
                                 optional = rememberGateToClose(gatesToClose, optional, level, previousPos);
@@ -71,7 +70,7 @@ public class InteractWithGate {
 
                         BlockPos nextPos = nextNode.asBlockPos();
                         BlockState nextState = level.getBlockState(nextPos);
-                        if (nextState.is(Tags.Blocks.FENCE_GATES)) {
+                        if (nextState.is(BlockTags.FENCE_GATES)) {
                             if (!nextState.getValue(BlockStateProperties.OPEN)) {
                                 changedGate |= level.setBlock(nextPos, nextState.setValue(BlockStateProperties.OPEN, true), 10);
                                 optional = rememberGateToClose(gatesToClose, optional, level, nextPos);
@@ -112,7 +111,7 @@ public class InteractWithGate {
                 iterator.remove();
             } else {
                 BlockState blockstate = level.getBlockState(blockpos);
-                if (!blockstate.is(Tags.Blocks.FENCE_GATES)) {
+                if (!blockstate.is(BlockTags.FENCE_GATES)) {
                     iterator.remove();
                 } else {
                     if (!blockstate.getValue(BlockStateProperties.OPEN)) {

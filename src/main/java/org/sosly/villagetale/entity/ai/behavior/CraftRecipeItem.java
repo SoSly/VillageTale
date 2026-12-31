@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -13,19 +14,18 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.SmithingRecipeInput;
 import net.minecraft.world.item.crafting.SmithingTransformRecipe;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.NotNull;
 import org.sosly.villagetale.api.IProfession;
 import org.sosly.villagetale.api.IVillageZone;
@@ -37,6 +37,7 @@ import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.entity.ai.CraftingOrder;
 import org.sosly.villagetale.helper.ContainerHelper;
 import org.sosly.villagetale.helper.ItemMatcher;
+import org.sosly.villagetale.helper.VillagePlayer;
 import org.sosly.villagetale.helper.VillagesHelper;
 
 public class CraftRecipeItem extends VillagerBehavior {
@@ -262,7 +263,7 @@ public class CraftRecipeItem extends VillagerBehavior {
             return;
         }
 
-        SoundEvent soundEvent = ForgeRegistries.SOUND_EVENTS.getValue(soundLocation);
+        SoundEvent soundEvent = BuiltInRegistries.SOUND_EVENT.get(soundLocation);
         if (soundEvent == null) {
             return;
         }
@@ -302,7 +303,7 @@ public class CraftRecipeItem extends VillagerBehavior {
     private void handleInteractionCrafting(ServerLevel level, Villager villager, int[] slots) {
         Container inventory = villager.getInventory();
 
-        FakePlayer fakePlayer = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "[VillageTale]"));
+        VillagePlayer fakePlayer = new VillagePlayer(level, new GameProfile(UUID.randomUUID(), "[VillageTale]"));
         fakePlayer.setPos(villager.getX(), villager.getY(), villager.getZ());
 
         boolean loaded = false;
@@ -315,16 +316,16 @@ public class CraftRecipeItem extends VillagerBehavior {
             fakePlayer.setItemInHand(InteractionHand.MAIN_HAND, ingredientStack.copy());
 
             BlockState state = level.getBlockState(workstation);
-            InteractionResult result = state.use(level, fakePlayer, InteractionHand.MAIN_HAND,
-                level.clip(new ClipContext(
+            BlockHitResult hit = level.clip(new ClipContext(
                     fakePlayer.getEyePosition(),
                     workstation.getCenter(),
                     ClipContext.Block.OUTLINE,
                     ClipContext.Fluid.NONE,
                     fakePlayer
-                )));
-
-            loaded |= result.consumesAction();
+                ));
+            ItemInteractionResult result = state.useItemOn(fakePlayer.getMainHandItem(), level, fakePlayer, InteractionHand.MAIN_HAND, hit);
+            loaded |= result == ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION
+                    ? state.useWithoutItem(level, fakePlayer, hit).consumesAction() : result.consumesAction();
             ingredientStack.shrink(1);
         }
 
@@ -368,10 +369,8 @@ public class CraftRecipeItem extends VillagerBehavior {
             return order.recipe().getResultItem(level.registryAccess());
         }
 
-        SimpleContainer inputs = new SimpleContainer(slots.length);
-        for (int i = 0; i < slots.length; i++) {
-            inputs.setItem(i, inventory.getItem(slots[i]).copyWithCount(1));
-        }
+        SmithingRecipeInput inputs = new SmithingRecipeInput(inventory.getItem(slots[0]).copyWithCount(1),
+                inventory.getItem(slots[1]).copyWithCount(1), inventory.getItem(slots[2]).copyWithCount(1));
         return upgrade.matches(inputs, level) ? upgrade.assemble(inputs, level.registryAccess()) : ItemStack.EMPTY;
     }
 }

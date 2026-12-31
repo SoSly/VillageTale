@@ -8,7 +8,6 @@ import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
-import net.minecraftforge.network.NetworkHooks;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.event.VillagerInteractionHandler;
 
@@ -16,7 +15,7 @@ public final class ExchangeMenu extends ItemMenu {
     private final int capacity;
 
     static void open(ServerPlayer player, Villager resident) {
-        NetworkHooks.openScreen(player, new SimpleMenuProvider((id, inventory, user) ->
+        MenuOpening.open(player, new SimpleMenuProvider((id, inventory, user) ->
                 new ExchangeMenu(id, inventory, resident, resident.getInventory()), resident.getName()),
                 buffer -> buffer.writeVarInt(resident.getInventory().getContainerSize()));
         VillagerInteractionHandler.beginConversation(player, resident);

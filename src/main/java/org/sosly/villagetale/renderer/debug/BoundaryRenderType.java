@@ -5,10 +5,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import java.util.OptionalDouble;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
 
-@OnlyIn(Dist.CLIENT)
 public class BoundaryRenderType extends RenderType {
     private static final RenderType BOUNDARY_LINES = create(
         "villagetale_boundary_lines",

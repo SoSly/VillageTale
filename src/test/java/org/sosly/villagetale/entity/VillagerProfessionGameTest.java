@@ -5,20 +5,15 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.profession.professions.Carpenter;
 import org.sosly.villagetale.profession.professions.Cook;
 
-@GameTestHolder(VillageTale.MOD_ID)
-@PrefixGameTestTemplate(false)
 public class VillagerProfessionGameTest {
-    @GameTest(template = "empty")
+    @GameTest(template = "villagetale:empty")
     public static void onlyChangingProfessionClearsRecipes(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Villager villager = EntityTypes.VILLAGER.get().create(level);
-        ResourceLocation bread = new ResourceLocation("minecraft", "bread");
+        ResourceLocation bread = ResourceLocation.withDefaultNamespace("bread");
         villager.setProfession(Cook.ID);
         helper.assertTrue(villager.getRecipeKnowledge().learn(level, bread), "Cook should learn bread");
         villager.setProfession(Cook.ID);

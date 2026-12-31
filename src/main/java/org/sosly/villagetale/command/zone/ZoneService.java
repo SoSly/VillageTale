@@ -24,25 +24,25 @@ import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.api.capability.IVillagesCapability;
 import org.sosly.villagetale.capability.Capabilities;
 import org.sosly.villagetale.command.Result;
-import org.sosly.villagetale.data.matchers.ItemOrTagMatcher;
 import org.sosly.villagetale.data.Resident;
 import org.sosly.villagetale.data.VillageInfo;
+import org.sosly.villagetale.data.matchers.ItemOrTagMatcher;
 import org.sosly.villagetale.entity.Villager;
+import org.sosly.villagetale.helper.ZoneValidationHelper;
 import org.sosly.villagetale.zone.Zone;
 import org.sosly.villagetale.zone.shape.Box;
 import org.sosly.villagetale.zone.shape.Cylinder;
 import org.sosly.villagetale.zone.shape.Point;
-import org.sosly.villagetale.zone.type.AbstractZoneType;
 import org.sosly.villagetale.zone.shape.Route;
+import org.sosly.villagetale.zone.type.AbstractZoneType;
 import org.sosly.villagetale.zone.type.Home;
 import org.sosly.villagetale.zone.type.Mineshaft;
 import org.sosly.villagetale.zone.type.TownHall;
-import org.sosly.villagetale.helper.ZoneValidationHelper;
 
 public class ZoneService {
 
     public static VillageInfo getVillageInfo(ServerLevel level, UUID villageId) {
-        IVillagesCapability villages = level.getCapability(Capabilities.VILLAGES_CAPABILITY).orElse(null);
+        IVillagesCapability villages = Capabilities.villages(level).orElse(null);
         if (villages == null) {
             return null;
         }
@@ -51,7 +51,7 @@ public class ZoneService {
     }
 
     public static IVillageCapability getVillageCapability(ServerLevel level, UUID villageId) {
-        IVillagesCapability villages = level.getCapability(Capabilities.VILLAGES_CAPABILITY).orElse(null);
+        IVillagesCapability villages = Capabilities.villages(level).orElse(null);
         if (villages == null) {
             return null;
         }
@@ -63,7 +63,7 @@ public class ZoneService {
 
         ChunkPos villageChunk = village.getVillageStartingChunk();
         LevelChunk chunk = level.getChunk(villageChunk.x, villageChunk.z);
-        return chunk.getCapability(Capabilities.VILLAGE_CAPABILITY).orElse(null);
+        return Capabilities.village(chunk).orElse(null);
     }
 
     public static Result createBoxZone(ServerLevel level, UUID villageId, BlockPos pos1, BlockPos pos2,
@@ -238,7 +238,7 @@ public class ZoneService {
                 .orElse(null);
 
         if (toRemove == null) {
-            return Result.failure(Component.translatable(
+            return Result.failure(Component.translatableEscape(
                     String.format("%s.command.zone.not_found", VillageTale.MOD_ID), zoneId));
         }
 
@@ -290,8 +290,8 @@ public class ZoneService {
     public static void displayZoneInfo(IVillageZone zone, java.util.function.Consumer<Component> sender) {
         sender.accept(Component.translatable(String.format("%s.command.zone.info_header", VillageTale.MOD_ID)));
         sender.accept(Component.translatable(String.format("%s.command.zone.info_name", VillageTale.MOD_ID), zone.getName()));
-        sender.accept(Component.translatable(String.format("%s.command.zone.info_uuid", VillageTale.MOD_ID), zone.getUUID()));
-        sender.accept(Component.translatable(String.format("%s.command.zone.info_type", VillageTale.MOD_ID), zone.getType().getID()));
+        sender.accept(Component.translatableEscape(String.format("%s.command.zone.info_uuid", VillageTale.MOD_ID), zone.getUUID()));
+        sender.accept(Component.translatableEscape(String.format("%s.command.zone.info_type", VillageTale.MOD_ID), zone.getType().getID()));
 
         if (zone instanceof Zone zImpl) {
             IZoneShape shape = zImpl.getShape();
@@ -364,7 +364,7 @@ public class ZoneService {
             }
         }
 
-        return Result.failure(Component.translatable(
+        return Result.failure(Component.translatableEscape(
                 String.format("%s.command.zone.not_found", VillageTale.MOD_ID), zoneId));
     }
 
@@ -388,7 +388,7 @@ public class ZoneService {
             }
         }
 
-        return Result.failure(Component.translatable(
+        return Result.failure(Component.translatableEscape(
                 String.format("%s.command.zone.not_found", VillageTale.MOD_ID), zoneId));
     }
 
@@ -411,7 +411,7 @@ public class ZoneService {
             }
         }
 
-        return Result.failure(Component.translatable(
+        return Result.failure(Component.translatableEscape(
                 String.format("%s.command.zone.not_found", VillageTale.MOD_ID), zoneId));
     }
 
@@ -448,13 +448,13 @@ public class ZoneService {
                 .orElse(null);
 
         if (zone == null) {
-            return Result.failure(Component.translatable(
+            return Result.failure(Component.translatableEscape(
                     String.format("%s.command.zone.not_found", VillageTale.MOD_ID), zoneId));
         }
 
         Item item = BuiltInRegistries.ITEM.get(itemId);
         if (item == null || item == Items.AIR) {
-            return Result.failure(Component.translatable(
+            return Result.failure(Component.translatableEscape(
                     String.format("%s.command.zone.invalid_item", VillageTale.MOD_ID), itemId));
         }
 
@@ -464,7 +464,7 @@ public class ZoneService {
 
             for (ItemStack existing : currentItems) {
                 if (ItemStack.isSameItem(existing, newStack)) {
-                    return Result.failure(Component.translatable(
+                    return Result.failure(Component.translatableEscape(
                             String.format("%s.command.zone.filter_item_already_exists", VillageTale.MOD_ID), itemId));
                 }
             }
@@ -473,13 +473,13 @@ public class ZoneService {
             updatedItems.add(newStack);
             zone.setFilter(updatedItems);
 
-            return Result.success(Component.translatable(
+            return Result.success(Component.translatableEscape(
                     String.format("%s.command.zone.filter_item_added", VillageTale.MOD_ID), itemId, zone.getName()));
         }
 
         ItemOrTagMatcher validFilter = abstractZoneType.getItemFilter();
         if (!validFilter.isEmpty() && !validFilter.matches(item)) {
-            return Result.failure(Component.translatable(
+            return Result.failure(Component.translatableEscape(
                     String.format("%s.command.zone.invalid_filter_for_zone_type", VillageTale.MOD_ID),
                     itemId, zone.getType().getID()));
         }
@@ -489,7 +489,7 @@ public class ZoneService {
 
         for (ItemStack existing : currentItems) {
             if (ItemStack.isSameItem(existing, newStack)) {
-                return Result.failure(Component.translatable(
+                return Result.failure(Component.translatableEscape(
                         String.format("%s.command.zone.filter_item_already_exists", VillageTale.MOD_ID), itemId));
             }
         }
@@ -498,7 +498,7 @@ public class ZoneService {
         updatedItems.add(newStack);
         zone.setFilter(updatedItems);
 
-        return Result.success(Component.translatable(
+        return Result.success(Component.translatableEscape(
                 String.format("%s.command.zone.filter_item_added", VillageTale.MOD_ID), itemId, zone.getName()));
     }
 
@@ -515,14 +515,14 @@ public class ZoneService {
                 .orElse(null);
 
         if (zone == null) {
-            return Result.failure(Component.translatable(
+            return Result.failure(Component.translatableEscape(
                     String.format("%s.command.zone.not_found", VillageTale.MOD_ID), zoneId));
         }
 
         // Create ItemStack to match against
         Item item = BuiltInRegistries.ITEM.get(itemId);
         if (item == null || item == Items.AIR) {
-            return Result.failure(Component.translatable(
+            return Result.failure(Component.translatableEscape(
                     String.format("%s.command.zone.invalid_item", VillageTale.MOD_ID), itemId));
         }
 
@@ -540,13 +540,13 @@ public class ZoneService {
         }
 
         if (!found) {
-            return Result.failure(Component.translatable(
+            return Result.failure(Component.translatableEscape(
                     String.format("%s.command.zone.filter_item_not_found", VillageTale.MOD_ID), itemId));
         }
 
         zone.setFilter(updatedItems);
 
-        return Result.success(Component.translatable(
+        return Result.success(Component.translatableEscape(
                 String.format("%s.command.zone.filter_item_removed", VillageTale.MOD_ID), itemId, zone.getName()));
     }
 
@@ -563,7 +563,7 @@ public class ZoneService {
                 .orElse(null);
 
         if (zone == null) {
-            return Result.failure(Component.translatable(
+            return Result.failure(Component.translatableEscape(
                     String.format("%s.command.zone.not_found", VillageTale.MOD_ID), zoneId));
         }
 
@@ -586,7 +586,7 @@ public class ZoneService {
                 .orElse(null);
 
         if (zone == null) {
-            return Result.failure(Component.translatable(
+            return Result.failure(Component.translatableEscape(
                     String.format("%s.command.zone.not_found", VillageTale.MOD_ID), zoneId));
         }
 
@@ -622,7 +622,7 @@ public class ZoneService {
                 .orElse(null);
 
         if (zone == null) {
-            return Result.failure(Component.translatable(
+            return Result.failure(Component.translatableEscape(
                     String.format("%s.command.zone.not_found", VillageTale.MOD_ID), zoneId));
         }
 
@@ -630,14 +630,14 @@ public class ZoneService {
         if (entityType == EntityType.PIG && entityTypeId.getPath().equals("pig")) {
             // Default pig case - valid
         } else if (!BuiltInRegistries.ENTITY_TYPE.containsKey(entityTypeId)) {
-            return Result.failure(Component.translatable(
+            return Result.failure(Component.translatableEscape(
                     String.format("%s.command.zone.invalid_entity_type", VillageTale.MOD_ID), entityTypeId));
         }
 
         if (!(zone.getType() instanceof AbstractZoneType abstractZoneType)) {
             Set<ResourceLocation> currentTypes = zone.getEntityTypeFilter();
             if (currentTypes.contains(entityTypeId)) {
-                return Result.failure(Component.translatable(
+                return Result.failure(Component.translatableEscape(
                         String.format("%s.command.zone.entity_type_already_exists", VillageTale.MOD_ID), entityTypeId));
             }
 
@@ -645,20 +645,20 @@ public class ZoneService {
             updatedTypes.add(entityTypeId);
             zone.setEntityTypeFilter(updatedTypes);
 
-            return Result.success(Component.translatable(
+            return Result.success(Component.translatableEscape(
                     String.format("%s.command.zone.entity_type_added", VillageTale.MOD_ID), entityTypeId, zone.getName()));
         }
 
         Set<ResourceLocation> validFilter = abstractZoneType.getEntityFilter();
         if (!validFilter.isEmpty() && !validFilter.contains(entityTypeId)) {
-            return Result.failure(Component.translatable(
+            return Result.failure(Component.translatableEscape(
                     String.format("%s.command.zone.invalid_entity_type_for_zone", VillageTale.MOD_ID),
                     entityTypeId, zone.getType().getID()));
         }
 
         Set<ResourceLocation> currentTypes = zone.getEntityTypeFilter();
         if (currentTypes.contains(entityTypeId)) {
-            return Result.failure(Component.translatable(
+            return Result.failure(Component.translatableEscape(
                     String.format("%s.command.zone.entity_type_already_exists", VillageTale.MOD_ID), entityTypeId));
         }
 
@@ -666,7 +666,7 @@ public class ZoneService {
         updatedTypes.add(entityTypeId);
         zone.setEntityTypeFilter(updatedTypes);
 
-        return Result.success(Component.translatable(
+        return Result.success(Component.translatableEscape(
                 String.format("%s.command.zone.entity_type_added", VillageTale.MOD_ID), entityTypeId, zone.getName()));
     }
 
@@ -683,13 +683,13 @@ public class ZoneService {
                 .orElse(null);
 
         if (zone == null) {
-            return Result.failure(Component.translatable(
+            return Result.failure(Component.translatableEscape(
                     String.format("%s.command.zone.not_found", VillageTale.MOD_ID), zoneId));
         }
 
         Set<ResourceLocation> currentTypes = zone.getEntityTypeFilter();
         if (!currentTypes.contains(entityTypeId)) {
-            return Result.failure(Component.translatable(
+            return Result.failure(Component.translatableEscape(
                     String.format("%s.command.zone.entity_type_not_found", VillageTale.MOD_ID), entityTypeId));
         }
 
@@ -697,7 +697,7 @@ public class ZoneService {
         updatedTypes.remove(entityTypeId);
         zone.setEntityTypeFilter(updatedTypes);
 
-        return Result.success(Component.translatable(
+        return Result.success(Component.translatableEscape(
                 String.format("%s.command.zone.entity_type_removed", VillageTale.MOD_ID), entityTypeId, zone.getName()));
     }
 
@@ -714,7 +714,7 @@ public class ZoneService {
                 .orElse(null);
 
         if (zone == null) {
-            return Result.failure(Component.translatable(
+            return Result.failure(Component.translatableEscape(
                     String.format("%s.command.zone.not_found", VillageTale.MOD_ID), zoneId));
         }
 
@@ -737,7 +737,7 @@ public class ZoneService {
                 .orElse(null);
 
         if (zone == null) {
-            return Result.failure(Component.translatable(
+            return Result.failure(Component.translatableEscape(
                     String.format("%s.command.zone.not_found", VillageTale.MOD_ID), zoneId));
         }
 

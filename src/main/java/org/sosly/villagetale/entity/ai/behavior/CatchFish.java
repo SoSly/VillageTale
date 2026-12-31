@@ -218,7 +218,7 @@ public class CatchFish extends PhysicalWork {
     }
 
     private void generateFishingLoot(ServerLevel level, Villager villager) {
-        LootTable lootTable = level.getServer().getLootData().getLootTable(BuiltInLootTables.FISHING);
+        LootTable lootTable = level.getServer().reloadableRegistries().getLootTable(BuiltInLootTables.FISHING);
         LootParams lootParams = new LootParams.Builder(level)
             .withParameter(LootContextParams.ORIGIN, villager.position())
             .withParameter(LootContextParams.TOOL, rod)

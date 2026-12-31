@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "villagetale_tests",
+  "version": "1.0.0",
+  "entrypoints": {
+    "fabric-gametest": [
+      "org.sosly.villagetale.block.TownHallLedgerGameTest",
+      "org.sosly.villagetale.capability.villages.VillageSimulationGameTest",
+      "org.sosly.villagetale.entity.BedAssignmentGameTest",
+      "org.sosly.villagetale.entity.BlacksmithGameTest",
+      "org.sosly.villagetale.entity.LedgerGameTest",
+      "org.sosly.villagetale.entity.SmelterGameTest",
+      "org.sosly.villagetale.entity.VillagerHealthGameTest",
+      "org.sosly.villagetale.entity.VillagerProfessionGameTest",
+      "org.sosly.villagetale.entity.ai.navigation.ClimbingGameTest",
+      "org.sosly.villagetale.menu.ResidentMenuGameTest"
+    ]
+  }
+}

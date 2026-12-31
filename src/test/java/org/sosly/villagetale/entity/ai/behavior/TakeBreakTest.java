@@ -1,11 +1,9 @@
 package org.sosly.villagetale.entity.ai.behavior;
 
 import com.google.common.collect.ImmutableList;
-import java.lang.reflect.Field;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.Bootstrap;
@@ -17,8 +15,6 @@ import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.registries.RegistryObject;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,8 +34,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 class TakeBreakTest {
-    private static final List<RegistryObject<? extends MemoryModuleType<?>>> TEMPORARY_MEMORIES = new ArrayList<>();
-    private static List<RegistryObject<? extends MemoryModuleType<?>>> memories;
+    private static List<Supplier<? extends MemoryModuleType<?>>> memories;
     private final ServerLevel level = mock(ServerLevel.class);
     private final Villager villager = mock(Villager.class);
     private final IVillageZone zone = mock(IVillageZone.class);
@@ -47,29 +42,11 @@ class TakeBreakTest {
     private TakeBreak behavior;
 
     @BeforeAll
-    static void bootstrap() throws ReflectiveOperationException {
+    static void bootstrap() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
         memories = List.of(MemoryModuleTypes.LAST_BREAK, MemoryModuleTypes.BREAK_END, MemoryModuleTypes.BUSY,
                 MemoryModuleTypes.VILLAGE, MemoryModuleTypes.WORK_ZONE, MemoryModuleTypes.FOLLOWING_PLAYER);
-        Field value = RegistryObject.class.getDeclaredField("value");
-        value.setAccessible(true);
-        for (var memory : memories) {
-            if (!memory.isPresent()) {
-                value.set(memory, new MemoryModuleType<>(Optional.empty()));
-                TEMPORARY_MEMORIES.add(memory);
-            }
-        }
-    }
-
-    @AfterAll
-    static void clearRegistrations() throws ReflectiveOperationException {
-        Field value = RegistryObject.class.getDeclaredField("value");
-        value.setAccessible(true);
-        for (var memory : TEMPORARY_MEMORIES) {
-            value.set(memory, null);
-        }
-        TEMPORARY_MEMORIES.clear();
     }
 
     @BeforeEach

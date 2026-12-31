@@ -12,10 +12,10 @@ import org.sosly.villagetale.api.IZoneShape;
 import org.sosly.villagetale.api.ZoneSetting;
 
 public class MineEntrance extends AbstractZoneType {
-    public static final ResourceLocation ID = new ResourceLocation(VillageTale.MOD_ID, "mine_entrance");
-    public static final ResourceLocation Y_LEVEL = new ResourceLocation(VillageTale.MOD_ID, "y_level");
-    public static final ResourceLocation WOOD = new ResourceLocation(VillageTale.MOD_ID, "wood_species");
-    public static final ResourceLocation DIRECTION = new ResourceLocation(VillageTale.MOD_ID, "stair_direction");
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, "mine_entrance");
+    public static final ResourceLocation Y_LEVEL = ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, "y_level");
+    public static final ResourceLocation WOOD = ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, "wood_species");
+    public static final ResourceLocation DIRECTION = ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, "stair_direction");
     public static final List<Direction> DIRECTIONS = List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST);
     public static final List<String> WOODS = List.of("oak", "spruce", "birch", "jungle", "acacia", "dark_oak",
             "mangrove", "cherry", "bamboo", "crimson", "warped");

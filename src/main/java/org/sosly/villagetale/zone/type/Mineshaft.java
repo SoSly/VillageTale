@@ -8,8 +8,8 @@ import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.mine.MineLayout;
 
 public class Mineshaft extends AbstractZoneType {
-    public static final ResourceLocation ID = new ResourceLocation(VillageTale.MOD_ID, "mineshaft");
-    public static final ResourceLocation STANDARD = new ResourceLocation(VillageTale.MOD_ID, "mineshaft/chambers/standard");
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, "mineshaft");
+    public static final ResourceLocation STANDARD = ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, "mineshaft/chambers/standard");
     private ResourceLocation structure = STANDARD;
     private UUID entrance;
     private UUID parent;
@@ -103,7 +103,7 @@ public class Mineshaft extends AbstractZoneType {
 
     @Override
     public void deserializeNBT(CompoundTag tag) {
-        structure = new ResourceLocation(tag.getString("structure"));
+        structure = ResourceLocation.parse(tag.getString("structure"));
         entrance = tag.getUUID("entrance");
         parent = tag.getUUID("parent");
         sequence = tag.getInt("sequence");

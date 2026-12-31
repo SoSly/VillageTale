@@ -8,16 +8,17 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.sosly.villagetale.VillageTale;
-import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.api.IZoneShape;
 import org.sosly.villagetale.api.IZoneType;
+import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.network.packets.clientbound.ZoneBoundary;
 import org.sosly.villagetale.zone.Zone;
 import org.sosly.villagetale.zone.ZoneRegistry;
 
 public class Cylinder implements IZoneShape {
-    public static final ResourceLocation ID = new ResourceLocation(VillageTale.MOD_ID, "cylinder");
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, "cylinder");
 
     private BlockPos baseCenter;
     private int radius;
@@ -46,7 +47,8 @@ public class Cylinder implements IZoneShape {
 
     @Override
     public AABB getBounds() {
-        return new AABB(baseCenter.offset(-radius, 0, -radius), baseCenter.offset(radius + 1, height, radius + 1));
+        return new AABB(Vec3.atLowerCornerOf(baseCenter.offset(-radius, 0, -radius)),
+                Vec3.atLowerCornerOf(baseCenter.offset(radius + 1, height, radius + 1)));
     }
 
     @Override

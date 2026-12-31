@@ -3,10 +3,10 @@ package org.sosly.villagetale.data;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.block.Block;
-import net.minecraftforge.registries.ForgeRegistries;
 import org.sosly.villagetale.api.IRecipeManager;
 import org.sosly.villagetale.data.loaders.RecipeBlocksDataLoader;
 import org.sosly.villagetale.data.matchers.ItemOrTagMatcher;
@@ -19,7 +19,7 @@ public class RecipeManager implements IRecipeManager {
     }
 
     private String getRecipeTypeId(Recipe<?> recipe) {
-        ResourceLocation recipeTypeLocation = ForgeRegistries.RECIPE_TYPES.getKey(recipe.getType());
+        ResourceLocation recipeTypeLocation = BuiltInRegistries.RECIPE_TYPE.getKey(recipe.getType());
         return recipeTypeLocation != null ? recipeTypeLocation.toString() : recipe.getType().toString();
     }
 

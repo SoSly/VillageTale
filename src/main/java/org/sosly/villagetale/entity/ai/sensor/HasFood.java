@@ -1,6 +1,9 @@
 package org.sosly.villagetale.entity.ai.sensor;
 
 import com.google.common.collect.ImmutableSet;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.item.ItemStack;
@@ -10,9 +13,6 @@ import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.entity.ai.StorageSearch;
 import org.sosly.villagetale.helper.ItemMatcher;
-
-import java.util.List;
-import java.util.Set;
 
 public class HasFood extends VillagerSensor {
 
@@ -64,7 +64,7 @@ public class HasFood extends VillagerSensor {
     private boolean hasFood(Villager villager) {
         for (int i = 0; i < villager.getInventory().getContainerSize(); i++) {
             ItemStack stack = villager.getInventory().getItem(i);
-            if (!stack.isEmpty() && stack.isEdible()) {
+            if (!stack.isEmpty() && stack.has(DataComponents.FOOD)) {
                 return true;
             }
         }

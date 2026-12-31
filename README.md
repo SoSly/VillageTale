@@ -2,9 +2,9 @@
 
 [![Discord](https://img.shields.io/discord/1426270854786060320?logo=discord&color=7289da&label=Discord)](https://discord.gg/HDTmTS6G)
 [![Build & Test](https://github.com/SoSly/VillageTale/actions/workflows/build-and-test.yaml/badge.svg)](https://github.com/SoSly/VillageTale/actions/workflows/build-and-test.yaml)
-![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1-green)
-[![NeoForge](https://img.shields.io/badge/NeoForge-47.1.100-orange)](https://neoforged.net/)
-[![Forge](https://img.shields.io/badge/Forge-47.4.10-lightgray)](https://files.minecraftforge.net/net/minecraftforge/forge/)
+![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1-green)
+[![NeoForge](https://img.shields.io/badge/NeoForge-21.1.269-orange)](https://neoforged.net/)
+[![Fabric](https://img.shields.io/badge/Fabric-0.20.1-lightgray)](https://fabricmc.net/)
 [![License](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 ![Version](https://img.shields.io/github/v/release/SoSly/VillageTale?include_prereleases&color=yellow)
 
@@ -24,8 +24,12 @@ Build a Town Hall, craft a Ledger, and start recruiting vanilla villagers into y
 Your villagers aren't machines. They wake up hungry, eat breakfast, work through the day, and take evening breaks to socialize before bed. Teach crafters new recipes and watch them produce what your village needs, as long as they have the materials and aren't too hungry to work.
 
 ## Requirements
-- **Minecraft:** 1.20.1
-- **NeoForge:** 47.1.100 or higher
+VillageTale requires Minecraft Java Edition 1.21.1 and Java 21. Choose the JAR that matches your loader:
+
+- **NeoForge:** [NeoForge](https://neoforged.net/) 21.1.269 or later in the 21.1 series.
+- **Fabric:** [Fabric Loader](https://fabricmc.net/) 0.20.1 or later and [Fabric API](https://modrinth.com/mod/fabric-api) 0.116.19+1.21.1 or later for Minecraft 1.21.1.
+
+For multiplayer, install VillageTale with the same loader on the server and every client.
 
 ## Development
 

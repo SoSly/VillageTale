@@ -10,7 +10,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.network.NetworkHooks;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.entity.ai.behavior.VillagerBehavior;
 import org.sosly.villagetale.entity.ai.sensor.IsHungry;
@@ -34,7 +33,7 @@ public final class ConversationMenu extends ResidentMenu {
         if (teaching) {
             VillagerRecipesSync.sendToPlayer(resident, player);
         }
-        NetworkHooks.openScreen(player, new SimpleMenuProvider((id, inventory, user) ->
+        MenuOpening.open(player, new SimpleMenuProvider((id, inventory, user) ->
                 new ConversationMenu(id, resident, resident.getId(), teaching, stations), message), buffer -> {
             buffer.writeVarInt(resident.getId());
             buffer.writeBoolean(teaching);

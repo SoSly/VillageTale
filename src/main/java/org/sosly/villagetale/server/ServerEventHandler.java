@@ -1,39 +1,35 @@
 package org.sosly.villagetale.server;
 
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import org.sosly.villagetale.VillageTale;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import org.sosly.villagetale.event.VillageMaintenanceHandler;
+import org.sosly.villagetale.event.VillagerInteractionHandler;
 import org.sosly.villagetale.helper.LedgerSession;
 
-@Mod.EventBusSubscriber(modid = VillageTale.MOD_ID)
-public class ServerEventHandler {
+public final class ServerEventHandler {
+    private ServerEventHandler() {}
 
-    @SubscribeEvent
-    public static void onPlayerLogout(PlayerLoggedOutEvent event) {
-        LedgerSession.close(event.getEntity().getUUID());
+    public static void onPlayerLogout(Player player) {
+        LedgerSession.close(player.getUUID());
+        VillagerInteractionHandler.onPlayerLogout(player);
     }
 
-    @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player) {
-            LedgerSession.tick(player);
-        }
+    public static void onServerTick(MinecraftServer server) {
+        VillagerInteractionHandler.onServerTick(server);
+        VillageMaintenanceHandler.onServerTick(server);
     }
 
-    @SubscribeEvent
-    public static void onPlayerInteract(PlayerInteractEvent event) {
-        if (event.getLevel().isClientSide) {
-            return;
-        }
+    public static boolean surveying(Player player) {
+        return !player.level().isClientSide && LedgerSession.surveying(player.getUUID());
+    }
 
-        if (LedgerSession.surveying(event.getEntity().getUUID())) {
-            event.setCanceled(true);
-            event.setCancellationResult(InteractionResult.CONSUME);
+    public static InteractionResult interact(Player player, InteractionHand hand, Entity target) {
+        if (surveying(player)) {
+            return InteractionResult.CONSUME;
         }
+        return VillagerInteractionHandler.onEntityInteract(player, hand, target);
     }
 }

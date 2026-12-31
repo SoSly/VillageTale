@@ -1,5 +1,7 @@
 package org.sosly.villagetale.gui.components;
 
+import java.util.function.BiFunction;
+import javax.annotation.Nullable;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
@@ -7,13 +9,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
 
-import javax.annotation.Nullable;
-import java.util.function.BiFunction;
-
-@OnlyIn(Dist.CLIENT)
 public class NoShadowEditBox extends EditBox {
     private final Font font;
     private int frame;
@@ -41,9 +37,7 @@ public class NoShadowEditBox extends EditBox {
         this.setValue(pMessage.toString());
     }
 
-    @Override
     public void tick() {
-        super.tick();
         ++this.frame;
     }
 

@@ -6,8 +6,6 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.eventbus.api.EventPriority;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.sosly.villagetale.data.LivingEntityFoodData;
@@ -29,7 +27,6 @@ class VillagerBehaviorTest {
     static void bootstrapMinecraft() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
-        MinecraftForge.EVENT_BUS.start();
     }
 
     @Test
@@ -45,7 +42,7 @@ class VillagerBehaviorTest {
         VillagerBehavior behavior = new VillagerBehavior("test", Map.of()) { };
 
         Consumer<VillagerActivityEvent> listener = VillagerEventLogHandler::record;
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, VillagerActivityEvent.class, listener);
+        VillagerActivityEvent.register(listener);
         try {
             behavior.start(null, villager, 1L);
             behavior.recordItemTransfer(villager, 3);
@@ -55,7 +52,7 @@ class VillagerBehaviorTest {
             behavior.start(null, villager, 5L);
             behavior.stop(null, villager, 6L);
         } finally {
-            MinecraftForge.EVENT_BUS.unregister(listener);
+            VillagerActivityEvent.unregister(listener);
         }
 
         List<VillagerActivity> snapshot = log.newestFirst(10);

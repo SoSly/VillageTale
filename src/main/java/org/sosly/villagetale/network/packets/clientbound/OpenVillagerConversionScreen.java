@@ -3,17 +3,20 @@ package org.sosly.villagetale.network.packets.clientbound;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.NetworkEvent;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.gui.VillagerConversionScreen;
 import org.sosly.villagetale.network.BasePacket;
-import org.sosly.villagetale.network.ClientPacketHandler;
-import org.sosly.villagetale.network.NetworkHandler;
+import org.sosly.villagetale.network.PacketTransport;
 
-import java.util.function.Supplier;
 
 public class OpenVillagerConversionScreen extends BasePacket {
+    public static final Type<OpenVillagerConversionScreen> TYPE = packetType("open_villager_conversion_screen");
+
+    @Override
+    public Type<OpenVillagerConversionScreen> type() {
+        return TYPE;
+    }
+
     private final int villagerEntityId;
 
     private OpenVillagerConversionScreen(int villagerEntityId) {
@@ -22,7 +25,7 @@ public class OpenVillagerConversionScreen extends BasePacket {
 
     public static void send(ServerPlayer player, int villagerEntityId) {
         OpenVillagerConversionScreen packet = new OpenVillagerConversionScreen(villagerEntityId);
-        NetworkHandler.CHANNEL.sendTo(packet, player.connection.connection, NetworkDirection.PLAY_TO_CLIENT);
+        PacketTransport.send(player, packet);
     }
 
     public static void encode(OpenVillagerConversionScreen msg, FriendlyByteBuf buffer) {
@@ -44,8 +47,10 @@ public class OpenVillagerConversionScreen extends BasePacket {
         return msg;
     }
 
-    public static void handle(OpenVillagerConversionScreen msg, Supplier<NetworkEvent.Context> ctx) {
-        ClientPacketHandler.enqueue(msg, ctx.get(), () -> Client.handle(msg));
+    public static void handle(OpenVillagerConversionScreen msg) {
+        if (msg.isMessageValid()) {
+            Client.handle(msg);
+        }
     }
 
     private static class Client {

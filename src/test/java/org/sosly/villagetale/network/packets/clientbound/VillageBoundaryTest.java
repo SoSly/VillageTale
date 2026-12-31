@@ -4,7 +4,6 @@ import io.netty.buffer.Unpooled;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -12,21 +11,16 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.NetworkEvent;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.sosly.villagetale.client.BoundaryDataStorage;
 import org.sosly.villagetale.data.VillageBoundaryData;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class VillageBoundaryTest {
@@ -69,21 +63,13 @@ class VillageBoundaryTest {
             buffer.release();
         }
 
-        NetworkEvent.Context context = mock(NetworkEvent.Context.class);
-        when(context.getDirection()).thenReturn(NetworkDirection.PLAY_TO_CLIENT);
-        when(context.enqueueWork(any())).thenReturn(CompletableFuture.completedFuture(null));
-        VillageBoundary.handle(packet, () -> context);
-        verify(context).setPacketHandled(true);
-        ArgumentCaptor<Runnable> work = ArgumentCaptor.forClass(Runnable.class);
-        verify(context).enqueueWork(work.capture());
-
         BoundaryDataStorage storage = BoundaryDataStorage.getInstance();
         try (MockedStatic<Minecraft> client = mockStatic(Minecraft.class)) {
             Minecraft minecraft = mock(Minecraft.class);
             client.when(Minecraft::getInstance).thenReturn(minecraft);
             minecraft.level = mock(ClientLevel.class);
             when(minecraft.level.dimension()).thenReturn(Level.OVERWORLD);
-            work.getValue().run();
+            VillageBoundary.handle(packet);
 
             VillageBoundaryData data = storage.getDimensionData(Level.OVERWORLD).getVillages().get(id);
             assertEquals(center, data.getCenterChunk());

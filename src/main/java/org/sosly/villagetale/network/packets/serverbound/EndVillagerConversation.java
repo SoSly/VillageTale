@@ -1,24 +1,29 @@
 package org.sosly.villagetale.network.packets.serverbound;
 
-import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkEvent;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.event.VillagerInteractionHandler;
 import org.sosly.villagetale.network.BasePacket;
-import org.sosly.villagetale.network.NetworkHandler;
-import org.sosly.villagetale.network.ServerPacketHandler;
+import org.sosly.villagetale.network.PacketTransport;
 
 public class EndVillagerConversation extends BasePacket {
+    public static final Type<EndVillagerConversation> TYPE = packetType("end_villager_conversation");
+
+    @Override
+    public Type<EndVillagerConversation> type() {
+        return TYPE;
+    }
+
     private final int villagerEntityId;
 
     private EndVillagerConversation(int villagerEntityId) {
         this.villagerEntityId = villagerEntityId;
+        messageIsValid = villagerEntityId != -1;
     }
 
     public static void send(int villagerEntityId) {
-        NetworkHandler.CHANNEL.sendToServer(new EndVillagerConversation(villagerEntityId));
+        PacketTransport.sendToServer(new EndVillagerConversation(villagerEntityId));
     }
 
     public static void encode(EndVillagerConversation msg, FriendlyByteBuf buffer) {
@@ -36,17 +41,12 @@ public class EndVillagerConversation extends BasePacket {
         }
     }
 
-    public static void handle(EndVillagerConversation msg, Supplier<NetworkEvent.Context> ctx) {
-        NetworkEvent.Context context = ctx.get();
-        if (!ServerPacketHandler.validateBasics(msg, context)) {
+    public static void handle(EndVillagerConversation msg, ServerPlayer player) {
+        if (!msg.isMessageValid()) {
             return;
         }
-
-        context.enqueueWork(() -> {
-            ServerPlayer player = context.getSender();
-            if (player != null) {
-                VillagerInteractionHandler.endConversation(player, msg.villagerEntityId);
-            }
-        });
+        if (player != null) {
+            VillagerInteractionHandler.endConversation(player, msg.villagerEntityId);
+        }
     }
 }

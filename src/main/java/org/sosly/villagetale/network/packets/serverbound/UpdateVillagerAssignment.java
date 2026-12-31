@@ -1,28 +1,32 @@
 package org.sosly.villagetale.network.packets.serverbound;
 
 import java.util.UUID;
-import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraftforge.network.NetworkEvent;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.data.Resident;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.LedgerAccess;
 import org.sosly.villagetale.network.BasePacket;
-import org.sosly.villagetale.network.NetworkHandler;
-import org.sosly.villagetale.network.ServerPacketHandler;
+import org.sosly.villagetale.network.PacketTransport;
 import org.sosly.villagetale.network.packets.clientbound.SyncVillageCapability;
 import org.sosly.villagetale.profession.ProfessionRegistry;
 import org.sosly.villagetale.zone.type.Home;
 import org.sosly.villagetale.zone.type.Mineshaft;
 
 public class UpdateVillagerAssignment extends BasePacket {
+    public static final Type<UpdateVillagerAssignment> TYPE = packetType("update_villager_assignment");
+
+    @Override
+    public Type<UpdateVillagerAssignment> type() {
+        return TYPE;
+    }
+
     public enum Field { PROFESSION, HOME, WORKPLACE }
 
     private final UUID villageId;
@@ -41,11 +45,11 @@ public class UpdateVillagerAssignment extends BasePacket {
     }
 
     public static void profession(UUID village, UUID resident, ResourceLocation profession) {
-        NetworkHandler.CHANNEL.sendToServer(new UpdateVillagerAssignment(village, resident, Field.PROFESSION, profession, null));
+        PacketTransport.sendToServer(new UpdateVillagerAssignment(village, resident, Field.PROFESSION, profession, null));
     }
 
     public static void assign(UUID village, UUID resident, Field field, @Nullable UUID zone) {
-        NetworkHandler.CHANNEL.sendToServer(new UpdateVillagerAssignment(village, resident, field, null, zone));
+        PacketTransport.sendToServer(new UpdateVillagerAssignment(village, resident, field, null, zone));
     }
 
     public static void encode(UpdateVillagerAssignment msg, FriendlyByteBuf buffer) {
@@ -55,7 +59,7 @@ public class UpdateVillagerAssignment extends BasePacket {
         if (msg.field == Field.PROFESSION) {
             buffer.writeResourceLocation(msg.profession);
         } else {
-            buffer.writeNullable(msg.zone, FriendlyByteBuf::writeUUID);
+            buffer.writeNullable(msg.zone, (out, id) -> out.writeUUID(id));
         }
     }
 
@@ -66,32 +70,28 @@ public class UpdateVillagerAssignment extends BasePacket {
         if (field == Field.PROFESSION) {
             return new UpdateVillagerAssignment(village, resident, field, buffer.readResourceLocation(), null);
         }
-        return new UpdateVillagerAssignment(village, resident, field, null, buffer.readNullable(FriendlyByteBuf::readUUID));
+        return new UpdateVillagerAssignment(village, resident, field, null, buffer.readNullable(in -> in.readUUID()));
     }
 
-    public static void handle(UpdateVillagerAssignment msg, Supplier<NetworkEvent.Context> ctx) {
-        NetworkEvent.Context context = ctx.get();
-        if (!ServerPacketHandler.validateBasics(msg, context)) {
+    public static void handle(UpdateVillagerAssignment msg, ServerPlayer player) {
+        if (!msg.isMessageValid()) {
             return;
         }
-        context.enqueueWork(() -> {
-            ServerPlayer player = context.getSender();
-            if (player == null) {
-                return;
-            }
-            IVillageCapability village = LedgerAccess.resolve(player, msg.villageId);
-            if (village == null) {
-                return;
-            }
-            Entity entity = player.serverLevel().getEntity(msg.residentId);
-            Resident update = msg.validate(village);
-            if (update == null || entity != null && !msg.isMember(entity)) {
-                player.sendSystemMessage(Component.translatable("villagetale.ledger.invalid_assignment"));
-                SyncVillageCapability.send(player, village);
-            } else {
-                village.putResident(update);
-            }
-        });
+        if (player == null) {
+            return;
+        }
+        IVillageCapability village = LedgerAccess.resolve(player, msg.villageId);
+        if (village == null) {
+            return;
+        }
+        Entity entity = player.serverLevel().getEntity(msg.residentId);
+        Resident update = msg.validate(village);
+        if (update == null || entity != null && !msg.isMember(entity)) {
+            player.sendSystemMessage(Component.translatable("villagetale.ledger.invalid_assignment"));
+            SyncVillageCapability.send(player, village);
+        } else {
+            village.putResident(update);
+        }
     }
 
     private boolean isMember(Entity entity) {

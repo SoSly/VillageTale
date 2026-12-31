@@ -64,7 +64,7 @@ public class VillagerService {
     }
 
     public static Result assignVillage(ServerLevel level, Villager villager, UUID villageId) {
-        IVillagesCapability villages = level.getCapability(Capabilities.VILLAGES_CAPABILITY).orElse(null);
+        IVillagesCapability villages = Capabilities.villages(level).orElse(null);
         if (villages == null) {
             return Result.failure(Component.translatable(
                     String.format("%s.command.villager.capability_not_found", VillageTale.MOD_ID)));
@@ -72,7 +72,7 @@ public class VillagerService {
 
         VillageInfo village = villages.getVillageById(villageId);
         if (village == null) {
-            return Result.failure(Component.translatable(
+            return Result.failure(Component.translatableEscape(
                     String.format("%s.command.villager.village_not_found", VillageTale.MOD_ID), villageId));
         }
 
@@ -82,7 +82,7 @@ public class VillagerService {
     }
 
     public static Result assignVillage(ServerLevel level, Collection<? extends Entity> entities, UUID villageId) {
-        IVillagesCapability villages = level.getCapability(Capabilities.VILLAGES_CAPABILITY).orElse(null);
+        IVillagesCapability villages = Capabilities.villages(level).orElse(null);
         if (villages == null) {
             return Result.failure(Component.translatable(
                     String.format("%s.command.villager.capability_not_found", VillageTale.MOD_ID)));
@@ -90,7 +90,7 @@ public class VillagerService {
 
         VillageInfo village = villages.getVillageById(villageId);
         if (village == null) {
-            return Result.failure(Component.translatable(
+            return Result.failure(Component.translatableEscape(
                     String.format("%s.command.villager.village_not_found", VillageTale.MOD_ID), villageId));
         }
 
@@ -143,20 +143,20 @@ public class VillagerService {
     public static Result setProfession(Villager villager, ResourceLocation professionId) {
         Optional<IProfession> professionOpt = ProfessionRegistry.INSTANCE.getProfession(professionId);
         if (professionOpt.isEmpty()) {
-            return Result.failure(Component.translatable(
+            return Result.failure(Component.translatableEscape(
                     String.format("%s.command.villager.unknown_profession", VillageTale.MOD_ID), professionId));
         }
 
         IProfession profession = professionOpt.get();
         villager.setProfession(profession.getID());
-        return Result.success(Component.translatable(
+        return Result.success(Component.translatableEscape(
                 String.format("%s.command.villager.profession_set", VillageTale.MOD_ID), 1, professionId));
     }
 
     public static Result setProfession(Collection<? extends Entity> entities, ResourceLocation professionId) {
         Optional<IProfession> professionOpt = ProfessionRegistry.INSTANCE.getProfession(professionId);
         if (professionOpt.isEmpty()) {
-            return Result.failure(Component.translatable(
+            return Result.failure(Component.translatableEscape(
                     String.format("%s.command.villager.unknown_profession", VillageTale.MOD_ID), professionId));
         }
 
@@ -175,7 +175,7 @@ public class VillagerService {
                     String.format("%s.command.villager.no_villagers", VillageTale.MOD_ID)));
         }
 
-        return Result.success(Component.translatable(
+        return Result.success(Component.translatableEscape(
                 String.format("%s.command.villager.profession_set", VillageTale.MOD_ID), changedCount, professionId));
     }
 
@@ -250,7 +250,7 @@ public class VillagerService {
 
         Optional<UUID> villageId = villager.getVillage();
         if (villageId.isPresent()) {
-            IVillagesCapability villages = level.getCapability(Capabilities.VILLAGES_CAPABILITY).orElse(null);
+            IVillagesCapability villages = Capabilities.villages(level).orElse(null);
             if (villages != null) {
                 VillageInfo village = villages.getVillageById(villageId.get());
                 if (village != null) {
@@ -359,11 +359,11 @@ public class VillagerService {
         });
 
         IProfession profession = villager.getProfession();
-        if (!profession.getID().equals(new ResourceLocation("villagetale", "commoner"))) {
+        if (!profession.getID().equals(ResourceLocation.fromNamespaceAndPath("villagetale", "commoner"))) {
             sender.accept(Component.literal(""));
             sender.accept(Component.literal("--- Profession Memories ---"));
 
-            if (profession.getID().equals(new ResourceLocation("villagetale", "farmer"))) {
+            if (profession.getID().equals(ResourceLocation.fromNamespaceAndPath("villagetale", "farmer"))) {
                 villager.getBrain().getMemory(MemoryModuleTypes.NEAREST_TILLABLE_SOIL.get()).ifPresent(pos -> {
                     sender.accept(Component.literal(String.format("Nearest Tillable Soil: %d, %d, %d",
                             pos.getX(), pos.getY(), pos.getZ())));
@@ -380,9 +380,9 @@ public class VillagerService {
                 });
             }
 
-            if (profession.getID().equals(new ResourceLocation("villagetale", "cook"))) {
+            if (profession.getID().equals(ResourceLocation.fromNamespaceAndPath("villagetale", "cook"))) {
                 villager.getBrain().getMemory(MemoryModuleTypes.CURRENT_RECIPE.get()).ifPresent(order -> {
-                    sender.accept(Component.literal(String.format("Current Recipe: %s", order.recipe().getId())));
+                    sender.accept(Component.literal(String.format("Current Recipe: %s", order.recipeId())));
                 });
 
                 villager.getBrain().getMemory(MemoryModuleTypes.NEAREST_WORKSTATION.get()).ifPresent(pos -> {
@@ -391,7 +391,7 @@ public class VillagerService {
                 });
             }
 
-            if (profession.getID().equals(new ResourceLocation("villagetale", "lumberjack"))) {
+            if (profession.getID().equals(ResourceLocation.fromNamespaceAndPath("villagetale", "lumberjack"))) {
                 villager.getBrain().getMemory(MemoryModuleTypes.NEAREST_TREE.get()).ifPresent(tree -> {
                     BlockPos base = tree.getBase();
                     sender.accept(Component.literal(String.format("Nearest Tree: %d, %d, %d",

@@ -18,7 +18,7 @@ import org.sosly.villagetale.entity.ai.SensorTypes;
 import org.sosly.villagetale.entity.ai.behavior.CatchFish;
 
 public class Fisher extends AbstractProfession {
-    public static final ResourceLocation ID = new ResourceLocation(VillageTale.MOD_ID, "fisher");
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, "fisher");
 
     public Fisher() {
         super(ID);

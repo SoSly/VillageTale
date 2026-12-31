@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -83,7 +84,7 @@ final class GoalRegister {
                 back(sheet);
             }, (graphics, hover) -> {
                 String label = saveLabel();
-                int labelWidth = sheet.getMinecraft().font.width(label);
+                int labelWidth = Minecraft.getInstance().font.width(label);
                 int width = Math.min(76, labelWidth);
                 save.tip = labelWidth > width;
                 LedgerArt.sprite(graphics, RIGHT - width - 15, HEADER + 4, 100, 130, 9, 8);

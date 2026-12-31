@@ -32,7 +32,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 class GoalRegisterTest {
-    private final ResourceLocation bread = new ResourceLocation("minecraft:bread");
+    private final ResourceLocation bread = ResourceLocation.parse("minecraft:bread");
     private final UUID id = UUID.randomUUID();
     private final VillageCapability village = new VillageCapability();
     private final GoalRegister goals = new GoalRegister();
@@ -90,8 +90,8 @@ class GoalRegisterTest {
         assertEquals("32", sheet.search("golden carrot").get(0).getValue());
         try (var packets = mockStatic(UpdateProductionGoals.class)) {
             sheet.header().onPress();
-            packets.verify(() -> UpdateProductionGoals.add(id, Map.of(new ResourceLocation("minecraft:golden_carrot"), 32,
-                    new ResourceLocation("minecraft:golden_boots"), 0)));
+            packets.verify(() -> UpdateProductionGoals.add(id, Map.of(ResourceLocation.parse("minecraft:golden_carrot"), 32,
+                    ResourceLocation.parse("minecraft:golden_boots"), 0)));
         }
         assertFalse(goals.adding());
     }

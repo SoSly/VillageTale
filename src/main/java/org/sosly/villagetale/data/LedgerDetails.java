@@ -79,7 +79,7 @@ public record LedgerDetails(VillageInfo info, ResourceLocation dimension, Compou
 
     public List<ResourceLocation> choices(UUID zone, String key) {
         return zones.getCompound(zone.toString()).getList(key, Tag.TAG_STRING).stream()
-                .map(Tag::getAsString).map(ResourceLocation::new).toList();
+                .map(Tag::getAsString).map(ResourceLocation::parse).toList();
     }
 
     public CompoundTag serializeNBT() {
@@ -90,6 +90,6 @@ public record LedgerDetails(VillageInfo info, ResourceLocation dimension, Compou
     }
 
     public static LedgerDetails deserializeNBT(CompoundTag tag) {
-        return new LedgerDetails(VillageInfo.deserializeNBT(tag), new ResourceLocation(tag.getString("dimension")), tag.getCompound("details"));
+        return new LedgerDetails(VillageInfo.deserializeNBT(tag), ResourceLocation.parse(tag.getString("dimension")), tag.getCompound("details"));
     }
 }

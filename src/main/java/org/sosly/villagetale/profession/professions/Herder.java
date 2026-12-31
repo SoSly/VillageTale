@@ -18,9 +18,9 @@ import net.minecraft.world.item.Items;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.IWantedItem;
-import org.sosly.villagetale.data.matchers.ItemOrTagMatcher;
 import org.sosly.villagetale.data.WantedItem;
 import org.sosly.villagetale.data.loaders.EntityDataLoader;
+import org.sosly.villagetale.data.matchers.ItemOrTagMatcher;
 import org.sosly.villagetale.entity.Activities;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
@@ -34,7 +34,7 @@ import org.sosly.villagetale.helper.VillagesHelper;
 import org.sosly.villagetale.zone.type.Pen;
 
 public class Herder extends AbstractProfession {
-    public static final ResourceLocation ID = new ResourceLocation(VillageTale.MOD_ID, "herder");
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, "herder");
 
 
     public Herder() {

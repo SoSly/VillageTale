@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.item.ItemStack;
@@ -143,7 +144,7 @@ public class BuildBlock extends PhysicalWork {
             Block.getDrops(original, level, pos, entity, villager, held).forEach(villager::storeWorkOutput);
             original.spawnAfterBreak(level, pos, held, false);
         }
-        held.hurtAndBreak(1, villager, worker -> worker.broadcastBreakEvent(InteractionHand.MAIN_HAND));
+        held.hurtAndBreak(1, villager, EquipmentSlot.MAINHAND);
         ToolReplacements.afterUse(level, villager, held);
         applyWorkExhaustion(villager, WORK_EXHAUSTION);
         if (!succeeds(villager, CommonConfig.treeDifficultyMultiplier)) {

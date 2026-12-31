@@ -11,7 +11,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
-import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -24,8 +24,8 @@ class BoundaryOutlineTest {
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        when(mockConsumer.vertex(anyDouble(), anyDouble(), anyDouble())).thenReturn(mockConsumer);
-        when(mockConsumer.color(eq(1.0f), eq(0.0f), eq(0.0f), eq(1.0f))).thenReturn(mockConsumer);
+        when(mockConsumer.addVertex(anyFloat(), anyFloat(), anyFloat())).thenReturn(mockConsumer);
+        when(mockConsumer.setColor(eq(1.0f), eq(0.0f), eq(0.0f), eq(1.0f))).thenReturn(mockConsumer);
     }
 
     @Test
@@ -37,20 +37,19 @@ class BoundaryOutlineTest {
 
         outline.render(poseStack, mockConsumer, camera);
 
-        verify(mockConsumer, times(24)).vertex(anyDouble(), anyDouble(), anyDouble());
-        verify(mockConsumer, times(24)).color(1.0f, 0.0f, 0.0f, 1.0f);
-        verify(mockConsumer, times(24)).endVertex();
+        verify(mockConsumer, times(24)).addVertex(anyFloat(), anyFloat(), anyFloat());
+        verify(mockConsumer, times(24)).setColor(1.0f, 0.0f, 0.0f, 1.0f);
     }
 
     @Test
     void highlightDrawsOnlyTheTargetedPlaneRelativeToTheCamera() {
         BoundaryOutline outline = new BoundaryOutline(new AABB(10, 20, 30, 20, 30, 40), 1, 0, 0, 1);
         outline.renderFace(new PoseStack(), mockConsumer, new Vec3(12, 22, 32), Direction.WEST);
-        verify(mockConsumer, times(4)).vertex(anyDouble(), anyDouble(), anyDouble());
-        verify(mockConsumer).vertex(-2, -2, -2);
-        verify(mockConsumer).vertex(-2, -2, 8);
-        verify(mockConsumer).vertex(-2, 8, 8);
-        verify(mockConsumer).vertex(-2, 8, -2);
+        verify(mockConsumer, times(4)).addVertex(anyFloat(), anyFloat(), anyFloat());
+        verify(mockConsumer).addVertex(-2, -2, -2);
+        verify(mockConsumer).addVertex(-2, -2, 8);
+        verify(mockConsumer).addVertex(-2, 8, 8);
+        verify(mockConsumer).addVertex(-2, 8, -2);
     }
 
     @Test
@@ -60,13 +59,12 @@ class BoundaryOutlineTest {
         PoseStack poseStack = new PoseStack();
         Vec3 camera = new Vec3(5, 10, 15);
 
-        when(mockConsumer.color(eq(0.0f), eq(1.0f), eq(0.0f), eq(0.5f))).thenReturn(mockConsumer);
+        when(mockConsumer.setColor(eq(0.0f), eq(1.0f), eq(0.0f), eq(0.5f))).thenReturn(mockConsumer);
 
         outline.render(poseStack, mockConsumer, camera);
 
-        verify(mockConsumer, times(24)).vertex(anyDouble(), anyDouble(), anyDouble());
-        verify(mockConsumer, times(24)).color(0.0f, 1.0f, 0.0f, 0.5f);
-        verify(mockConsumer, times(24)).endVertex();
+        verify(mockConsumer, times(24)).addVertex(anyFloat(), anyFloat(), anyFloat());
+        verify(mockConsumer, times(24)).setColor(0.0f, 1.0f, 0.0f, 0.5f);
     }
 
     @Test
@@ -82,11 +80,11 @@ class BoundaryOutlineTest {
         PoseStack poseStack = new PoseStack();
         Vec3 camera = Vec3.ZERO;
 
-        when(mockConsumer.color(eq(red), eq(green), eq(blue), eq(alpha))).thenReturn(mockConsumer);
+        when(mockConsumer.setColor(eq(red), eq(green), eq(blue), eq(alpha))).thenReturn(mockConsumer);
 
         outline.render(poseStack, mockConsumer, camera);
 
-        verify(mockConsumer, times(24)).color(red, green, blue, alpha);
+        verify(mockConsumer, times(24)).setColor(red, green, blue, alpha);
     }
 
     @Test
@@ -96,23 +94,23 @@ class BoundaryOutlineTest {
         PoseStack poseStack = new PoseStack();
         Vec3 camera = Vec3.ZERO;
 
-        when(mockConsumer.color(eq(1.0f), eq(1.0f), eq(1.0f), eq(1.0f))).thenReturn(mockConsumer);
+        when(mockConsumer.setColor(eq(1.0f), eq(1.0f), eq(1.0f), eq(1.0f))).thenReturn(mockConsumer);
 
         outline.render(poseStack, mockConsumer, camera);
 
-        ArgumentCaptor<Double> xCaptor = ArgumentCaptor.forClass(Double.class);
-        ArgumentCaptor<Double> yCaptor = ArgumentCaptor.forClass(Double.class);
-        ArgumentCaptor<Double> zCaptor = ArgumentCaptor.forClass(Double.class);
+        ArgumentCaptor<Float> xCaptor = ArgumentCaptor.forClass(Float.class);
+        ArgumentCaptor<Float> yCaptor = ArgumentCaptor.forClass(Float.class);
+        ArgumentCaptor<Float> zCaptor = ArgumentCaptor.forClass(Float.class);
 
-        verify(mockConsumer, times(24)).vertex(xCaptor.capture(), yCaptor.capture(), zCaptor.capture());
+        verify(mockConsumer, times(24)).addVertex(xCaptor.capture(), yCaptor.capture(), zCaptor.capture());
 
-        for (Double x : xCaptor.getAllValues()) {
+        for (Float x : xCaptor.getAllValues()) {
             assert x >= 0.0 && x <= 10.0 : "X coordinate out of bounds: " + x;
         }
-        for (Double y : yCaptor.getAllValues()) {
+        for (Float y : yCaptor.getAllValues()) {
             assert y >= 0.0 && y <= 10.0 : "Y coordinate out of bounds: " + y;
         }
-        for (Double z : zCaptor.getAllValues()) {
+        for (Float z : zCaptor.getAllValues()) {
             assert z >= 0.0 && z <= 10.0 : "Z coordinate out of bounds: " + z;
         }
     }
@@ -129,10 +127,10 @@ class BoundaryOutlineTest {
         PoseStack poseStack = new PoseStack();
         Vec3 camera = Vec3.ZERO;
 
-        when(mockConsumer.color(eq(red), eq(green), eq(blue), eq(alpha))).thenReturn(mockConsumer);
+        when(mockConsumer.setColor(eq(red), eq(green), eq(blue), eq(alpha))).thenReturn(mockConsumer);
 
         outline.render(poseStack, mockConsumer, camera);
 
-        verify(mockConsumer, times(24)).color(red, green, blue, alpha);
+        verify(mockConsumer, times(24)).setColor(red, green, blue, alpha);
     }
 }

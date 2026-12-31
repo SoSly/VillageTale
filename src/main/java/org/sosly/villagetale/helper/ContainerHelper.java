@@ -1,5 +1,6 @@
 package org.sosly.villagetale.helper;
 
+import com.mojang.authlib.GameProfile;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -16,8 +17,6 @@ import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import com.mojang.authlib.GameProfile;
-import net.minecraftforge.common.util.FakePlayer;
 import org.sosly.villagetale.entity.VillagerInventory;
 
 public class ContainerHelper {
@@ -46,13 +45,13 @@ public class ContainerHelper {
         level.blockEvent(containerPos, level.getBlockState(containerPos).getBlock(), 1, 1);
 
         if (blockEntity instanceof RandomizableContainerBlockEntity container) {
-            FakePlayer fakePlayer = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "[VillageTale]"));
+            VillagePlayer fakePlayer = new VillagePlayer(level, new GameProfile(UUID.randomUUID(), "[VillageTale]"));
             container.startOpen(fakePlayer);
         }
     }
 
     public static void closeContainer(ServerLevel level, BlockPos containerPos) {
-        // Don't call this method - containers auto-close when FakePlayer isn't in world
+        // Don't call this method - containers auto-close when VillagePlayer isn't in world
         // ContainerOpenersCounter.recheckOpeners() finds no real players and closes automatically
         BlockEntity blockEntity = level.getBlockEntity(containerPos);
         if (!(blockEntity instanceof Container)) {
@@ -62,7 +61,7 @@ public class ContainerHelper {
         level.blockEvent(containerPos, level.getBlockState(containerPos).getBlock(), 1, 0);
 
         if (blockEntity instanceof RandomizableContainerBlockEntity container) {
-            FakePlayer fakePlayer = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "[VillageTale]"));
+            VillagePlayer fakePlayer = new VillagePlayer(level, new GameProfile(UUID.randomUUID(), "[VillageTale]"));
             container.stopOpen(fakePlayer);
         }
     }
@@ -156,7 +155,7 @@ public class ContainerHelper {
                 continue;
             }
 
-            if (!ItemStack.isSameItemSameTags(existingStack, itemToDeposit)) {
+            if (!ItemStack.isSameItemSameComponents(existingStack, itemToDeposit)) {
                 continue;
             }
 
@@ -189,7 +188,7 @@ public class ContainerHelper {
 
             if (existingStack.isEmpty()) {
                 return true;
-            } else if (ItemStack.isSameItemSameTags(existingStack, itemToCheck)) {
+            } else if (ItemStack.isSameItemSameComponents(existingStack, itemToCheck)) {
                 int spaceAvailable = existingStack.getMaxStackSize() - existingStack.getCount();
                 if (spaceAvailable > 0) {
                     return true;
@@ -252,7 +251,7 @@ public class ContainerHelper {
                 continue;
             }
 
-            int keep = reserved > 0 && ItemStack.isSameItemSameTags(stack, cargo) ? Math.min(stack.getCount(), reserved) : 0;
+            int keep = reserved > 0 && ItemStack.isSameItemSameComponents(stack, cargo) ? Math.min(stack.getCount(), reserved) : 0;
             reserved -= keep;
             int deposited = depositItemToContainer(level, containerPos, stack, Math.min(wantedAmount, stack.getCount() - keep));
             if (deposited <= 0) {
@@ -285,7 +284,7 @@ public class ContainerHelper {
 
         ItemStack existingStack = container.getItem(slot);
         if (!existingStack.isEmpty()) {
-            if (!ItemStack.isSameItemSameTags(existingStack, item)) {
+            if (!ItemStack.isSameItemSameComponents(existingStack, item)) {
                 return 0;
             }
 

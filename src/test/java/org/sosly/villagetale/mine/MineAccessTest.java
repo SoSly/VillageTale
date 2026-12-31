@@ -39,7 +39,7 @@ class MineAccessTest {
         BlockPos landing = new BlockPos(14, MineLayout.HEIGHT, 7);
         MineAccess access = new MineAccess(terrain, MineLayout.bounds(BlockPos.ZERO), landing);
         terrain.blocks.put(landing, Blocks.GRASS_BLOCK.defaultBlockState());
-        terrain.blocks.put(landing.above(), Blocks.GRASS.defaultBlockState());
+        terrain.blocks.put(landing.above(), Blocks.SHORT_GRASS.defaultBlockState());
         assertTrue(access.approaches(landing.above()).contains(landing.above()));
     }
 

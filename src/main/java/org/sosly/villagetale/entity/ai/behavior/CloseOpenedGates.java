@@ -1,7 +1,12 @@
 package org.sosly.villagetale.entity.ai.behavior;
 
+import java.util.Iterator;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.behavior.BehaviorControl;
@@ -9,14 +14,8 @@ import net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraftforge.common.Tags;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.event.VillagerActivityEvent;
-
-import java.util.Iterator;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
 
 public class CloseOpenedGates {
     private static final double MIN_DISTANCE_TO_CLOSE = 2.0D;
@@ -54,7 +53,7 @@ public class CloseOpenedGates {
                         }
                         
                         BlockState blockstate = level.getBlockState(blockpos);
-                        if (!blockstate.is(Tags.Blocks.FENCE_GATES)) {
+                        if (!blockstate.is(BlockTags.FENCE_GATES)) {
                             iterator.remove();
                         } else if (!blockstate.getValue(BlockStateProperties.OPEN)) {
                             iterator.remove();

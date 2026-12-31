@@ -1,18 +1,17 @@
 package org.sosly.villagetale.entity.ai.goal;
 
-import net.minecraft.world.entity.Entity;
+import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import org.sosly.villagetale.entity.Villager;
-
-import java.util.EnumSet;
 
 public class FollowWhenLeashed extends Goal {
     private static final double FOLLOW_DISTANCE_MIN = 2.0;
@@ -74,15 +73,15 @@ public class FollowWhenLeashed extends Goal {
     @Override
     public void start() {
         this.timeToRecalcPath = 0;
-        this.oldWaterCost = animal.getPathfindingMalus(BlockPathTypes.WATER);
-        animal.setPathfindingMalus(BlockPathTypes.WATER, 0.0F);
+        this.oldWaterCost = animal.getPathfindingMalus(PathType.WATER);
+        animal.setPathfindingMalus(PathType.WATER, 0.0F);
     }
     
     @Override
     public void stop() {
         this.leashHolder = null;
         this.navigation.stop();
-        animal.setPathfindingMalus(BlockPathTypes.WATER, oldWaterCost);
+        animal.setPathfindingMalus(PathType.WATER, oldWaterCost);
     }
     
     @Override
@@ -134,8 +133,8 @@ public class FollowWhenLeashed extends Goal {
     
     private boolean canTeleportTo(int x, int y, int z) {
         BlockPos.MutableBlockPos mutablePos = new BlockPos.MutableBlockPos(x, y, z);
-        var pathTypes = WalkNodeEvaluator.getBlockPathTypeStatic(level, mutablePos);
-        if (pathTypes != BlockPathTypes.WALKABLE) {
+        var pathTypes = WalkNodeEvaluator.getPathTypeStatic(animal, mutablePos);
+        if (pathTypes != PathType.WALKABLE) {
             return false;
         }
         

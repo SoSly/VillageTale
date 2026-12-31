@@ -24,10 +24,10 @@ public class EntityTypeOrTagMatcher {
         for (JsonElement element : array) {
             String value = element.getAsString();
             if (value.startsWith("#")) {
-                ResourceLocation tagId = new ResourceLocation(value.substring(1));
+                ResourceLocation tagId = ResourceLocation.parse(value.substring(1));
                 tags.add(TagKey.create(BuiltInRegistries.ENTITY_TYPE.key(), tagId));
             } else {
-                ResourceLocation entityTypeId = new ResourceLocation(value);
+                ResourceLocation entityTypeId = ResourceLocation.parse(value);
                 EntityType<?> entityType = BuiltInRegistries.ENTITY_TYPE.get(entityTypeId);
                 if (entityType != null) {
                     entityTypes.add(entityType);

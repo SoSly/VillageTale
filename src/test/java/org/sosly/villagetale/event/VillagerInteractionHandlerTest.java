@@ -2,7 +2,6 @@ package org.sosly.villagetale.event;
 
 import io.netty.buffer.Unpooled;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import net.minecraft.SharedConstants;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.Bootstrap;
@@ -13,10 +12,6 @@ import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent;
-import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.NetworkEvent;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,7 +20,6 @@ import org.sosly.villagetale.network.packets.serverbound.EndVillagerConversation
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -116,7 +110,7 @@ class VillagerInteractionHandlerTest {
         verify(navigation).stop();
 
         clearInvocations(navigation);
-        VillagerInteractionHandler.onPlayerLogout(new PlayerLoggedOutEvent(player));
+        VillagerInteractionHandler.onPlayerLogout(player);
         tick();
         verifyNoInteractions(navigation);
     }
@@ -132,22 +126,14 @@ class VillagerInteractionHandlerTest {
     }
 
     private void tick() {
-        VillagerInteractionHandler.onServerTick(new TickEvent.ServerTickEvent(TickEvent.Phase.END, () -> true, server));
+        VillagerInteractionHandler.onServerTick(server);
     }
 
     private void closeThroughPacket(ServerPlayer player, int villagerEntityId) {
-        NetworkEvent.Context context = mock(NetworkEvent.Context.class);
-        when(context.getSender()).thenReturn(player);
-        when(context.getDirection()).thenReturn(NetworkDirection.PLAY_TO_SERVER);
-        when(context.enqueueWork(any(Runnable.class))).thenAnswer(invocation -> {
-            invocation.getArgument(0, Runnable.class).run();
-            return CompletableFuture.completedFuture(null);
-        });
-
         FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
         try {
             buffer.writeInt(villagerEntityId);
-            EndVillagerConversation.handle(EndVillagerConversation.decode(buffer), () -> context);
+            EndVillagerConversation.handle(EndVillagerConversation.decode(buffer), player);
         } finally {
             buffer.release();
         }

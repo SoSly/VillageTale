@@ -50,7 +50,7 @@ class ResidentRecordTest {
     }
 
     private VillagerActivity observation(String key, String result) {
-        return new VillagerActivity(VillagerActivity.Type.OBSERVATION, 0, new ResourceLocation("villagetale", key),
+        return new VillagerActivity(VillagerActivity.Type.OBSERVATION, 0, ResourceLocation.fromNamespaceAndPath("villagetale", key),
                 UUID.randomUUID(), Map.of(VillagerActivity.RESULT, result));
     }
 

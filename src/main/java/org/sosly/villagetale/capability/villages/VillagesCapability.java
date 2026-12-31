@@ -21,12 +21,15 @@ public class VillagesCapability implements IVillagesCapability {
 
     private final Map<UUID, VillageInfo> villages;
     private final Map<String, UUID> villagesByName;
-    private final Level level;
+    private Level level;
     private final VillageSimulation simulation = new VillageSimulation();
 
-    public VillagesCapability(Level level) {
+    public VillagesCapability() {
         this.villages = new HashMap<>();
         this.villagesByName = new HashMap<>();
+    }
+
+    public void setLevel(Level level) {
         this.level = level;
     }
 

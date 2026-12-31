@@ -69,7 +69,7 @@ public record Resident(UUID id, String name, ResourceLocation profession, @Nulla
     }
 
     public static Resident deserializeNBT(CompoundTag tag) {
-        return new Resident(tag.getUUID("villager"), tag.getString("name"), new ResourceLocation(tag.getString("profession")),
+        return new Resident(tag.getUUID("villager"), tag.getString("name"), ResourceLocation.parse(tag.getString("profession")),
                 tag.hasUUID("home") ? tag.getUUID("home") : null, tag.hasUUID("workplace") ? tag.getUUID("workplace") : null,
                 tag.contains("bed") ? BlockPos.of(tag.getLong("bed")) : null);
     }

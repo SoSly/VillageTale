@@ -10,6 +10,8 @@ import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceKey;
@@ -45,6 +47,7 @@ public class VillageCapability implements IVillageCapability {
     private final Requisitions requisitions = new Requisitions(this::markDirty);
     private Map<UUID, Permission> players = Collections.synchronizedMap(new HashMap<>());
     private WeakReference<LevelChunk> chunk;
+    private CompoundTag pending;
 
     @Override
     public UUID getUUID() {
@@ -64,6 +67,14 @@ public class VillageCapability implements IVillageCapability {
     @Override
     public void setChunk(LevelChunk chunk) {
         this.chunk = new WeakReference<>(chunk);
+        if (pending != null) {
+            deserializeNBT(pending);
+            pending = null;
+        }
+    }
+
+    public void loadWhenAttached(CompoundTag tag) {
+        pending = tag;
     }
 
     @Override
@@ -110,7 +121,7 @@ public class VillageCapability implements IVillageCapability {
             return;
         }
 
-        ZoneBoundary.sendToDimension(chunk.get().getLevel().dimension(), zone.getUUID(), this.id, zone.getShape());
+        ZoneBoundary.sendToDimension((ServerLevel) chunk.get().getLevel(), zone.getUUID(), this.id, zone.getShape());
     }
 
     @Override
@@ -250,10 +261,19 @@ public class VillageCapability implements IVillageCapability {
         this.chunk = null;
     }
 
+    private RegistryAccess registries() {
+        LevelChunk owner = getChunk();
+        return owner == null || owner.getLevel() == null ? RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY)
+                : owner.getLevel().registryAccess();
+    }
+
     public CompoundTag serializeNBT() {
+        if (pending != null) {
+            return pending;
+        }
         CompoundTag tag = serializeZones(getZones());
         if (id != null) {
-            tag.put("requisitions", requisitions.serializeNBT());
+            tag.put("requisitions", requisitions.serializeNBT(registries()));
         }
         return tag;
     }
@@ -302,7 +322,7 @@ public class VillageCapability implements IVillageCapability {
         id = tag.getUUID("village");
         name = tag.getString("name");
         production.deserializeNBT(tag.getCompound("production"));
-        requisitions.deserializeNBT(tag.getList("requisitions", 10));
+        requisitions.deserializeNBT(tag.getList("requisitions", 10), registries());
 
         if (tag.contains("zones")) {
             ListTag zoneList = tag.getList("zones", 10);

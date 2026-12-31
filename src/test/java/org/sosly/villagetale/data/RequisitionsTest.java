@@ -2,9 +2,11 @@ package org.sosly.villagetale.data;
 
 import java.util.UUID;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.sosly.villagetale.capability.village.VillageCapability;
@@ -45,7 +47,7 @@ class RequisitionsTest {
         orders.pickup(workplace, new ItemStack(Items.EGG, 1));
         orders.pickup(UUID.randomUUID(), new ItemStack(Items.EGG, 1));
         ItemStack tagged = new ItemStack(Items.EGG, 2);
-        tagged.getOrCreateTag().putInt("batch", 2);
+        CustomData.update(DataComponents.CUSTOM_DATA, tagged, data -> data.putInt("batch", 2));
         orders.pickup(workplace, tagged);
         assertEquals(3, second.remaining());
         assertEquals(1, orders.claim(UUID.randomUUID()).remaining());

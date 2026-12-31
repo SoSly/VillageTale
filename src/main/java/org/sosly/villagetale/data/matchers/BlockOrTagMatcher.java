@@ -27,10 +27,10 @@ public class BlockOrTagMatcher {
         for (JsonElement element : array) {
             String value = element.getAsString();
             if (value.startsWith("#")) {
-                ResourceLocation tagId = new ResourceLocation(value.substring(1));
+                ResourceLocation tagId = ResourceLocation.parse(value.substring(1));
                 tags.add(TagKey.create(BuiltInRegistries.BLOCK.key(), tagId));
             } else {
-                ResourceLocation blockId = new ResourceLocation(value);
+                ResourceLocation blockId = ResourceLocation.parse(value);
                 Block block = BuiltInRegistries.BLOCK.get(blockId);
                 if (block != Blocks.AIR) {
                     blocks.add(block);

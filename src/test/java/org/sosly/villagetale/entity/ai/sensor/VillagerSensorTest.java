@@ -4,12 +4,10 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.sosly.villagetale.data.VillagerActivity;
@@ -27,7 +25,6 @@ class VillagerSensorTest {
     static void bootstrapMinecraft() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
-        MinecraftForge.EVENT_BUS.start();
     }
 
     @Test
@@ -52,13 +49,13 @@ class VillagerSensorTest {
         };
 
         Consumer<VillagerActivityEvent> listener = VillagerEventLogHandler::record;
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, VillagerActivityEvent.class, listener);
+        VillagerActivityEvent.register(listener);
         try {
             sensor.observe(level, villager, "empty");
             sensor.observe(level, villager, "empty");
             sensor.observe(level, villager, "full");
         } finally {
-            MinecraftForge.EVENT_BUS.unregister(listener);
+            VillagerActivityEvent.unregister(listener);
         }
 
         List<VillagerActivity> snapshot = log.newestFirst(10);

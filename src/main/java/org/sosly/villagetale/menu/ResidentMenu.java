@@ -1,24 +1,22 @@
 package org.sosly.villagetale.menu;
 
+import java.util.function.Supplier;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
-import net.minecraftforge.common.extensions.IForgeMenuType;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
-import org.sosly.villagetale.VillageTale;
+import org.sosly.villagetale.ModRegister;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.event.VillagerInteractionHandler;
 import org.sosly.villagetale.helper.LedgerAccess;
 
 public abstract class ResidentMenu extends AbstractContainerMenu {
-    public static final DeferredRegister<MenuType<?>> TYPES = DeferredRegister.create(ForgeRegistries.MENU_TYPES, VillageTale.MOD_ID);
-    public static final RegistryObject<MenuType<ConversationMenu>> TALK = TYPES.register("conversation", () -> IForgeMenuType.create(ConversationMenu::new));
-    public static final RegistryObject<MenuType<ExchangeMenu>> EXCHANGE = TYPES.register("exchange", () -> IForgeMenuType.create(ExchangeMenu::new));
-    public static final RegistryObject<MenuType<LessonMenu>> LESSON = TYPES.register("lesson", () -> IForgeMenuType.create(LessonMenu::new));
+    public static final ModRegister<MenuType<?>> TYPES = new ModRegister<>(BuiltInRegistries.MENU);
+    public static final Supplier<MenuType<ConversationMenu>> TALK = TYPES.register("conversation", () -> MenuOpening.create(ConversationMenu::new));
+    public static final Supplier<MenuType<ExchangeMenu>> EXCHANGE = TYPES.register("exchange", () -> MenuOpening.create(ExchangeMenu::new));
+    public static final Supplier<MenuType<LessonMenu>> LESSON = TYPES.register("lesson", () -> MenuOpening.create(LessonMenu::new));
     protected final Villager resident;
     private final ResourceLocation profession;
 

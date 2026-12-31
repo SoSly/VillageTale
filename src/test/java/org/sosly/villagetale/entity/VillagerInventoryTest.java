@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.server.Bootstrap;
@@ -143,8 +144,8 @@ class VillagerInventoryTest {
         inventory.setItem(1, new ItemStack(Items.WHEAT, 8));
         inventory.setItem(4, new ItemStack(Items.BREAD, 2));
         mainHand = new ItemStack(Items.WOODEN_HOE);
-        ListTag saved = inventory.saveGeneralSlots();
-        inventory.loadGeneralSlots(saved, 6, 3, drops::add);
+        ListTag saved = inventory.saveGeneralSlots(RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY));
+        inventory.loadGeneralSlots(RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY), saved, 6, 3, drops::add);
         assertTrue(inventory.getItem(0).isEmpty());
         assertTrue(inventory.getItem(1).is(Items.WHEAT));
         assertEquals(8, inventory.getItem(1).getCount());

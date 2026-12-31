@@ -1,21 +1,38 @@
 package org.sosly.villagetale.event;
 
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.eventbus.api.Event;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.data.VillagerActivity;
 import org.sosly.villagetale.entity.Villager;
 
-public class VillagerActivityEvent extends Event {
+public class VillagerActivityEvent {
+    private static final List<Consumer<VillagerActivityEvent>> LISTENERS = new CopyOnWriteArrayList<>();
+    private static final Consumer<VillagerActivityEvent> LOG = VillagerEventLogHandler::record;
+    private static final Consumer<VillagerActivityEvent> TOTALS = VillagerActivityTotalsHandler::record;
     private final Villager villager;
     private final VillagerActivity activity;
 
-    /** Required for Forge listener discovery without its event class transformer. */
-    public VillagerActivityEvent() {
-        this(null, null);
+    public static void startRecording() {
+        register(LOG);
+        register(TOTALS);
+    }
+
+    public static void stopRecording() {
+        unregister(LOG);
+        unregister(TOTALS);
+    }
+
+    public static void register(Consumer<VillagerActivityEvent> listener) {
+        LISTENERS.add(listener);
+    }
+
+    public static void unregister(Consumer<VillagerActivityEvent> listener) {
+        LISTENERS.remove(listener);
     }
 
     private VillagerActivityEvent(Villager villager, VillagerActivity activity) {
@@ -40,8 +57,11 @@ public class VillagerActivityEvent extends Event {
     }
 
     public static void publish(Villager villager, VillagerActivity.Type type, String identifier, long timestamp, Map<String, Object> data) {
-        ResourceLocation id = new ResourceLocation(VillageTale.MOD_ID, identifier);
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, identifier);
         VillagerActivity activity = new VillagerActivity(type, timestamp, id, villager.getUUID(), data);
-        MinecraftForge.EVENT_BUS.post(new VillagerActivityEvent(villager, activity));
+        VillagerActivityEvent event = new VillagerActivityEvent(villager, activity);
+        for (Consumer<VillagerActivityEvent> listener : LISTENERS) {
+            listener.accept(event);
+        }
     }
 }

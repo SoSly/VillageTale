@@ -16,6 +16,7 @@ import java.util.function.UnaryOperator;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
@@ -32,12 +33,10 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
-import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -49,14 +48,13 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.sosly.villagetale.VillageTale;
@@ -71,8 +69,8 @@ import org.sosly.villagetale.data.Resident;
 import org.sosly.villagetale.data.VillageInfo;
 import org.sosly.villagetale.data.VillagerActivityTotals;
 import org.sosly.villagetale.data.VillagerEventLog;
-import org.sosly.villagetale.data.VillagerStatProgression;
 import org.sosly.villagetale.data.VillagerStatProgression.Gain;
+import org.sosly.villagetale.data.VillagerStatProgression;
 import org.sosly.villagetale.data.VillagerStats;
 import org.sosly.villagetale.entity.ai.CraftingOrder;
 import org.sosly.villagetale.entity.ai.GatheringOrder;
@@ -139,8 +137,8 @@ public class Villager extends PathfinderMob {
         ((GroundPathNavigation) this.getNavigation()).setCanOpenDoors(true);
         this.getNavigation().setCanFloat(true);
         this.setCanPickUpLoot(true);
-        this.setPathfindingMalus(BlockPathTypes.DANGER_FIRE, 16.0F);
-        this.setPathfindingMalus(BlockPathTypes.DAMAGE_FIRE, -1.0F);
+        this.setPathfindingMalus(PathType.DANGER_FIRE, 16.0F);
+        this.setPathfindingMalus(PathType.DAMAGE_FIRE, -1.0F);
     }
 
     @Override
@@ -154,10 +152,10 @@ public class Villager extends PathfinderMob {
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(DATA_VILLAGER_ARM_POSE, (byte) VillagerArmPose.NEUTRAL.ordinal());
-        this.entityData.define(DATA_FISHING_POS, Optional.empty());
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_VILLAGER_ARM_POSE, (byte) VillagerArmPose.NEUTRAL.ordinal());
+        builder.define(DATA_FISHING_POS, Optional.empty());
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -345,14 +343,14 @@ public class Villager extends PathfinderMob {
     public void addAdditionalSaveData(@NotNull CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         this.foodData.addAdditionalSaveData(tag);
-        ListTag generalSlots = this.inventory.saveGeneralSlots();
+        ListTag generalSlots = this.inventory.saveGeneralSlots(registryAccess());
         if (!generalSlots.isEmpty()) {
             tag.put("Inventory", generalSlots);
         }
         if (!this.pendingInventoryDrops.isEmpty()) {
             ListTag overflow = new ListTag();
             for (ItemStack stack : this.pendingInventoryDrops) {
-                overflow.add(stack.save(new CompoundTag()));
+                overflow.add(stack.save(registryAccess()));
             }
             tag.put("InventoryOverflow", overflow);
         }
@@ -360,7 +358,7 @@ public class Villager extends PathfinderMob {
         CompoundTag recipes = recipeKnowledge.serializeNBT();
         if (getVillage().isPresent()) {
             CompoundTag memories = tag.getCompound("Brain").getCompound("memories");
-            memories.remove(MemoryModuleTypes.PROFESSION.getId().toString());
+            memories.remove(BuiltInRegistries.MEMORY_MODULE_TYPE.getKey(MemoryModuleTypes.PROFESSION.get()).toString());
             memories.remove("minecraft:home");
             if (!recipes.getList("recipes", Tag.TAG_STRING).isEmpty()) {
                 ResourceLocation job = learnedAs == null ? getProfession().getID() : learnedAs;
@@ -403,11 +401,11 @@ public class Villager extends PathfinderMob {
 
     private void loadInventory(CompoundTag tag) {
         this.pendingInventoryDrops.clear();
-        this.inventory.loadGeneralSlots(tag.getList("Inventory", Tag.TAG_COMPOUND),
+        this.inventory.loadGeneralSlots(registryAccess(), tag.getList("Inventory", Tag.TAG_COMPOUND),
             this.stats.getPhysique(), CommonConfig.inventoryScale, this.pendingInventoryDrops::add);
         ListTag overflow = tag.getList("InventoryOverflow", Tag.TAG_COMPOUND);
         for (int i = 0; i < overflow.size(); i++) {
-            ItemStack stack = ItemStack.of(overflow.getCompound(i));
+            ItemStack stack = ItemStack.parseOptional(registryAccess(), overflow.getCompound(i));
             if (!stack.isEmpty()) {
                 this.pendingInventoryDrops.add(stack);
             }
@@ -427,11 +425,9 @@ public class Villager extends PathfinderMob {
         return false;
     }
 
-    @Override
-    public void onRemovedFromWorld() {
+    public void onUnload() {
         CraftingOrder.cancel(this);
         GatheringOrder.cancel(this);
-        super.onRemovedFromWorld();
     }
 
     @Override
@@ -479,11 +475,6 @@ public class Villager extends PathfinderMob {
             this.setHealth(this.getHealth() + HEALTH_PER_ENDURANCE);
         }
         VillagerStatGainFeedback.show(level, this, gain);
-    }
-
-    @Override
-    protected float getStandingEyeHeight(@NotNull Pose pose, @NotNull EntityDimensions dimensions) {
-        return pose == Pose.SLEEPING ? 0.2F : super.getStandingEyeHeight(pose, dimensions);
     }
 
     public void rememberBed(@Nullable BlockPos bed) {
@@ -558,7 +549,7 @@ public class Villager extends PathfinderMob {
     @Override
     public void setCustomName(@Nullable Component name) {
         super.setCustomName(name);
-        if (isAddedToWorld() && !restoreAssignments) {
+        if (!restoreAssignments && level() instanceof ServerLevel server && server.getEntity(getId()) == this) {
             updateResident(resident -> resident.withName(getName().getString()));
         }
     }
@@ -647,7 +638,7 @@ public class Villager extends PathfinderMob {
             return;
         }
 
-        IVillagesCapability villages = serverLevel.getCapability(Capabilities.VILLAGES_CAPABILITY).orElse(null);
+        IVillagesCapability villages = Capabilities.villages(serverLevel).orElse(null);
         if (villages == null) {
             return;
         }
@@ -660,7 +651,7 @@ public class Villager extends PathfinderMob {
 
             ChunkPos oldVillageChunk = oldVillage.getVillageStartingChunk();
             LevelChunk oldChunk = serverLevel.getChunk(oldVillageChunk.x, oldVillageChunk.z);
-            IVillageCapability oldVillageCapability = oldChunk.getCapability(Capabilities.VILLAGE_CAPABILITY).orElse(null);
+            IVillageCapability oldVillageCapability = Capabilities.village(oldChunk).orElse(null);
             if (oldVillageCapability == null) {
                 return;
             }
@@ -675,7 +666,7 @@ public class Villager extends PathfinderMob {
 
         ChunkPos newVillageChunk = newVillage.getVillageStartingChunk();
         LevelChunk newChunk = serverLevel.getChunk(newVillageChunk.x, newVillageChunk.z);
-        IVillageCapability newVillageCapability = newChunk.getCapability(Capabilities.VILLAGE_CAPABILITY).orElse(null);
+        IVillageCapability newVillageCapability = Capabilities.village(newChunk).orElse(null);
         if (newVillageCapability == null) {
             return;
         }
@@ -712,7 +703,7 @@ public class Villager extends PathfinderMob {
             return;
         }
 
-        IVillagesCapability villages = serverLevel.getCapability(Capabilities.VILLAGES_CAPABILITY).orElse(null);
+        IVillagesCapability villages = Capabilities.villages(serverLevel).orElse(null);
         if (villages == null) {
             return;
         }
@@ -725,7 +716,7 @@ public class Villager extends PathfinderMob {
 
         ChunkPos villageChunk = village.getVillageStartingChunk();
         LevelChunk chunk = serverLevel.getChunk(villageChunk.x, villageChunk.z);
-        IVillageCapability villageCapability = chunk.getCapability(Capabilities.VILLAGE_CAPABILITY).orElse(null);
+        IVillageCapability villageCapability = Capabilities.village(chunk).orElse(null);
         if (villageCapability != null) {
             villageCapability.removeVillagerByUUID(this.getUUID());
         }
@@ -752,12 +743,11 @@ public class Villager extends PathfinderMob {
     }
 
     @Override
-    public @NotNull ItemStack eat(@NotNull Level level, @NotNull ItemStack stack) {
-        FoodProperties food = stack.getFoodProperties(this);
+    public @NotNull ItemStack eat(@NotNull Level level, @NotNull ItemStack stack, FoodProperties food) {
         if (!level.isClientSide() && food != null) {
-            this.foodData.eat(food.getNutrition(), food.getSaturationModifier());
+            this.foodData.eat(food);
         }
-        return super.eat(level, stack);
+        return super.eat(level, stack, food);
     }
 
     public VillagerInventory getInventory() {
@@ -812,8 +802,8 @@ public class Villager extends PathfinderMob {
     }
 
     @Override
-    protected void dropCustomDeathLoot(@NotNull DamageSource damageSource, int looting, boolean recentlyHit) {
-        super.dropCustomDeathLoot(damageSource, looting, recentlyHit);
+    protected void dropCustomDeathLoot(ServerLevel level, @NotNull DamageSource damageSource, boolean recentlyHit) {
+        super.dropCustomDeathLoot(level, damageSource, recentlyHit);
         this.dropPendingInventoryItems();
         for (int i = 0; i < this.inventory.getGeneralSlotCount(); i++) {
             ItemStack stack = this.inventory.removeItemNoUpdate(i);
@@ -824,7 +814,7 @@ public class Villager extends PathfinderMob {
     }
 
     @Override
-    public boolean canBeLeashed(@NotNull Player player) {
+    public boolean canBeLeashed() {
         return false;
     }
 

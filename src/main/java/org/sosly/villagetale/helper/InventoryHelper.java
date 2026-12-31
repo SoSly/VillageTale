@@ -1,5 +1,10 @@
 package org.sosly.villagetale.helper;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Predicate;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -10,11 +15,6 @@ import org.sosly.villagetale.api.IWantedItem;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.entity.ai.StorageRoute;
 import org.sosly.villagetale.profession.professions.Porter;
-
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.function.Predicate;
 
 public class InventoryHelper {
     private static final int FOOD_TO_KEEP = 3;
@@ -52,7 +52,7 @@ public class InventoryHelper {
             if (supplies == 0 && tools.stream().anyMatch(tool -> tool.getMatcher().test(stack))) {
                 continue;
             }
-            if (supplies == 0 && stack.isEdible()) {
+            if (supplies == 0 && stack.has(DataComponents.FOOD)) {
                 int food = Math.min(count, foodNeeded);
                 foodNeeded -= food;
                 keep = Math.max(keep, food);

@@ -5,12 +5,9 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
-@OnlyIn(Dist.CLIENT)
 public class BoundaryOutline {
     private final AABB bounds;
     private final float red;
@@ -66,7 +63,7 @@ public class BoundaryOutline {
         };
         for (int index : indices) {
             Vector4f vertex = vertices[index];
-            consumer.vertex(vertex.x(), vertex.y(), vertex.z()).color(red, green, blue, alpha).endVertex();
+            consumer.addVertex(vertex.x(), vertex.y(), vertex.z()).setColor(red, green, blue, alpha);
         }
     }
 
@@ -89,11 +86,9 @@ public class BoundaryOutline {
     }
 
     private void drawEdge(VertexConsumer consumer, Vector4f start, Vector4f end) {
-        consumer.vertex(start.x(), start.y(), start.z())
-            .color(red, green, blue, alpha)
-            .endVertex();
-        consumer.vertex(end.x(), end.y(), end.z())
-            .color(red, green, blue, alpha)
-            .endVertex();
+        consumer.addVertex(start.x(), start.y(), start.z())
+            .setColor(red, green, blue, alpha);
+        consumer.addVertex(end.x(), end.y(), end.z())
+            .setColor(red, green, blue, alpha);
     }
 }

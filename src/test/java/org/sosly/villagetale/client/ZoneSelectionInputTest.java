@@ -14,18 +14,18 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.InputEvent.InteractionKeyMappingTriggered;
-import net.minecraftforge.client.event.InputEvent.MouseScrollingEvent;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -47,8 +47,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class ZoneSelectionInputTest {
@@ -79,8 +77,7 @@ class ZoneSelectionInputTest {
         CompoundTag tag = new CompoundTag();
         tag.putUUID("VillageUUID", id);
         when(stack.getItem()).thenReturn(mock(LedgerItem.class));
-        when(stack.hasTag()).thenReturn(true);
-        when(stack.getTag()).thenReturn(tag);
+        when(stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)).thenReturn(CustomData.of(tag));
         when(mc.player.getMainHandItem()).thenReturn(stack);
         VillageInfo info = new VillageInfo(id, BlockPos.ZERO, new ChunkPos(0, 0), "Oak", 1);
         VillageDataManager.getInstance().setDetails(new LedgerDetails(info, Level.OVERWORLD.location(), new CompoundTag()));
@@ -95,9 +92,7 @@ class ZoneSelectionInputTest {
 
     @Test
     void boxStaysInTheWorldUntilASeparateUseConfirmsEvenInAir() {
-        InteractionKeyMappingTriggered last = use();
         manager.start(id, CreationMode.BOX_FIRST_CORNER, shape -> {
-            verify(last).setCanceled(true);
             selections.add(shape);
         });
         click(BlockPos.ZERO);
@@ -107,14 +102,12 @@ class ZoneSelectionInputTest {
         assertEquals(CreationMode.ADJUSTING, manager.getMode());
         assertEquals(new AABB(0, 0, 0, 4, 3, 2), manager.getPreviewShape(null).getBounds());
         mc.hitResult = BlockHitResult.miss(Vec3.ZERO, Direction.UP, BlockPos.ZERO);
-        ClientEventHandler.onZoneSelection(last);
+        assertTrue(use());
         assertFalse(manager.isActive());
         assertEquals(1, selections.size());
         assertEquals(Box.ID, selections.get(0).getID());
         assertEquals(new AABB(0, 0, 0, 4, 3, 2), selections.get(0).getBounds());
-        InteractionKeyMappingTriggered normal = use();
-        ClientEventHandler.onZoneSelection(normal);
-        verify(normal, never()).setCanceled(true);
+        assertFalse(use());
     }
 
     @Test
@@ -147,9 +140,7 @@ class ZoneSelectionInputTest {
             }
             when(mc.player.isShiftKeyDown()).thenReturn(true);
             mc.hitResult = BlockHitResult.miss(Vec3.ZERO, Direction.UP, BlockPos.ZERO);
-            InteractionKeyMappingTriggered cancel = use();
-            ClientEventHandler.onZoneSelection(cancel);
-            verify(cancel).setCanceled(true);
+            assertTrue(use());
             assertFalse(manager.isActive());
             assertTrue(selections.isEmpty());
         }
@@ -191,28 +182,22 @@ class ZoneSelectionInputTest {
             screen.when(Screen::hasControlDown).thenReturn(true);
             manager.start(id, CreationMode.BOX_FIRST_CORNER, selections::add);
             click(BlockPos.ZERO);
-            verify(scroll(), never()).setCanceled(true);
+            assertFalse(ClientEventHandler.onZoneScroll(-1.0));
             click(BlockPos.ZERO.east());
             screen.when(Screen::hasControlDown).thenReturn(false);
-            verify(scroll(), never()).setCanceled(true);
+            assertFalse(ClientEventHandler.onZoneScroll(-1.0));
             screen.when(Screen::hasControlDown).thenReturn(true);
-            verify(scroll()).setCanceled(true);
+            assertTrue(ClientEventHandler.onZoneScroll(-1.0));
             AABB expected = new AABB(-1, 0, 0, 2, 1, 1);
             assertEquals(expected, manager.getPreviewShape(Vec3.ZERO).getBounds());
             when(camera.getLookVector()).thenReturn(new Vector3f(-1, 0, 0));
-            verify(scroll()).setCanceled(true);
+            assertTrue(ClientEventHandler.onZoneScroll(-1.0));
             click(BlockPos.ZERO.above(12));
             assertEquals(expected, selections.get(0).getBounds());
-            verify(scroll(), never()).setCanceled(true);
+            assertFalse(ClientEventHandler.onZoneScroll(-1.0));
         }
     }
 
-    private MouseScrollingEvent scroll() {
-        MouseScrollingEvent event = mock(MouseScrollingEvent.class);
-        when(event.getScrollDelta()).thenReturn(-1.0);
-        ClientEventHandler.onZoneScroll(event);
-        return event;
-    }
 
     @Test
     void cylinderConfirmationPreservesTheAdjustedCenterRadiusAndHeight() {
@@ -244,34 +229,23 @@ class ZoneSelectionInputTest {
     void missesAndAttacksDoNotSelectBlocks() {
         manager.start(id, CreationMode.POINT, selections::add);
         mc.hitResult = BlockHitResult.miss(Vec3.ZERO, Direction.UP, BlockPos.ZERO);
-        InteractionKeyMappingTriggered miss = use();
-        ClientEventHandler.onZoneSelection(miss);
-        verify(miss, never()).setCanceled(true);
+        assertFalse(use());
         mc.hitResult = block(BlockPos.ZERO);
-        InteractionKeyMappingTriggered attack = use();
-        when(attack.isUseItem()).thenReturn(false);
-        ClientEventHandler.onZoneSelection(attack);
-        verify(attack, never()).setCanceled(true);
+        assertFalse(ClientEventHandler.onZoneSelection(false, InteractionHand.MAIN_HAND, mock(KeyMapping.class)));
         assertTrue(manager.isActive());
         assertTrue(selections.isEmpty());
     }
 
     private void click(BlockPos pos) {
         mc.hitResult = block(pos);
-        InteractionKeyMappingTriggered event = use();
-        ClientEventHandler.onZoneSelection(event);
-        verify(event).setCanceled(true);
+        assertTrue(use());
     }
 
     private BlockHitResult block(BlockPos pos) {
         return new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
     }
 
-    private InteractionKeyMappingTriggered use() {
-        InteractionKeyMappingTriggered event = mock(InteractionKeyMappingTriggered.class);
-        when(event.getKeyMapping()).thenReturn(mock(KeyMapping.class));
-        when(event.isUseItem()).thenReturn(true);
-        when(event.getHand()).thenReturn(InteractionHand.MAIN_HAND);
-        return event;
+    private boolean use() {
+        return ClientEventHandler.onZoneSelection(true, InteractionHand.MAIN_HAND, mock(KeyMapping.class));
     }
 }

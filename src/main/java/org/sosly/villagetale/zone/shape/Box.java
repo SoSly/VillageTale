@@ -11,15 +11,15 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.sosly.villagetale.VillageTale;
-import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.api.IZoneShape;
 import org.sosly.villagetale.api.IZoneType;
+import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.network.packets.clientbound.ZoneBoundary;
 import org.sosly.villagetale.zone.Zone;
 import org.sosly.villagetale.zone.ZoneRegistry;
 
 public class Box implements IZoneShape {
-    public static final ResourceLocation ID = new ResourceLocation(VillageTale.MOD_ID, "box");
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, "box");
 
 
     private AABB bounds;
@@ -87,7 +87,7 @@ public class Box implements IZoneShape {
     public void deserializeNBT(CompoundTag tag) {
         BlockPos min = BlockPos.of(tag.getLong("min"));
         BlockPos max = BlockPos.of(tag.getLong("max"));
-        bounds = new AABB(min, max);
+        bounds = new AABB(Vec3.atLowerCornerOf(min), Vec3.atLowerCornerOf(max));
     }
 
     @Override

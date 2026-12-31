@@ -14,6 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import org.sosly.villagetale.api.IRecipeKnowledge;
 import org.sosly.villagetale.config.CommonConfig;
@@ -77,7 +78,7 @@ public class RecipeKnowledge implements IRecipeKnowledge {
 
     private Optional<? extends Recipe<?>> getRecipe(ServerLevel level, ResourceLocation recipeId) {
         RecipeManager recipeManager = level.getRecipeManager();
-        return recipeManager.byKey(recipeId);
+        return recipeManager.byKey(recipeId).map(RecipeHolder::value);
     }
 
     public CompoundTag serializeNBT() {
@@ -99,7 +100,7 @@ public class RecipeKnowledge implements IRecipeKnowledge {
 
         ListTag recipeList = nbt.getList("recipes", Tag.TAG_STRING);
         for (Tag tag : recipeList) {
-            recipes.add(new ResourceLocation(tag.getAsString()));
+            recipes.add(ResourceLocation.parse(tag.getAsString()));
         }
     }
 

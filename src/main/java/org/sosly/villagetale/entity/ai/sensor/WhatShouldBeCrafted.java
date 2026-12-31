@@ -8,10 +8,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.NotNull;
-import org.sosly.villagetale.data.Production;
 import org.sosly.villagetale.data.Production.Demand;
+import org.sosly.villagetale.data.Production;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.entity.ai.CraftingOrder;
@@ -55,11 +55,11 @@ public class WhatShouldBeCrafted extends VillagerSensor {
         var known = villager.getRecipeKnowledge().known();
         CraftingOrder fallback = null;
         for (ResourceLocation id : Util.toShuffledList(known.stream(), level.getRandom())) {
-            Recipe<?> recipe = level.getRecipeManager().byKey(id).orElse(null);
+            RecipeHolder<?> recipe = level.getRecipeManager().byKey(id).orElse(null);
             if (recipe == null) {
                 continue;
             }
-            ItemStack result = recipe.getResultItem(level.registryAccess());
+            ItemStack result = recipe.value().getResultItem(level.registryAccess());
             if (result.isEmpty()) {
                 continue;
             }

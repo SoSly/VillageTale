@@ -7,25 +7,27 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.ai.control.LookControl;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.SmithingTransformRecipe;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.util.FakePlayer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,6 +42,7 @@ import org.sosly.villagetale.entity.ai.CraftingOrder;
 import org.sosly.villagetale.entity.ai.CraftingTest;
 import org.sosly.villagetale.helper.ContainerHelper;
 import org.sosly.villagetale.helper.ItemMatcher;
+import org.sosly.villagetale.helper.VillagePlayer;
 import org.sosly.villagetale.profession.professions.Blacksmith;
 import org.sosly.villagetale.profession.professions.Carpenter;
 
@@ -64,7 +67,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class CraftRecipeItemTest extends CraftingTest {
-    private static final ResourceLocation PICKAXE = new ResourceLocation("minecraft", "wooden_pickaxe");
+    private static final ResourceLocation PICKAXE = ResourceLocation.withDefaultNamespace("wooden_pickaxe");
     private final CraftRecipeItem behavior = mock(CraftRecipeItem.class, CALLS_REAL_METHODS);
     private Recipe<?> recipe = mock(Recipe.class);
     private final RandomSource random = mock(RandomSource.class);
@@ -280,13 +283,14 @@ class CraftRecipeItemTest extends CraftingTest {
 
     @Test
     void upgradesActualGearInRecipeOrderAndConsumesOneOfEachInput() throws ReflectiveOperationException {
-        SmithingTransformRecipe upgrade = new SmithingTransformRecipe(new ResourceLocation("test", "upgrade"),
+        SmithingTransformRecipe upgrade = new SmithingTransformRecipe(
                 Ingredient.of(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE), Ingredient.of(Items.DIAMOND_PICKAXE),
                 Ingredient.of(Items.NETHERITE_INGOT), new ItemStack(Items.NETHERITE_PICKAXE));
         ItemStack base = new ItemStack(Items.DIAMOND_PICKAXE);
-        base.setHoverName(Component.literal("Old Faithful"));
+        base.set(DataComponents.CUSTOM_NAME, Component.literal("Old Faithful"));
         base.setDamageValue(101);
-        base.enchant(Enchantments.BLOCK_EFFICIENCY, 4);
+        Holder<Enchantment> efficiency = Holder.direct(mock(Enchantment.class));
+        base.enchant(efficiency, 4);
         ItemStack ingots = new ItemStack(Items.NETHERITE_INGOT, 2);
         ItemStack templates = new ItemStack(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE, 2);
         when(inventory.getContainerSize()).thenReturn(3);
@@ -306,7 +310,7 @@ class CraftRecipeItemTest extends CraftingTest {
         assertEquals(Items.NETHERITE_PICKAXE, result.getValue().getItem());
         assertEquals("Old Faithful", result.getValue().getHoverName().getString());
         assertEquals(101, result.getValue().getDamageValue());
-        assertEquals(4, EnchantmentHelper.getItemEnchantmentLevel(Enchantments.BLOCK_EFFICIENCY, result.getValue()));
+        assertEquals(4, EnchantmentHelper.getItemEnchantmentLevel(efficiency, result.getValue()));
         assertEquals(1, templates.getCount());
         assertEquals(1, ingots.getCount());
         assertEquals(0, base.getCount());
@@ -331,12 +335,12 @@ class CraftRecipeItemTest extends CraftingTest {
         production.add(Map.of(PICKAXE, 1));
         BlockState state = mock(BlockState.class);
         when(level.getBlockState(BlockPos.ZERO)).thenReturn(state);
-        when(state.use(eq(level), any(), eq(InteractionHand.MAIN_HAND), any())).thenAnswer(call -> {
+        when(state.useItemOn(any(), eq(level), any(), eq(InteractionHand.MAIN_HAND), any())).thenAnswer(call -> {
             assertTrue(production.hasClaim(PICKAXE, villagerId, 39));
-            return InteractionResult.SUCCESS;
+            return ItemInteractionResult.SUCCESS;
         });
         start(CraftingMethod.INTERACTION);
-        try (var players = mockConstruction(FakePlayer.class, (player, context) -> when(player.getEyePosition()).thenReturn(Vec3.ZERO))) {
+        try (var players = mockConstruction(VillagePlayer.class, (player, context) -> when(player.getEyePosition()).thenReturn(Vec3.ZERO))) {
             tickFromTo(1, 39);
         }
         verify(food).addExhaustion(0.2F);
@@ -410,7 +414,7 @@ class CraftRecipeItemTest extends CraftingTest {
     }
 
     private void start(CraftingMethod method) throws ReflectiveOperationException {
-        CraftingOrder order = spy(new CraftingOrder(production, recipe, recipe.getResultItem(null)));
+        CraftingOrder order = spy(new CraftingOrder(production, new RecipeHolder<>(ResourceLocation.parse("test:craft"), recipe), recipe.getResultItem(null)));
         doReturn(true).when(order).stillAssigned(level, villager);
         assertTrue(order.claim(villager, 0));
         setField("order", order);

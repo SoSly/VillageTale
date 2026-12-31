@@ -6,17 +6,13 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.data.VillagerActivity;
 
-@GameTestHolder(VillageTale.MOD_ID)
-@PrefixGameTestTemplate(false)
 public class VillagerHealthGameTest {
-    private static final String TEMPLATE = "empty";
+    private static final String TEMPLATE = "villagetale:empty";
     private static final BlockPos SLEEP_POS = new BlockPos(1, 1, 1);
-    private static final ResourceLocation TEST_WORK = new ResourceLocation(VillageTale.MOD_ID, "test_work");
+    private static final ResourceLocation TEST_WORK = ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, "test_work");
 
     @GameTest(template = TEMPLATE)
     public static void recruitsStartAtFullHealth(GameTestHelper helper) {

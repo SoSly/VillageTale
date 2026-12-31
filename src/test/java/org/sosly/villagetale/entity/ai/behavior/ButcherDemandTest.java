@@ -6,8 +6,12 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.ReloadableServerRegistries;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.entity.EntityType;
@@ -17,12 +21,11 @@ import net.minecraft.world.entity.ai.goal.GoalSelector;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.storage.loot.LootDataManager;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.AlternativesEntry;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
-import net.minecraft.world.level.storage.loot.entries.LootTableReference;
+import net.minecraft.world.level.storage.loot.entries.NestedLootTable;
 import net.minecraft.world.phys.AABB;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -93,18 +96,19 @@ class ButcherDemandTest extends CraftingTest {
 
     private void installLoot() {
         MinecraftServer server = mock(MinecraftServer.class);
-        LootDataManager loot = mock(LootDataManager.class);
+        ReloadableServerRegistries.Holder loot = mock(ReloadableServerRegistries.Holder.class);
         when(level.getServer()).thenReturn(server);
-        when(server.getLootData()).thenReturn(loot);
-        ResourceLocation root = new ResourceLocation("test", "root");
-        ResourceLocation child = new ResourceLocation("test", "child");
+        when(level.registryAccess()).thenReturn(RegistryAccess.EMPTY);
+        when(server.reloadableRegistries()).thenReturn(loot);
+        ResourceKey<LootTable> root = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath("test", "root"));
+        ResourceKey<LootTable> child = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath("test", "child"));
         when(animal.getLootTable()).thenReturn(root);
         when(loot.getLootTable(root)).thenReturn(LootTable.lootTable().withPool(LootPool.lootPool()
                 .add(LootItem.lootTableItem(Items.BEEF)).add(LootItem.lootTableItem(Items.FEATHER))
-                .add(LootTableReference.lootTableReference(child))).build());
+                .add(NestedLootTable.lootTableReference(child))).build());
         when(loot.getLootTable(child)).thenReturn(LootTable.lootTable().withPool(LootPool.lootPool()
                 .add(AlternativesEntry.alternatives(LootItem.lootTableItem(Items.MUTTON), LootItem.lootTableItem(Items.BEEF)))
-                .add(LootTableReference.lootTableReference(root))).build());
+                .add(NestedLootTable.lootTableReference(root))).build());
     }
 
     @AfterEach

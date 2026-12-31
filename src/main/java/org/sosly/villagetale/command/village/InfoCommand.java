@@ -90,7 +90,7 @@ public class InfoCommand {
                 Component.translatable(String.format("%s.command.village.info_header", VillageTale.MOD_ID),
                         info.getVillageName()), false);
         source.sendSuccess(() ->
-                Component.translatable(String.format("%s.command.village.info_uuid", VillageTale.MOD_ID),
+                Component.translatableEscape(String.format("%s.command.village.info_uuid", VillageTale.MOD_ID),
                         info.getVillageId()), false);
         source.sendSuccess(() ->
                 Component.translatable(String.format("%s.command.village.info_townhall", VillageTale.MOD_ID),
@@ -106,7 +106,7 @@ public class InfoCommand {
 
         // Get village capability for additional info
         LevelChunk chunk = level.getChunk(startingChunk.x, startingChunk.z);
-        IVillageCapability villageCapability = chunk.getCapability(Capabilities.VILLAGE_CAPABILITY)
+        IVillageCapability villageCapability = Capabilities.village(chunk)
                 .orElse(null);
 
         if (villageCapability != null) {

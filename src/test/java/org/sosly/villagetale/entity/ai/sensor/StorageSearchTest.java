@@ -2,16 +2,16 @@ package org.sosly.villagetale.entity.ai.sensor;
 
 import com.google.common.collect.ImmutableList;
 import com.google.gson.JsonParser;
-import java.lang.reflect.Field;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
@@ -30,9 +30,6 @@ import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.registries.RegistryObject;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -61,6 +58,7 @@ import org.sosly.villagetale.entity.ai.behavior.VillagerBehavior;
 import org.sosly.villagetale.event.VillagerActivityEvent;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.helper.ItemMatcher;
+import org.sosly.villagetale.helper.VillagePlayer;
 import org.sosly.villagetale.helper.VillagesHelper;
 import org.sosly.villagetale.profession.ProfessionRegistry;
 import org.sosly.villagetale.profession.professions.Miner;
@@ -82,8 +80,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 class StorageSearchTest {
-    private static final List<RegistryObject<? extends MemoryModuleType<?>>> TEMPORARY_MEMORIES = new ArrayList<>();
-    private static List<RegistryObject<? extends MemoryModuleType<?>>> memories;
+    private static List<Supplier<? extends MemoryModuleType<?>>> memories;
     private final ServerLevel level = mock(ServerLevel.class);
     private final Villager villager = mock(Villager.class);
     private final IProfession profession = mock(IProfession.class);
@@ -99,31 +96,13 @@ class StorageSearchTest {
     private Brain<Villager> brain;
 
     @BeforeAll
-    static void bootstrap() throws ReflectiveOperationException {
+    static void bootstrap() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
         memories = List.of(MemoryModuleTypes.VILLAGE, MemoryModuleTypes.WANTED_ITEM, MemoryModuleTypes.FOUND_ITEM,
                 MemoryModuleTypes.ALREADY_SCANNED_STORAGES, MemoryModuleTypes.COULD_NOT_FIND_ITEM,
                 MemoryModuleTypes.BREAK_END, MemoryModuleTypes.ITEMS_TO_DEPOSIT, MemoryModuleTypes.DEPOSIT_ATTEMPTS,
                 MemoryModuleTypes.BUSY, MemoryModuleTypes.CURRENT_RECIPE, MemoryModuleTypes.FOLLOWING_PLAYER);
-        Field value = RegistryObject.class.getDeclaredField("value");
-        value.setAccessible(true);
-        for (var memory : memories) {
-            if (!memory.isPresent()) {
-                value.set(memory, new MemoryModuleType<>(Optional.empty()));
-                TEMPORARY_MEMORIES.add(memory);
-            }
-        }
-    }
-
-    @AfterAll
-    static void clearRegistrations() throws ReflectiveOperationException {
-        Field value = RegistryObject.class.getDeclaredField("value");
-        value.setAccessible(true);
-        for (var memory : TEMPORARY_MEMORIES) {
-            value.set(memory, null);
-        }
-        TEMPORARY_MEMORIES.clear();
     }
 
     @BeforeEach
@@ -192,7 +171,7 @@ class StorageSearchTest {
 
     private void interact(VillagerBehavior behavior, long start) {
         assertTrue(behavior.tryStart(level, villager, start));
-        try (var ignored = mockConstruction(FakePlayer.class, (player, context) -> when(player.isSpectator()).thenReturn(true))) {
+        try (var ignored = mockConstruction(VillagePlayer.class, (player, context) -> when(player.isSpectator()).thenReturn(true))) {
             behavior.tickOrStop(level, villager, start);
         }
         behavior.tickOrStop(level, villager, start + 40);
@@ -256,7 +235,7 @@ class StorageSearchTest {
             interact(new PutInContainer(), 0);
             assertTrue(first.isEmpty());
             assertEquals(8, second.countItem(Items.WHEAT_SEEDS));
-            assertTrue(village.getRequisitions().serializeNBT().isEmpty());
+            assertTrue(village.getRequisitions().serializeNBT(RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY)).isEmpty());
         }
     }
 
@@ -298,7 +277,7 @@ class StorageSearchTest {
             var pickup = village.getRequisitions().claim(UUID.randomUUID());
             assertEquals(2, pickup.remaining());
             assertTrue(pickup.requested().is(Items.WHEAT_SEEDS));
-            assertEquals(1, village.getRequisitions().serializeNBT().size());
+            assertEquals(1, village.getRequisitions().serializeNBT(RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY)).size());
             assertTrue(carried.isEmpty());
             assertFalse(brain.hasMemoryValue(MemoryModuleTypes.ITEMS_TO_DEPOSIT.get()));
         }
@@ -352,7 +331,7 @@ class StorageSearchTest {
             sensor.doTick(level, villager);
             var get = new GetFromContainer();
             assertTrue(get.tryStart(level, villager, 0));
-            try (var players = mockConstruction(FakePlayer.class, (player, context) -> when(player.isSpectator()).thenReturn(true))) {
+            try (var players = mockConstruction(VillagePlayer.class, (player, context) -> when(player.isSpectator()).thenReturn(true))) {
                 get.tickOrStop(level, villager, 0);
             }
             village.putResident(village.getResidents().get(villager.getUUID()).withWorkplace(null));
@@ -439,7 +418,7 @@ class StorageSearchTest {
             interact(trip, 50);
             assertTrue(carried.isEmpty());
             assertEquals(24, destination.countItem(Items.WHEAT_SEEDS));
-            assertTrue(orders.serializeNBT().isEmpty());
+            assertTrue(orders.serializeNBT(RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY)).isEmpty());
         }
     }
 
@@ -469,7 +448,7 @@ class StorageSearchTest {
             interact(trip, 150);
             assertEquals(22, far.countItem(Items.WHEAT_SEEDS));
             assertTrue(carried.isEmpty());
-            assertTrue(orders.serializeNBT().isEmpty());
+            assertTrue(orders.serializeNBT(RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY)).isEmpty());
         }
     }
 
@@ -483,7 +462,7 @@ class StorageSearchTest {
         source.setItem(0, replacement.copy());
         var tool = new WantedItem("hoes", stack -> stack.is(Items.STONE_HOE) || stack.is(Items.IRON_HOE), 1, 0);
         when(profession.getTools()).thenReturn(List.of(tool));
-        when(profession.getID()).thenReturn(new ResourceLocation("test", "delivery_worker"));
+        when(profession.getID()).thenReturn(ResourceLocation.fromNamespaceAndPath("test", "delivery_worker"));
         UUID worker = UUID.randomUUID();
         village.putResident(new Resident(worker, "Farmer", profession.getID(), null, zone.getUUID()));
         var orders = village.getRequisitions();
@@ -497,7 +476,7 @@ class StorageSearchTest {
             interact(trip, 50);
             assertTrue(carried.isEmpty());
             assertTrue(ItemStack.matches(replacement, destination.getItem(0)));
-            assertTrue(orders.serializeNBT().isEmpty());
+            assertTrue(orders.serializeNBT(RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY)).isEmpty());
         } finally {
             ProfessionRegistry.INSTANCE.getProfessions().remove(profession);
         }
@@ -515,7 +494,7 @@ class StorageSearchTest {
             assertTrue(source.isEmpty());
             assertTrue(InventoryHelper.itemsToDeposit(villager).isEmpty());
             assertFalse(trip.tryStart(level, villager, 50));
-            assertTrue(orders.serializeNBT().isEmpty());
+            assertTrue(orders.serializeNBT(RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY)).isEmpty());
             assertEquals(32, carried.countItem(Items.WHEAT_SEEDS));
             assertEquals(32, InventoryHelper.itemsToDeposit(villager).get(BuiltInRegistries.ITEM.getKey(Items.WHEAT_SEEDS)));
         }
@@ -533,26 +512,26 @@ class StorageSearchTest {
         try (var ignored = resolveVillage()) {
             current.setDamageValue(200);
             tools.doTick(level, villager);
-            assertTrue(orders.serializeNBT().isEmpty());
+            assertTrue(orders.serializeNBT(RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY)).isEmpty());
             var barrel = container(local, 0);
             current.setDamageValue(199);
             tools.doTick(level, villager);
-            assertTrue(orders.serializeNBT().isEmpty());
+            assertTrue(orders.serializeNBT(RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY)).isEmpty());
             current.setDamageValue(200);
             var spare = new ItemStack(Items.IRON_HOE);
             spare.setDamageValue(249);
             barrel.setItem(0, spare);
             tools.doTick(level, villager);
-            assertTrue(orders.serializeNBT().isEmpty());
+            assertTrue(orders.serializeNBT(RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY)).isEmpty());
             barrel.clearContent();
             ToolReplacements.afterUse(level, villager, current);
             tools.doTick(level, villager);
-            assertEquals(1, orders.serializeNBT().size());
+            assertEquals(1, orders.serializeNBT(RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY)).size());
             assertFalse(brain.hasMemoryValue(MemoryModuleTypes.WANTED_ITEM.get()));
             assertEquals(200, current.getDamageValue());
             current.shrink(1);
             ToolReplacements.afterUse(level, villager, current);
-            assertTrue(orders.serializeNBT().isEmpty());
+            assertTrue(orders.serializeNBT(RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY)).isEmpty());
             assertEquals(hoe, brain.getMemory(MemoryModuleTypes.WANTED_ITEM.get()).orElseThrow());
         }
     }

@@ -1,8 +1,8 @@
 package org.sosly.villagetale.config;
 
 import com.electronwill.nightconfig.core.CommentedConfig;
+import com.electronwill.nightconfig.core.ConfigSpec;
 import java.util.List;
-import net.minecraftforge.common.ForgeConfigSpec;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -10,14 +10,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CommonConfigTest {
-    private static final ForgeConfigSpec SPEC = CommonConfig.build();
+    private static final ConfigSpec SPEC = CommonConfig.build();
     private static final List<String> MULTIPLIER_PATH = List.of("Village Tale Config", "Villager Settings", "enduranceExhaustionMultiplier");
     private static final List<String> RATE_PATH = List.of("Village Tale Config", "Villager Settings", "enduranceReductionRate");
 
     @AfterEach
     void restoreDefaults() {
         load(1.0, 0.03);
-        SPEC.setConfig(null);
     }
 
     @Test
@@ -25,8 +24,7 @@ class CommonConfigTest {
         CommentedConfig config = CommentedConfig.inMemory();
         SPEC.correct(config);
         config.set(List.of("Village Tale Config", "General Village Settings", "productionStockRefreshInterval"), 50);
-        SPEC.setConfig(config);
-        CommonConfig.onLoad(null);
+        CommonConfig.onLoad(config);
         assertEquals(50, CommonConfig.productionStockRefreshInterval);
         load(1.0, 0.03);
         assertEquals(200, CommonConfig.productionStockRefreshInterval);
@@ -38,8 +36,7 @@ class CommonConfigTest {
         SPEC.correct(config);
         config.set(List.of("Village Tale Config", "Villager Settings", "uniqueMultiplier"), 6);
         config.set(List.of("Village Tale Config", "Villager Settings", "intellectMultiplier"), 1.25);
-        SPEC.setConfig(config);
-        CommonConfig.onLoad(null);
+        CommonConfig.onLoad(config);
         assertEquals(6, CommonConfig.uniqueMultiplier);
         assertEquals(1.25, CommonConfig.intellectMultiplier);
 
@@ -54,8 +51,7 @@ class CommonConfigTest {
         SPEC.correct(config);
         config.set(List.of("Village Tale Config", "Villager Settings", "baseItemHandlingDuration"), 30);
         config.set(List.of("Village Tale Config", "Villager Settings", "intellectSpeedRate"), 2);
-        SPEC.setConfig(config);
-        CommonConfig.onLoad(null);
+        CommonConfig.onLoad(config);
         assertEquals(10, CommonConfig.itemHandlingDurationFor(10));
         assertEquals(5, CommonConfig.itemHandlingDurationFor(20));
 
@@ -83,8 +79,7 @@ class CommonConfigTest {
         config.set(List.of("Village Tale Config", "Villager Settings", "breakBaseMultiplier"), 1.5);
         config.set(List.of("Village Tale Config", "Villager Settings", "breakScalingFactor"), 0.25);
         config.set(List.of("Village Tale Config", "Villager Settings", "breakDuration"), 17);
-        SPEC.setConfig(config);
-        CommonConfig.onLoad(null);
+        CommonConfig.onLoad(config);
         assertEquals(200.0, CommonConfig.breakIntervalFor(5));
         assertEquals(17, CommonConfig.breakDuration);
     }
@@ -121,7 +116,6 @@ class CommonConfigTest {
         SPEC.correct(config);
         config.set(MULTIPLIER_PATH, multiplier);
         config.set(RATE_PATH, rate);
-        SPEC.setConfig(config);
-        CommonConfig.onLoad(null);
+        CommonConfig.onLoad(config);
     }
 }

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
+  "authors": ["${mod_authors}"],
+  "license": "${mod_license}",
+  "icon": "${mod_logo}",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["org.sosly.villagetale.FabricVillageTale"],
+    "client": ["org.sosly.villagetale.FabricClient"]
+  },
+  "accessWidener": "villagetale.accesswidener",
+  "mixins": ["villagetale.mixins.json", "villagetale.fabric.mixins.json"],
+  "depends": {
+    "minecraft": "${minecraft_version}",
+    "java": ">=21",
+    "fabricloader": ">=${fabric_loader_version}",
+    "fabric-api": ">=${fabric_api_version}"
+  }
+}

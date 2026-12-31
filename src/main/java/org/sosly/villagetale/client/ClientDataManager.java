@@ -4,10 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
 
-@OnlyIn(Dist.CLIENT)
 public class ClientDataManager {
     private static final Map<Integer, ResourceLocation> PROFESSION_CACHE = new HashMap<>();
     private static final Map<Integer, RecipeState> RECIPES_CACHE = new HashMap<>();

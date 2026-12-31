@@ -15,8 +15,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.item.crafting.ShapedRecipePattern;
 import net.minecraft.world.level.block.Blocks;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -37,7 +39,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 class LessonMenuTest {
-    private final ResourceLocation id = new ResourceLocation("stick");
+    private final ResourceLocation id = ResourceLocation.parse("stick");
     private final Villager resident = mock(Villager.class);
     private final IProfession profession = mock(IProfession.class);
     private final ServerLevel level = mock(ServerLevel.class);
@@ -56,11 +58,11 @@ class LessonMenuTest {
     @BeforeEach
     void setUp() {
         // CHECKSTYLE:OFF RegexpSingleline - both recipe managers share a name
-        var recipes = new net.minecraft.world.item.crafting.RecipeManager();
+        var recipes = new net.minecraft.world.item.crafting.RecipeManager(RegistryAccess.EMPTY);
         // CHECKSTYLE:ON
-        recipe = new ShapedRecipe(id, "", CraftingBookCategory.MISC, 1, 2,
-                NonNullList.withSize(2, Ingredient.of(Items.OAK_PLANKS)), new ItemStack(Items.STICK, 4));
-        recipes.replaceRecipes(List.of(recipe));
+        recipe = new ShapedRecipe("", CraftingBookCategory.MISC, new ShapedRecipePattern(1, 2,
+                NonNullList.withSize(2, Ingredient.of(Items.OAK_PLANKS)), Optional.empty()), new ItemStack(Items.STICK, 4));
+        recipes.replaceRecipes(List.of(new RecipeHolder<>(id, recipe)));
         when(level.getRecipeManager()).thenReturn(recipes);
         when(level.registryAccess()).thenReturn(RegistryAccess.EMPTY);
         when(resident.getProfession()).thenReturn(profession);
@@ -92,7 +94,7 @@ class LessonMenuTest {
 
     @Test
     void rejectsMismatchedRecipeIdsWrongStationsAndMissingIngredients() {
-        assertEquals(Result.INVALID, LessonMenu.demonstrate(level, resident, station, grid, new ResourceLocation("bread")));
+        assertEquals(Result.INVALID, LessonMenu.demonstrate(level, resident, station, grid, ResourceLocation.parse("bread")));
         LessonStation furnace = new LessonStation(RecipeType.SMELTING, Blocks.FURNACE);
         assertEquals(Result.INVALID, LessonMenu.demonstrate(level, resident, furnace, grid, id));
         grid.removeItem(4, 1);
@@ -109,11 +111,12 @@ class LessonMenuTest {
         when(profession.canLearnRecipe(recipe, RegistryAccess.EMPTY)).thenReturn(false);
         assertEquals(Result.RESTRICTED, LessonMenu.demonstrate(level, resident, station, grid, id));
         when(profession.canLearnRecipe(recipe, RegistryAccess.EMPTY)).thenReturn(true);
-        ShapedRecipe other = new ShapedRecipe(new ResourceLocation("torch"), "", CraftingBookCategory.MISC, 1, 1,
-                NonNullList.withSize(1, Ingredient.of(Items.COAL)), new ItemStack(Items.TORCH));
-        level.getRecipeManager().replaceRecipes(List.of(recipe, other));
-        assertTrue(knowledge.learn(level, other.getId()));
+        RecipeHolder<?> other = new RecipeHolder<>(ResourceLocation.parse("torch"), new ShapedRecipe("", CraftingBookCategory.MISC,
+                new ShapedRecipePattern(1, 1,
+                NonNullList.withSize(1, Ingredient.of(Items.COAL)), Optional.empty()), new ItemStack(Items.TORCH)));
+        level.getRecipeManager().replaceRecipes(List.of(new RecipeHolder<>(id, recipe), other));
+        assertTrue(knowledge.learn(level, other.id()));
         assertEquals(Result.FULL, LessonMenu.demonstrate(level, resident, station, grid, id));
-        assertEquals(List.of(other.getId()), knowledge.known().asList());
+        assertEquals(List.of(other.id()), knowledge.known().asList());
     }
 }

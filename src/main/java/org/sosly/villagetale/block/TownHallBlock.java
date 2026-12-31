@@ -11,12 +11,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
@@ -29,28 +30,27 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 import org.sosly.villagetale.VillageTale;
+import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.api.capability.IVillagesCapability;
-import org.sosly.villagetale.api.IVillageZone;
-import net.minecraft.world.level.ChunkPos;
 import org.sosly.villagetale.block.TownHallLedgerState.Action;
 import org.sosly.villagetale.block.TownHallLedgerState.Input;
 import org.sosly.villagetale.block.TownHallLedgerState.Transition;
 import org.sosly.villagetale.capability.Capabilities;
 import org.sosly.villagetale.data.VillageInfo;
+import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.LedgerAccess;
 import org.sosly.villagetale.helper.LedgerSession;
 import org.sosly.villagetale.item.LedgerItem;
 import org.sosly.villagetale.zone.shape.Point;
 import org.sosly.villagetale.zone.type.TownHall;
-import org.sosly.villagetale.entity.Villager;
-import net.minecraft.world.phys.AABB;
 
 public class TownHallBlock extends Block implements EntityBlock {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
@@ -122,37 +122,37 @@ public class TownHallBlock extends Block implements EntityBlock {
     }
 
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    public ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         TownHallLedgerState current = state.getValue(HAS_BOOK) ? TownHallLedgerState.OCCUPIED : TownHallLedgerState.EMPTY;
         Transition transition = current.interact(ledgerInput(player, hand));
         if (transition.action() == Action.PASS) {
-            return InteractionResult.PASS;
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
         if (level.isClientSide) {
-            return InteractionResult.SUCCESS;
+            return ItemInteractionResult.SUCCESS;
         }
         if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer mayor)
                 || !(level.getBlockEntity(pos) instanceof TownHallBlockEntity hall)) {
-            return InteractionResult.FAIL;
+            return ItemInteractionResult.FAIL;
         }
-        VillageInfo village = server.getCapability(Capabilities.VILLAGES_CAPABILITY)
+        VillageInfo village = Capabilities.villages(server)
                 .map(villages -> villages.getVillageAt(new ChunkPos(pos))).orElse(null);
         if (village == null || !pos.equals(village.getTownHallPos())) {
             player.sendSystemMessage(Component.translatable("villagetale.townhall.unlinked"));
-            return InteractionResult.CONSUME;
+            return ItemInteractionResult.CONSUME;
         }
         UUID id = village.getVillageId();
         IVillageCapability capability = LedgerAccess.ownedVillage(mayor, id);
         if (capability == null) {
             player.sendSystemMessage(Component.translatable("villagetale.ledger.denied"));
-            return InteractionResult.CONSUME;
+            return ItemInteractionResult.CONSUME;
         }
         BlockState next = state.setValue(HAS_BOOK, transition.next() == TownHallLedgerState.OCCUPIED);
         switch (transition.action()) {
             case PLACE -> {
                 if (!hall.placeLedger(player.getItemInHand(hand), id)) {
                     player.sendSystemMessage(Component.translatable("villagetale.townhall.occupied"));
-                    return InteractionResult.CONSUME;
+                    return ItemInteractionResult.CONSUME;
                 }
                 level.setBlockAndUpdate(pos, next);
                 level.playSound(null, pos, SoundEvents.BOOK_PUT, SoundSource.BLOCKS, 1F, 1F);
@@ -170,10 +170,10 @@ public class TownHallBlock extends Block implements EntityBlock {
                 }
             }
             default -> {
-                return InteractionResult.PASS;
+                return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
             }
         }
-        return InteractionResult.CONSUME;
+        return ItemInteractionResult.CONSUME;
     }
 
     private void assignFollowers(ServerLevel level, ServerPlayer player, VillageInfo village) {
@@ -202,7 +202,7 @@ public class TownHallBlock extends Block implements EntityBlock {
         if (level.getBlockEntity(pos) instanceof TownHallBlockEntity hall) {
             popResource(level, pos, hall.takeLedger());
         }
-        IVillagesCapability villagesCapability = serverLevel.getCapability(Capabilities.VILLAGES_CAPABILITY).orElse(null);
+        IVillagesCapability villagesCapability = Capabilities.villages(serverLevel).orElse(null);
         if (villagesCapability == null) {
             super.onRemove(state, level, pos, newState, isMoving);
             return;
@@ -240,7 +240,7 @@ public class TownHallBlock extends Block implements EntityBlock {
     private void onPlaced(ServerLevel level, BlockPos pos, Player player) {
         ChunkPos chunkPos = new ChunkPos(pos);
 
-        IVillagesCapability villagesCapability = level.getCapability(Capabilities.VILLAGES_CAPABILITY)
+        IVillagesCapability villagesCapability = Capabilities.villages(level)
                 .orElseThrow(NullPointerException::new);
         handleVillageSetup(level, pos, chunkPos, player, villagesCapability);
     }
@@ -269,7 +269,7 @@ public class TownHallBlock extends Block implements EntityBlock {
             return;
         }
 
-        IVillagesCapability villagesCapability = level.getCapability(Capabilities.VILLAGES_CAPABILITY)
+        IVillagesCapability villagesCapability = Capabilities.villages(level)
                 .orElseThrow(NullPointerException::new);
         villagesCapability.updateTownHallPos(village.getVillageId(), pos);
         createTownHallZone(level, village);
@@ -298,7 +298,7 @@ public class TownHallBlock extends Block implements EntityBlock {
             return;
         }
 
-        IVillageCapability cap = level.getChunk(chunkPos.x, chunkPos.z).getCapability(Capabilities.VILLAGE_CAPABILITY)
+        IVillageCapability cap = Capabilities.village(level.getChunk(chunkPos.x, chunkPos.z))
                 .orElseThrow(NullPointerException::new);
         cap.setUUID(newVillageId);
         cap.setName(villageName);
@@ -318,7 +318,7 @@ public class TownHallBlock extends Block implements EntityBlock {
 
     private void createTownHallZone(ServerLevel level, VillageInfo info) {
         LevelChunk chunk = level.getChunk(info.getVillageStartingChunk().x, info.getVillageStartingChunk().z);
-        IVillageCapability village = chunk.getCapability(Capabilities.VILLAGE_CAPABILITY).orElse(null);
+        IVillageCapability village = Capabilities.village(chunk).orElse(null);
         if (village == null) {
             return;
         }
@@ -349,7 +349,7 @@ public class TownHallBlock extends Block implements EntityBlock {
 
     private void removeTownHallZone(ServerLevel level, VillageInfo info) {
         LevelChunk chunk = level.getChunk(info.getVillageStartingChunk().x, info.getVillageStartingChunk().z);
-        IVillageCapability village = chunk.getCapability(Capabilities.VILLAGE_CAPABILITY).orElse(null);
+        IVillageCapability village = Capabilities.village(chunk).orElse(null);
         if (village == null) {
             return;
         }

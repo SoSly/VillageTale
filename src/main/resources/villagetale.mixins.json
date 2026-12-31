@@ -2,8 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "org.sosly.villagetale.mixin",
-  "compatibilityLevel": "JAVA_17",
-  "refmap": "villagetale.refmap.json",
+  "compatibilityLevel": "JAVA_21",
   "mixins": [
     "ContainerLootAccessor",
     "DistanceManagerAccessor",

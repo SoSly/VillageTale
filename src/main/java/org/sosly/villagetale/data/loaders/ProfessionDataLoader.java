@@ -32,7 +32,7 @@ public class ProfessionDataLoader extends SimpleJsonResourceReloadListener {
                 continue;
             }
 
-            ResourceLocation professionId = new ResourceLocation(entry.getKey().getNamespace(), entry.getKey().getPath());
+            ResourceLocation professionId = ResourceLocation.fromNamespaceAndPath(entry.getKey().getNamespace(), entry.getKey().getPath());
             IProfession profession = ProfessionRegistry.INSTANCE.getProfession(professionId).orElse(null);
             if (profession == null) {
                 LOGGER.warn("No registered profession found for data: {}", professionId);

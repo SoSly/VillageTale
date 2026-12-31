@@ -7,19 +7,23 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.network.NetworkEvent;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.entity.EntityTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.event.VillagerInteractionHandler;
 import org.sosly.villagetale.item.LedgerItem;
 import org.sosly.villagetale.network.BasePacket;
-import org.sosly.villagetale.network.NetworkHandler;
-import org.sosly.villagetale.network.ServerPacketHandler;
+import org.sosly.villagetale.network.PacketTransport;
 
-import java.util.function.Supplier;
 
 public class ConvertVillager extends BasePacket {
+    public static final Type<ConvertVillager> TYPE = packetType("convert_villager");
+
+    @Override
+    public Type<ConvertVillager> type() {
+        return TYPE;
+    }
+
     public static final int EMERALD_COST = 10;
 
     private final int villagerEntityId;
@@ -30,7 +34,7 @@ public class ConvertVillager extends BasePacket {
 
     public static void send(int villagerEntityId) {
         ConvertVillager packet = new ConvertVillager(villagerEntityId);
-        NetworkHandler.CHANNEL.sendToServer(packet);
+        PacketTransport.sendToServer(packet);
     }
 
     public static void encode(ConvertVillager msg, FriendlyByteBuf buffer) {
@@ -52,65 +56,60 @@ public class ConvertVillager extends BasePacket {
         return msg;
     }
 
-    public static void handle(ConvertVillager msg, Supplier<NetworkEvent.Context> ctx) {
-        NetworkEvent.Context context = ctx.get();
-        if (!ServerPacketHandler.validateBasics(msg, context)) {
+    public static void handle(ConvertVillager msg, ServerPlayer player) {
+        if (!msg.isMessageValid()) {
+            return;
+        }
+        if (player == null) {
             return;
         }
 
-        context.enqueueWork(() -> {
-            ServerPlayer player = context.getSender();
-            if (player == null) {
-                return;
-            }
+        ServerLevel level = player.serverLevel();
+        Entity entity = level.getEntity(msg.villagerEntityId);
 
-            ServerLevel level = player.serverLevel();
-            Entity entity = level.getEntity(msg.villagerEntityId);
+        // CHECKSTYLE:OFF RegexpSingleline - legitimate FQCN due to name collision with org.sosly.villagetale.entity.Villager
+        if (!(entity instanceof net.minecraft.world.entity.npc.Villager vanillaVillager)) {
+        // CHECKSTYLE:ON
+            return;
+        }
+        if (!VillagerInteractionHandler.talkingTo(player, vanillaVillager)
+                || !(player.getMainHandItem().getItem() instanceof LedgerItem || player.getOffhandItem().getItem() instanceof LedgerItem)) {
+            return;
+        }
 
-            // CHECKSTYLE:OFF RegexpSingleline - legitimate FQCN due to name collision with org.sosly.villagetale.entity.Villager
-            if (!(entity instanceof net.minecraft.world.entity.npc.Villager vanillaVillager)) {
-            // CHECKSTYLE:ON
-                return;
-            }
-            if (!VillagerInteractionHandler.talkingTo(player, vanillaVillager)
-                    || !(player.getMainHandItem().getItem() instanceof LedgerItem || player.getOffhandItem().getItem() instanceof LedgerItem)) {
-                return;
-            }
+        if (!hasEnoughEmeralds(player)) {
+            player.sendSystemMessage(Component.translatable("villagetale.conversion.insufficient_emeralds", EMERALD_COST));
+            return;
+        }
 
-            if (!hasEnoughEmeralds(player)) {
-                player.sendSystemMessage(Component.translatable("villagetale.conversion.insufficient_emeralds", EMERALD_COST));
-                return;
-            }
+        if (!deductEmeralds(player)) {
+            player.sendSystemMessage(Component.literal("Failed to deduct emeralds"));
+            return;
+        }
 
-            if (!deductEmeralds(player)) {
-                player.sendSystemMessage(Component.literal("Failed to deduct emeralds"));
-                return;
-            }
+        Villager vtVillager = EntityTypes.VILLAGER.get().create(level);
+        if (vtVillager == null) {
+            player.sendSystemMessage(Component.literal("Failed to create VillageTale villager"));
+            refundEmeralds(player);
+            return;
+        }
 
-            Villager vtVillager = EntityTypes.VILLAGER.get().create(level);
-            if (vtVillager == null) {
-                player.sendSystemMessage(Component.literal("Failed to create VillageTale villager"));
-                refundEmeralds(player);
-                return;
-            }
+        vtVillager.moveTo(vanillaVillager.getX(), vanillaVillager.getY(), vanillaVillager.getZ(),
+            vanillaVillager.getYRot(), vanillaVillager.getXRot());
 
-            vtVillager.moveTo(vanillaVillager.getX(), vanillaVillager.getY(), vanillaVillager.getZ(),
-                vanillaVillager.getYRot(), vanillaVillager.getXRot());
+        if (vanillaVillager.hasCustomName()) {
+            vtVillager.setCustomName(vanillaVillager.getCustomName());
+        }
 
-            if (vanillaVillager.hasCustomName()) {
-                vtVillager.setCustomName(vanillaVillager.getCustomName());
-            }
+        vtVillager.setFollowingPlayer(player.getUUID());
 
-            vtVillager.setFollowingPlayer(player.getUUID());
+        if (!level.addFreshEntity(vtVillager)) {
+            refundEmeralds(player);
+            return;
+        }
+        vanillaVillager.discard();
 
-            if (!level.addFreshEntity(vtVillager)) {
-                refundEmeralds(player);
-                return;
-            }
-            vanillaVillager.discard();
-
-            player.sendSystemMessage(Component.translatable("villagetale.conversion.success"));
-        });
+        player.sendSystemMessage(Component.translatable("villagetale.conversion.success"));
     }
 
     private static boolean hasEnoughEmeralds(ServerPlayer player) {

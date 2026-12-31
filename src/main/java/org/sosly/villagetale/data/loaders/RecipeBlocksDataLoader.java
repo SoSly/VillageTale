@@ -18,8 +18,8 @@ import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.level.block.Block;
 import org.slf4j.Logger;
 import org.sosly.villagetale.data.CraftingMethod;
-import org.sosly.villagetale.data.matchers.ItemOrTagMatcher;
 import org.sosly.villagetale.data.RecipeTypeInfo;
+import org.sosly.villagetale.data.matchers.ItemOrTagMatcher;
 
 public class RecipeBlocksDataLoader extends SimpleJsonResourceReloadListener {
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -52,7 +52,7 @@ public class RecipeBlocksDataLoader extends SimpleJsonResourceReloadListener {
 
             for (JsonElement blockElement : blocksArray) {
                 String blockId = blockElement.getAsString();
-                ResourceLocation blockLocation = new ResourceLocation(blockId);
+                ResourceLocation blockLocation = ResourceLocation.parse(blockId);
                 Block block = BuiltInRegistries.BLOCK.get(blockLocation);
 
                 if (block == null) {
@@ -124,7 +124,7 @@ public class RecipeBlocksDataLoader extends SimpleJsonResourceReloadListener {
             ResourceLocation craftingSound = null;
             if (jsonObject.has("crafting_sound")) {
                 String soundString = jsonObject.get("crafting_sound").getAsString();
-                craftingSound = new ResourceLocation(soundString);
+                craftingSound = ResourceLocation.parse(soundString);
             }
 
             if (!blocks.isEmpty()) {

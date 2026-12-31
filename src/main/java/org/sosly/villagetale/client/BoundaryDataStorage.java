@@ -1,17 +1,13 @@
 package org.sosly.villagetale.client;
 
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.level.Level;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import org.sosly.villagetale.data.VillageBoundaryData;
-import org.sosly.villagetale.data.ZoneBoundaryData;
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
+import org.sosly.villagetale.data.VillageBoundaryData;
+import org.sosly.villagetale.data.ZoneBoundaryData;
 
-@OnlyIn(Dist.CLIENT)
 public class BoundaryDataStorage {
     private static final BoundaryDataStorage INSTANCE = new BoundaryDataStorage();
 

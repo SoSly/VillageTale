@@ -24,7 +24,7 @@ import org.sosly.villagetale.entity.ai.behavior.GoToNearestStorage;
 import org.sosly.villagetale.mine.MineWork;
 
 public class Miner extends AbstractProfession {
-    public static final ResourceLocation ID = new ResourceLocation(VillageTale.MOD_ID, "miner");
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, "miner");
 
     public Miner() {
         super(ID);

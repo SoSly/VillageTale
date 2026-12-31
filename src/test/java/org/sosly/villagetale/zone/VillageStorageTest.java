@@ -14,8 +14,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -128,10 +128,10 @@ class VillageStorageTest {
         when(a.getItem(0)).thenReturn(damaged);
         when(b.getItem(0)).thenReturn(new ItemStack(Items.IRON_PICKAXE));
         when(b.getItem(1)).thenReturn(new ItemStack(Items.WHEAT));
-        ResourceLocation pickaxe = new ResourceLocation("minecraft:iron_pickaxe");
+        ResourceLocation pickaxe = ResourceLocation.parse("minecraft:iron_pickaxe");
         village.addZone(second);
         IProfession job = mock(IProfession.class);
-        when(job.getID()).thenReturn(new ResourceLocation("test:stock"));
+        when(job.getID()).thenReturn(ResourceLocation.parse("test:stock"));
         ProfessionRegistry.INSTANCE.register(job);
         try {
             assertTrue(storage.count(level, Set.of(pickaxe)).isEmpty());
@@ -151,7 +151,7 @@ class VillageStorageTest {
         ServerChunkCache source = mock(ServerChunkCache.class);
         when(level.getChunkSource()).thenReturn(source);
         village.addZone(communal);
-        Set<ResourceLocation> items = Set.of(new ResourceLocation("minecraft:wheat"));
+        Set<ResourceLocation> items = Set.of(ResourceLocation.parse("minecraft:wheat"));
         assertTrue(storage.count(level, items).isEmpty());
         verify(level, never()).getBlockState(BlockPos.ZERO);
         LevelChunk chunk = mock(LevelChunk.class);

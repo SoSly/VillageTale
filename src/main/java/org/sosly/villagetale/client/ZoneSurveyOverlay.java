@@ -6,26 +6,18 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderGuiEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.IZoneShape;
 import org.sosly.villagetale.zone.shape.Cylinder;
 
-@Mod.EventBusSubscriber(modid = VillageTale.MOD_ID, value = Dist.CLIENT)
 public final class ZoneSurveyOverlay {
     private ZoneSurveyOverlay() {}
 
-    @SubscribeEvent
-    public static void render(RenderGuiEvent.Post event) {
+    public static void render(GuiGraphics graphics) {
         ZoneAdjustment adjustment = ZoneCreationManager.getInstance().getAdjustment();
         Minecraft mc = Minecraft.getInstance();
         if (adjustment == null || mc.screen != null || mc.options.hideGui) {
             return;
         }
-        GuiGraphics graphics = event.getGuiGraphics();
         int y = draw(graphics, mc.font, dimensions(adjustment.shape()), 8, 0xFFDD77);
         y = draw(graphics, mc.font, Component.translatable("villagetale.survey.adjust"), y, 0xFFFFFF);
         Component controls = Component.translatable("villagetale.survey.confirm",

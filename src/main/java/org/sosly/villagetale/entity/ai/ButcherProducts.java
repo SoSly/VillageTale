@@ -2,12 +2,15 @@ package org.sosly.villagetale.entity.ai;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.mojang.serialization.JsonOps;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
@@ -15,14 +18,13 @@ import net.minecraft.util.GsonHelper;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.storage.loot.LootDataType;
 import net.minecraft.world.level.storage.loot.LootTable;
 import org.sosly.villagetale.VillageTale;
-import org.sosly.villagetale.data.Production;
 import org.sosly.villagetale.data.Production.Demand;
+import org.sosly.villagetale.data.Production;
 
 public final class ButcherProducts {
-    private static final TagKey<Item> PRODUCTS = TagKey.create(Registries.ITEM, new ResourceLocation(VillageTale.MOD_ID, "butcher_products"));
+    private static final TagKey<Item> PRODUCTS = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, "butcher_products"));
     private final Map<ResourceLocation, Map<ResourceLocation, Integer>> byTable = new HashMap<>();
     private final ServerLevel level;
     private final Production production;
@@ -36,7 +38,7 @@ public final class ButcherProducts {
         if (production.targets().isEmpty()) {
             return Map.of();
         }
-        return byTable.computeIfAbsent(animal.getLootTable(), this::inspect);
+        return byTable.computeIfAbsent(animal.getLootTable().location(), this::inspect);
     }
 
     private Map<ResourceLocation, Integer> inspect(ResourceLocation table) {
@@ -49,8 +51,8 @@ public final class ButcherProducts {
         if (!visited.add(id)) {
             return;
         }
-        LootTable table = level.getServer().getLootData().getLootTable(id);
-        JsonObject data = LootDataType.TABLE.parser().toJsonTree(table).getAsJsonObject();
+        LootTable table = level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, id));
+        JsonObject data = LootTable.DIRECT_CODEC.encodeStart(level.registryAccess().createSerializationContext(JsonOps.INSTANCE), table).getOrThrow().getAsJsonObject();
         if (!data.has("pools")) {
             return;
         }
@@ -67,10 +69,11 @@ public final class ButcherProducts {
                 collectEntry(child.getAsJsonObject(), visited, results);
             }
         }
-        if (!GsonHelper.isStringValue(entry, "name")) {
+        String field = entry.has("value") ? "value" : "name";
+        if (!GsonHelper.isStringValue(entry, field)) {
             return;
         }
-        ResourceLocation name = ResourceLocation.tryParse(GsonHelper.getAsString(entry, "name"));
+        ResourceLocation name = ResourceLocation.tryParse(GsonHelper.getAsString(entry, field));
         if (name == null) {
             return;
         }
@@ -88,7 +91,7 @@ public final class ButcherProducts {
             return;
         }
         ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(id));
-        if (stack.isEdible() || stack.is(PRODUCTS)) {
+        if (stack.has(DataComponents.FOOD) || stack.is(PRODUCTS)) {
             results.put(id, 1);
         }
     }

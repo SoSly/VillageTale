@@ -1,0 +1,26 @@
+plugins { id 'fabric-loom' }
+
+loom {
+    accessWidenerPath = file('src/main/resources/villagetale.accesswidener')
+    runs {
+        gameTestServer {
+            server()
+            source sourceSets.gameTest
+            runDir 'build/gametest'
+            vmArg '-Dfabric-api.gametest'
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.layered {
+        officialMojangMappings()
+        parchment("org.parchmentmc.data:parchment-${minecraft_version}:${parchment_version}@zip")
+    }
+    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    testImplementation "net.fabricmc:fabric-loader-junit:${fabric_loader_version}"
+    include implementation("com.electronwill.night-config:core:${nightconfig_version}")
+    include implementation("com.electronwill.night-config:toml:${nightconfig_version}")
+}

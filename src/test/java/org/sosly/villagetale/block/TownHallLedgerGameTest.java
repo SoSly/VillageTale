@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -13,15 +14,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.api.capability.IVillagesCapability;
 import org.sosly.villagetale.capability.Capabilities;
@@ -29,30 +27,29 @@ import org.sosly.villagetale.entity.EntityTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.LedgerAccess;
 import org.sosly.villagetale.helper.LedgerSession;
+import org.sosly.villagetale.helper.VillagePlayer;
 import org.sosly.villagetale.item.ItemTypes;
 import org.sosly.villagetale.item.LedgerItem;
 
-@GameTestHolder(VillageTale.MOD_ID)
-@PrefixGameTestTemplate(false)
 public class TownHallLedgerGameTest {
-    @GameTest(template = "empty")
+    @GameTest(template = "villagetale:empty")
     public static void townHallPreservesOneLedger(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
-        IVillagesCapability villages = level.getCapability(Capabilities.VILLAGES_CAPABILITY).orElseThrow(AssertionError::new);
-        IVillageCapability village = level.getChunkAt(pos).getCapability(Capabilities.VILLAGE_CAPABILITY).orElseThrow(AssertionError::new);
+        IVillagesCapability villages = Capabilities.villages(level).orElseThrow(AssertionError::new);
+        IVillageCapability village = Capabilities.village(level.getChunkAt(pos)).orElseThrow(AssertionError::new);
         UUID id = villages.createVillage(pos, "Ledger Hall", 1);
         helper.assertTrue(id != null && village.getUUID() == null, "Expected a free village chunk");
         village.setUUID(id);
         village.setName("Ledger Hall");
-        ServerPlayer player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "Mayor"));
+        ServerPlayer player = new VillagePlayer(level, new GameProfile(UUID.randomUUID(), "Mayor"));
         Villager follower = helper.spawn(EntityTypes.VILLAGER.get(), new BlockPos(1, 1, 1));
         try {
             player.setPos(follower.position());
             follower.setFollowingPlayer(player.getUUID());
             level.setBlockAndUpdate(pos, BlockTypes.TOWNHALL.get().defaultBlockState());
             ItemStack ledger = new ItemStack(ItemTypes.LEDGER.get());
-            ledger.getOrCreateTag().putString("Note", "Original");
+            CustomData.update(DataComponents.CUSTOM_DATA, ledger, data -> data.putString("Note", "Original"));
             player.setItemInHand(InteractionHand.MAIN_HAND, ledger);
             use(player, pos);
             helper.assertFalse(ledger.isEmpty() || follower.getVillage().isPresent(), "Visitor placed the Ledger or assigned a follower");
@@ -124,18 +121,18 @@ public class TownHallLedgerGameTest {
     private static void use(ServerPlayer player, BlockPos pos) {
         ServerLevel level = player.serverLevel();
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
-        level.getBlockState(pos).use(level, player, InteractionHand.MAIN_HAND, hit);
+        level.getBlockState(pos).useItemOn(player.getMainHandItem(), level, player, InteractionHand.MAIN_HAND, hit);
     }
 
     private static void reload(ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
-        CompoundTag saved = level.getBlockEntity(pos).saveWithFullMetadata();
+        CompoundTag saved = level.getBlockEntity(pos).saveWithFullMetadata(level.registryAccess());
         level.removeBlockEntity(pos);
-        level.setBlockEntity(BlockEntity.loadStatic(pos, state, saved));
+        level.setBlockEntity(BlockEntity.loadStatic(pos, state, saved, level.registryAccess()));
     }
 
     private static void verifyLedger(GameTestHelper helper, ItemStack stack, UUID id) {
         helper.assertTrue(stack.is(ItemTypes.LEDGER.get()) && stack.getCount() == 1 && id.equals(LedgerItem.getVillageUUID(stack))
-                && "Original".equals(stack.getTag().getString("Note")), "Lost the original Ledger, village binding or custom data");
+                && "Original".equals(stack.get(DataComponents.CUSTOM_DATA).copyTag().getString("Note")), "Lost the original Ledger, village binding or custom data");
     }
 }

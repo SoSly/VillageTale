@@ -4,8 +4,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.IZoneShape;
 import org.sosly.villagetale.api.IZoneType;
@@ -30,7 +28,6 @@ import org.sosly.villagetale.zone.type.Tannery;
 import org.sosly.villagetale.zone.type.TownHall;
 import org.sosly.villagetale.zone.type.Woodshop;
 
-@Mod.EventBusSubscriber(modid = VillageTale.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class ZoneRegistry {
     public static final ZoneRegistry INSTANCE = new ZoneRegistry();
 
@@ -75,7 +72,6 @@ public class ZoneRegistry {
         shapes.put(Cylinder.ID, Cylinder::new);
     }
 
-    @SubscribeEvent
     public static void onRegisterZoneTypes(RegisterZoneTypesEvent event) {
         event.register(Butchery.ID, new Butchery());
         event.register(Dock.ID, new Dock());

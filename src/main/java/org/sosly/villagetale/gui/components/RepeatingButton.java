@@ -4,10 +4,7 @@ import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
 
-@OnlyIn(Dist.CLIENT)
 public class RepeatingButton extends Button {
     private static final int INITIAL_DELAY_TICKS = SharedConstants.TICKS_PER_SECOND / 2;
     private static final int RELEASED = -1;

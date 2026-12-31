@@ -1,22 +1,25 @@
 package org.sosly.villagetale.network.packets.serverbound;
 
+import java.util.UUID;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkEvent;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.helper.LedgerAccess;
 import org.sosly.villagetale.network.BasePacket;
-import org.sosly.villagetale.network.NetworkHandler;
-import org.sosly.villagetale.network.ServerPacketHandler;
+import org.sosly.villagetale.network.PacketTransport;
 import org.sosly.villagetale.network.packets.clientbound.SyncVillageCapability;
 
-import java.util.UUID;
-import java.util.function.Supplier;
-
 public class UpdateZoneName extends BasePacket {
+    public static final Type<UpdateZoneName> TYPE = packetType("update_zone_name");
+
+    @Override
+    public Type<UpdateZoneName> type() {
+        return TYPE;
+    }
+
     private final UUID villageId;
     private final UUID zoneId;
     private final String newName;
@@ -29,7 +32,7 @@ public class UpdateZoneName extends BasePacket {
 
     public static void send(UUID villageId, UUID zoneId, String newName) {
         UpdateZoneName packet = new UpdateZoneName(villageId, zoneId, newName);
-        NetworkHandler.CHANNEL.sendToServer(packet);
+        PacketTransport.sendToServer(packet);
     }
 
     public static void encode(UpdateZoneName msg, FriendlyByteBuf buffer) {
@@ -55,47 +58,42 @@ public class UpdateZoneName extends BasePacket {
         return msg;
     }
 
-    public static void handle(UpdateZoneName msg, Supplier<NetworkEvent.Context> ctx) {
-        NetworkEvent.Context context = ctx.get();
-        if (!ServerPacketHandler.validateBasics(msg, context)) {
+    public static void handle(UpdateZoneName msg, ServerPlayer player) {
+        if (!msg.isMessageValid()) {
+            return;
+        }
+        if (player == null) {
             return;
         }
 
-        context.enqueueWork(() -> {
-            ServerPlayer player = context.getSender();
-            if (player == null) {
-                return;
-            }
+        IVillageCapability villageCapability = LedgerAccess.resolve(player, msg.villageId);
+        if (villageCapability == null) {
+            return;
+        }
 
-            IVillageCapability villageCapability = LedgerAccess.resolve(player, msg.villageId);
-            if (villageCapability == null) {
-                return;
-            }
+        if (msg.newName == null || msg.newName.trim().isEmpty()) {
+            player.sendSystemMessage(Component.literal("Zone name cannot be empty"));
+            return;
+        }
 
-            if (msg.newName == null || msg.newName.trim().isEmpty()) {
-                player.sendSystemMessage(Component.literal("Zone name cannot be empty"));
-                return;
-            }
+        if (msg.newName.length() > 64) {
+            player.sendSystemMessage(Component.literal("Zone name is too long (max 64 characters)"));
+            return;
+        }
 
-            if (msg.newName.length() > 64) {
-                player.sendSystemMessage(Component.literal("Zone name is too long (max 64 characters)"));
-                return;
-            }
+        IVillageZone zone = villageCapability.getZones().stream()
+            .filter(z -> z.getUUID().equals(msg.zoneId))
+            .findFirst()
+            .orElse(null);
 
-            IVillageZone zone = villageCapability.getZones().stream()
-                .filter(z -> z.getUUID().equals(msg.zoneId))
-                .findFirst()
-                .orElse(null);
+        if (zone == null) {
+            player.sendSystemMessage(Component.literal("Zone not found"));
+            return;
+        }
 
-            if (zone == null) {
-                player.sendSystemMessage(Component.literal("Zone not found"));
-                return;
-            }
+        zone.setName(msg.newName);
 
-            zone.setName(msg.newName);
-
-            SyncVillageCapability.send(player, villageCapability);
-        });
+        SyncVillageCapability.send(player, villageCapability);
     }
 
     public UUID getVillageId() {

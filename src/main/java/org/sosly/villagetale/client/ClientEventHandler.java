@@ -1,6 +1,7 @@
 package org.sosly.villagetale.client;
 
 import java.util.UUID;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
@@ -13,30 +14,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.InputEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 import org.joml.Vector3f;
-import org.sosly.villagetale.VillageTale;
 
-@OnlyIn(Dist.CLIENT)
-@Mod.EventBusSubscriber(modid = VillageTale.MOD_ID, value = Dist.CLIENT)
 public class ClientEventHandler {
 
-    @SubscribeEvent
-    public static void onClientDisconnect(ClientPlayerNetworkEvent.LoggingOut event) {
+    public static void onClientDisconnect() {
         ClientDataManager.clearAll();
     }
 
-    @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) {
-            return;
-        }
+    public static void onClientTick() {
 
         ZoneCreationManager manager = ZoneCreationManager.getInstance();
         if (!manager.isActive()) {
@@ -96,54 +82,50 @@ public class ClientEventHandler {
         }
     }
 
-    @SubscribeEvent
-    public static void onZoneScroll(InputEvent.MouseScrollingEvent event) {
+    public static boolean onZoneScroll(double delta) {
         ZoneCreationManager manager = ZoneCreationManager.getInstance();
         ZoneAdjustment adjustment = manager.getAdjustment();
         if (adjustment == null || !Screen.hasControlDown()) {
-            return;
+            return false;
         }
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen != null || !canSelect(mc.player, manager.getVillageId())) {
-            return;
+            return false;
         }
-        event.setCanceled(true);
-        adjustment.scroll(adjustment.target(mc.gameRenderer.getMainCamera()), event.getScrollDelta(), mc.level);
+        adjustment.scroll(adjustment.target(mc.gameRenderer.getMainCamera()), delta, mc.level);
+        return true;
     }
 
-    @SubscribeEvent
-    public static void onZoneSelection(InputEvent.InteractionKeyMappingTriggered event) {
-        if (!event.isUseItem() || event.getHand() != InteractionHand.MAIN_HAND) {
-            return;
+    public static boolean onZoneSelection(boolean useItem, InteractionHand hand, KeyMapping key) {
+        if (!useItem || hand != InteractionHand.MAIN_HAND) {
+            return false;
         }
         ZoneCreationManager manager = ZoneCreationManager.getInstance();
         if (!manager.isActive()) {
-            return;
+            return false;
         }
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
         if (!canSelect(player, manager.getVillageId()) || player.isShiftKeyDown()) {
-            event.setCanceled(true);
             manager.cancel();
-            return;
+            return true;
         }
         if (manager.getAdjustment() != null) {
-            event.setCanceled(true);
             manager.confirm();
-            return;
+            return true;
         }
         if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK
                 || !player.level().getWorldBorder().isWithinBounds(hit.getBlockPos())) {
-            return;
+            return false;
         }
 
-        event.setCanceled(true);
         if (manager.handleClick(hit.getBlockPos())) {
             if (manager.getAdjustment() != null) {
-                event.getKeyMapping().setDown(false);
+                key.setDown(false);
             }
             playClickEffects(player, hit.getBlockPos());
         }
+        return true;
     }
 
     private static void playClickEffects(Player player, BlockPos pos) {

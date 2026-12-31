@@ -14,11 +14,14 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,6 +39,7 @@ import org.sosly.villagetale.zone.type.Mineshaft;
 import org.sosly.villagetale.zone.type.Pen;
 
 public class Zone implements IVillageZone {
+    private static final RegistryAccess FILTER_REGISTRIES = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
     private final Level level;
     private final Map<ResourceLocation, Integer> configuration = new HashMap<>();
     private final ConcurrentHashMap<BlockPos, Claim> claims = new ConcurrentHashMap<>();
@@ -419,8 +423,7 @@ public class Zone implements IVillageZone {
         if (!filter.isEmpty()) {
             ListTag filterList = new ListTag();
             for (ItemStack stack : filter) {
-                CompoundTag itemTag = stack.save(new CompoundTag());
-                filterList.add(itemTag);
+                filterList.add(stack.saveOptional(FILTER_REGISTRIES));
             }
             tag.put("filter", filterList);
         }
@@ -486,7 +489,7 @@ public class Zone implements IVillageZone {
         this.name = tag.getString("name");
 
         if (tag.contains("type")) {
-            IZoneType type = ZoneRegistry.INSTANCE.type(new ResourceLocation(tag.getString("type")));
+            IZoneType type = ZoneRegistry.INSTANCE.type(ResourceLocation.parse(tag.getString("type")));
             if (tag.contains("type_data")) {
                 type.deserializeNBT(tag.getCompound("type_data"));
             }
@@ -494,7 +497,7 @@ public class Zone implements IVillageZone {
         }
 
         if (tag.contains("shape")) {
-            IZoneShape shape = ZoneRegistry.INSTANCE.shape(new ResourceLocation(tag.getString("shape")));
+            IZoneShape shape = ZoneRegistry.INSTANCE.shape(ResourceLocation.parse(tag.getString("shape")));
             if (tag.contains("shape_data")) {
                 shape.deserializeNBT(tag.getCompound("shape_data"));
             }
@@ -508,7 +511,7 @@ public class Zone implements IVillageZone {
             ListTag filterList = tag.getList("filter", 10);
             for (int i = 0; i < filterList.size(); i++) {
                 CompoundTag itemTag = filterList.getCompound(i);
-                ItemStack stack = ItemStack.of(itemTag);
+                ItemStack stack = ItemStack.parseOptional(FILTER_REGISTRIES, itemTag);
                 if (stack.isEmpty()) {
                     continue;
                 }
@@ -522,7 +525,7 @@ public class Zone implements IVillageZone {
             ListTag entityTypeList = tag.getList("entity_type_filter", 10);
             for (int i = 0; i < entityTypeList.size(); i++) {
                 CompoundTag entityTypeTag = entityTypeList.getCompound(i);
-                ResourceLocation entityType = new ResourceLocation(entityTypeTag.getString("id"));
+                ResourceLocation entityType = ResourceLocation.parse(entityTypeTag.getString("id"));
                 entityTypeFilter.add(entityType);
             }
         }
@@ -593,6 +596,6 @@ public class Zone implements IVillageZone {
             return;
         }
 
-        ZoneBoundary.sendToDimension(owner.dimension(), id, currentVillage.getUUID(), shape);
+        ZoneBoundary.sendToDimension((ServerLevel) owner, id, currentVillage.getUUID(), shape);
     }
 }

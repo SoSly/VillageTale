@@ -1,23 +1,26 @@
 package org.sosly.villagetale.network.packets.serverbound;
 
+import java.util.UUID;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkEvent;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.helper.LedgerAccess;
 import org.sosly.villagetale.network.BasePacket;
-import org.sosly.villagetale.network.NetworkHandler;
-import org.sosly.villagetale.network.ServerPacketHandler;
+import org.sosly.villagetale.network.PacketTransport;
 import org.sosly.villagetale.network.packets.clientbound.RemoveZoneBoundary;
 import org.sosly.villagetale.network.packets.clientbound.SyncVillageCapability;
 
-import java.util.UUID;
-import java.util.function.Supplier;
-
 public class DeleteZone extends BasePacket {
+    public static final Type<DeleteZone> TYPE = packetType("delete_zone");
+
+    @Override
+    public Type<DeleteZone> type() {
+        return TYPE;
+    }
+
     private final UUID villageId;
     private final UUID zoneId;
 
@@ -28,7 +31,7 @@ public class DeleteZone extends BasePacket {
 
     public static void send(UUID villageId, UUID zoneId) {
         DeleteZone packet = new DeleteZone(villageId, zoneId);
-        NetworkHandler.CHANNEL.sendToServer(packet);
+        PacketTransport.sendToServer(packet);
     }
 
     public static void encode(DeleteZone msg, FriendlyByteBuf buffer) {
@@ -52,45 +55,40 @@ public class DeleteZone extends BasePacket {
         return msg;
     }
 
-    public static void handle(DeleteZone msg, Supplier<NetworkEvent.Context> ctx) {
-        NetworkEvent.Context context = ctx.get();
-        if (!ServerPacketHandler.validateBasics(msg, context)) {
+    public static void handle(DeleteZone msg, ServerPlayer player) {
+        if (!msg.isMessageValid()) {
+            return;
+        }
+        if (player == null) {
             return;
         }
 
-        context.enqueueWork(() -> {
-            ServerPlayer player = context.getSender();
-            if (player == null) {
-                return;
-            }
+        IVillageCapability villageCapability = LedgerAccess.resolve(player, msg.villageId);
+        if (villageCapability == null) {
+            return;
+        }
 
-            IVillageCapability villageCapability = LedgerAccess.resolve(player, msg.villageId);
-            if (villageCapability == null) {
-                return;
-            }
+        IVillageZone zone = villageCapability.getZones().stream()
+            .filter(z -> z.getUUID().equals(msg.zoneId))
+            .findFirst()
+            .orElse(null);
 
-            IVillageZone zone = villageCapability.getZones().stream()
-                .filter(z -> z.getUUID().equals(msg.zoneId))
-                .findFirst()
-                .orElse(null);
+        if (zone == null) {
+            player.sendSystemMessage(Component.literal("Zone not found"));
+            return;
+        }
 
-            if (zone == null) {
-                player.sendSystemMessage(Component.literal("Zone not found"));
-                return;
-            }
+        if (zone.getType() != null && "townhall".equals(zone.getType().getID().getPath())) {
+            player.sendSystemMessage(Component.translatable("villagetale.command.zone.cannot_delete_townhall"));
+            return;
+        }
 
-            if (zone.getType() != null && "townhall".equals(zone.getType().getID().getPath())) {
-                player.sendSystemMessage(Component.translatable("villagetale.command.zone.cannot_delete_townhall"));
-                return;
-            }
+        if (!villageCapability.removeZone(msg.zoneId)) {
+            return;
+        }
 
-            if (!villageCapability.removeZone(msg.zoneId)) {
-                return;
-            }
-
-            RemoveZoneBoundary.sendToPlayer(player, msg.zoneId);
-            SyncVillageCapability.send(player, villageCapability);
-        });
+        RemoveZoneBoundary.sendToPlayer(player, msg.zoneId);
+        SyncVillageCapability.send(player, villageCapability);
     }
 
     public UUID getVillageId() {

@@ -1,12 +1,17 @@
 package org.sosly.villagetale.network;
 
-public abstract class BasePacket {
-    protected boolean messageIsValid = false;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import org.sosly.villagetale.VillageTale;
 
-    public BasePacket() {
+public abstract class BasePacket implements CustomPacketPayload {
+    protected boolean messageIsValid = true;
+
+    protected static <T extends BasePacket> Type<T> packetType(String name) {
+        return new Type<>(ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, name));
     }
 
     public final boolean isMessageValid() {
-        return this.messageIsValid;
+        return messageIsValid;
     }
 }

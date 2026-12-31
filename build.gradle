@@ -1,288 +1,152 @@
 buildscript {
-    repositories {
-        maven { url = 'https://maven.parchmentmc.org' } // Adds parchment support
-        maven { url = 'https://plugins.gradle.org/m2/' } // Required for CurseGradle
-        maven { url = 'https://maven.neoforged.net/releases' }
-        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+    repositories { gradlePluginPortal() }
+    dependencies {
+        if (System.getenv('CURSEFORGE_TOKEN')) {
+            classpath 'gradle.plugin.com.matthewprenger:CurseGradle:1.4.0'
+        }
+        if (System.getenv('MODRINTH_TOKEN')) {
+            classpath 'com.modrinth.minotaur:Minotaur:2.10.0'
+        }
+    }
+}
 
+plugins {
+    id 'base'
+    id 'net.neoforged.moddev' version '2.0.152' apply false
+    id 'fabric-loom' version '1.11.8' apply false
+}
+
+subprojects {
+    apply plugin: 'java'
+    apply plugin: 'checkstyle'
+    apply plugin: 'jacoco'
+    apply plugin: 'maven-publish'
+
+    group = mod_group
+    version = "${minecraft_version}-${name}-${mod_version}"
+    base.archivesName = mod_id
+    java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+    sourceSets {
+        main {
+            java.srcDir rootProject.file('src/main/java')
+            resources.srcDir rootProject.file('src/main/resources')
+        }
+        test {
+            java.srcDir rootProject.file('src/test/java')
+            java.exclude '**/*GameTest*.java', '**/*IntegrationTest*.java'
+            resources.srcDir rootProject.file('src/test/resources')
+        }
+        gameTest {
+            java.srcDir rootProject.file('src/test/java')
+            java.include '**/*GameTest*.java'
+            resources.srcDir rootProject.file('src/test/resources')
+            compileClasspath += main.output + main.compileClasspath
+            runtimeClasspath += main.output + main.runtimeClasspath
+        }
+    }
+
+    repositories {
         mavenCentral()
+        maven { url = 'https://maven.neoforged.net/releases/' }
     }
     dependencies {
-        classpath group: 'net.neoforged', name: 'NeoGradle', version: '6.0.21', changing: true
-        classpath 'gradle.plugin.com.matthewprenger:CurseGradle:1.4.0' // CurseForge Gradle Plugin
-        classpath 'com.modrinth.minotaur:Minotaur:2.+' // Modrinth Gradle Plugin
-        classpath 'org.parchmentmc:librarian:1.+'
-        classpath 'org.spongepowered:mixingradle:0.7-SNAPSHOT'
+        compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+        testCompileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+        testImplementation platform('org.junit:junit-bom:5.12.2')
+        testImplementation 'org.junit.jupiter:junit-jupiter'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+        testImplementation 'org.mockito:mockito-junit-jupiter:5.17.0'
     }
-}
-
-apply plugin: 'net.neoforged.gradle'
-apply plugin: 'org.parchmentmc.librarian.forgegradle'
-apply plugin: 'idea'
-apply plugin: 'maven-publish'
-apply plugin: "com.matthewprenger.cursegradle"
-apply plugin: "com.modrinth.minotaur"
-apply plugin: 'org.spongepowered.mixin'
-apply plugin: 'checkstyle'
-apply plugin: 'jacoco'
-
-version = "${minecraft_version}-${api_name}-${mod_version}"
-group = "${mod_group}" // http://maven.apache.org/guides/mini/guide-naming-conventions.html
-base {
-    archivesName = "${mod_id}"
-}
-
-// Mojang ships Java 17 to end users in 1.18+, so your mod should target Java 17.
-java.toolchain.languageVersion = JavaLanguageVersion.of(17)
-
-sourceSets {
-    main {
-        java {
-            srcDir('src/main/java')
-        }
-        resources {
-            srcDir('src/main/resources')
-            srcDir('src/generated/resources')
-        }
+    tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+    processResources {
+        def props = project.properties.findAll { key, value -> key.startsWith('mod_') || key.endsWith('_version') }
+        inputs.properties props
+        filesMatching(['fabric.mod.json', 'META-INF/neoforge.mods.toml']) { expand props }
     }
+    checkstyle {
+        toolVersion = '10.26.1'
+        configFile = rootProject.file('config/checkstyle/checkstyle.xml')
+        maxWarnings = 0
+    }
+    jacoco.toolVersion = '0.8.13'
     test {
-        java {
-            srcDir('src/test/java')
+        useJUnitPlatform()
+        maxHeapSize = '2G'
+        jacoco.includes = ['org.sosly.villagetale.*']
+        testLogging { exceptionFormat = 'full' }
+        finalizedBy jacocoTestReport
+    }
+    jacocoTestReport {
+        reports { xml.required = true }
+        classDirectories.setFrom(sourceSets.main.output.classesDirs.asFileTree.matching {
+            exclude '**/mixin/**', '**/*Mixin.class', '**/data/loaders/**'
+        })
+    }
+    publishing {
+        publications {
+            mavenJava(MavenPublication) {
+                artifactId = mod_id
+                from components.java
+            }
         }
-        resources {
-            srcDir('src/test/resources')
-        }
+        repositories { maven { url = rootProject.file('repo') } }
     }
 }
 
-minecraft {
-    mappings channel: "${mappings_channel}", version: "${mappings_version}"
-    copyIdeResources = true
+tasks.register('publishMod') {
+    group = 'publishing'
+    description = 'Publish both loader JARs to the configured mod sites.'
+    if (!System.getenv('CURSEFORGE_TOKEN') && !System.getenv('MODRINTH_TOKEN')) {
+        doLast { logger.lifecycle('No deployment tokens found. Set CURSEFORGE_TOKEN and/or MODRINTH_TOKEN.') }
+    }
+}
 
-    runs {
-        configureEach {
-            workingDirectory project.file("run/${it.name}")
-            property 'forge.logging.markers', 'REGISTRIES'
-            property 'forge.logging.console.level', 'debug'
-            property 'mixin.env.remapRefMap', 'true'
-            property 'mixin.env.refMapRemappingFile', "${buildDir}/createSrgToMcp/output.srg"
-            property 'mixin.debug.export', 'true'
-            property 'mixin.debug.verbose', 'true'
-            arg "-mixin.config=${mod_id}.mixins.json"
-            property 'forge.enabledGameTestNamespaces', "${mod_id}"
+subprojects { loader ->
+    def fabric = loader.name == 'fabric'
+    pluginManager.withPlugin(fabric ? 'fabric-loom' : 'net.neoforged.moddev') {
+        def platform = fabric ? 'Fabric' : 'NeoForge'
+        def artifact = tasks.named(fabric ? 'remapJar' : 'jar')
+        def label = "${mod_name} ${mod_version} (${platform})"
+        def channel = mod_version.contains('alpha') ? 'alpha' : mod_version.contains('beta') ? 'beta' : 'release'
+        def notes = rootProject.file('CHANGELOG.md').getText('UTF-8')
 
-            mods {
-                "${mod_id}" {
-                    source sourceSets.main
-                    source sourceSets.test
+        if (System.getenv('CURSEFORGE_TOKEN')) {
+            apply plugin: 'com.matthewprenger.cursegradle'
+            curseforge {
+                apiKey = System.getenv('CURSEFORGE_TOKEN')
+                project {
+                    id = curseforge_project_id
+                    changelog = notes
+                    changelogType = 'markdown'
+                    releaseType = channel
+                    addGameVersion minecraft_version
+                    addGameVersion platform
+                    mainArtifact(artifact.get()) { displayName = label }
+                    if (fabric) {
+                        relations { requiredDependency 'fabric-api' }
+                    }
                 }
             }
+            rootProject.tasks.named('publishMod') { dependsOn loader.tasks.named('curseforge') }
         }
-
-        client {
-            args '--username', 'Dev'
-        }
-
-        server {
-            args '--nogui'
-        }
-
-        data {
-            args '--mod', "${mod_id}", '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
-        }
-
-        gameTestServer {
-            args '--nogui'
-        }
-    }
-}
-
-repositories {
-    maven {
-        url = "https://www.cursemaven.com"
-        content {
-            includeGroup "curse.maven"
-        }
-    }
-    flatDir {
-        dirs "libs"
-    }
-}
-
-dependencies {
-    minecraft "net.neoforged:forge:${minecraft_version}-${api_version}"
-
-    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
-
-    // required dependencies
-    implementation "com.ibm.icu:icu4j:${icu4j_version}"
-
-    // testing dependencies
-    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.1'
-    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.1'
-    testImplementation 'org.mockito:mockito-core:5.8.0'
-    testImplementation 'org.mockito:mockito-junit-jupiter:5.8.0'
-
-    // these mods are included only for the purpose of testing
-    runtimeOnly fg.deobf("curse.maven:betteadvancements-${advancements_projectId}:${advancements_fileId}")
-    runtimeOnly fg.deobf("curse.maven:jei-${jei_projectId}:${jei_fileId}")
-}
-
-
-tasks.withType(ProcessResources).configureEach {
-    var replaceProperties = [
-            minecraft_version       : minecraft_version, minecraft_version_range: minecraft_version_range,
-            api_version             : api_version, api_version_range: api_version_range, api_name: api_name,
-            loader_version_range    : loader_version_range,
-            mod_id                  : mod_id, mod_description: mod_description, mod_name: mod_name, mod_logo: mod_logo,
-            mod_license             : mod_license, mod_version: mod_version, mod_authors: mod_authors,
-            mod_credits             : mod_credits
-    ]
-    inputs.properties replaceProperties
-    filesMatching(['META-INF/mods.toml']) {
-        expand replaceProperties + [project: project]
-    }
-    duplicatesStrategy DuplicatesStrategy.EXCLUDE
-}
-
-mixin {
-    add sourceSets.main, "villagetale.refmap.json"
-}
-
-checkstyle {
-    toolVersion = '10.12.5'
-    configFile = file("${project.rootDir}/config/checkstyle/checkstyle.xml")
-    ignoreFailures = false
-    maxWarnings = 0
-    maxErrors = 0
-}
-
-tasks.named('jar', Jar).configure {
-    manifest {
-        attributes([
-                'Specification-Title'     : mod_id,
-                'Specification-Vendor'    : mod_authors,
-                'Specification-Version'   : '1', // We are version 1 of ourselves
-                'Implementation-Title'    : project.name,
-                'Implementation-Version'  : project.jar.archiveVersion,
-                'Implementation-Vendor'   : mod_authors,
-                'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
-                'MixinConfigs'            : "${mod_id}.mixins.json",
-        ])
-    }
-
-    // This is the preferred method to reobfuscate your jar file
-    finalizedBy 'reobfJar'
-}
-
-publishing {
-    publications {
-        register('mavenJava', MavenPublication) {
-            from components.java
-        }
-    }
-    repositories {
-        maven {
-            url "file://${project.projectDir}/repo"
-        }
-    }
-}
-
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8'
-}
-
-test {
-    useJUnitPlatform()
-
-    exclude '**/*GameTest*.class'
-    exclude '**/*IntegrationTest*.class'
-
-    testLogging {
-        events "passed", "skipped", "failed"
-        exceptionFormat "full"
-        showStandardStreams = false
-    }
-
-    finalizedBy jacocoTestReport
-}
-
-jacoco {
-    toolVersion = "0.8.11"
-}
-
-jacocoTestReport {
-    dependsOn test
-
-    reports {
-        xml.required = true
-        html.required = true
-        csv.required = false
-    }
-
-    afterEvaluate {
-        classDirectories.setFrom(files(classDirectories.files.collect {
-            fileTree(dir: it, exclude: [
-                '**/mixin/**',
-                '**/*Mixin.class',
-                '**/data/loaders/**'
-            ])
-        }))
-    }
-}
-
-// CurseForge deployment configuration
-if (System.getenv("CURSEFORGE_TOKEN")) {
-    curseforge {
-        apiKey = System.getenv("CURSEFORGE_TOKEN")
-        project {
-            id = project.curseforge_project_id ?: "YOUR_PROJECT_ID"
-            changelog = file("CHANGELOG.md").exists() ? file("CHANGELOG.md").text : "See GitHub for changes"
-            changelogType = 'markdown'
-            releaseType = mod_version.contains('alpha') ? 'alpha' : mod_version.contains('beta') ? 'beta' : 'release'
-
-            addGameVersion minecraft_version
-            addGameVersion 'Forge'
-
-            mainArtifact(jar) {
-                displayName = "${mod_name} ${version}"
+        if (System.getenv('MODRINTH_TOKEN')) {
+            apply plugin: 'com.modrinth.minotaur'
+            modrinth {
+                token = System.getenv('MODRINTH_TOKEN')
+                projectId = modrinth_project_id
+                versionNumber = loader.version.toString()
+                versionName = label
+                versionType = channel
+                uploadFile = artifact.get()
+                gameVersions = [minecraft_version]
+                loaders = [loader.name]
+                changelog = notes
+                if (fabric) {
+                    dependencies { required.project 'fabric-api' }
+                }
             }
-        }
-    }
-}
-
-// Modrinth deployment configuration
-
-if (System.getenv("MODRINTH_TOKEN")) {
-    modrinth {
-        token = System.getenv("MODRINTH_TOKEN")
-        projectId = project.modrinth_project_id ?: "YOUR_PROJECT_ID"
-        versionNumber = version
-        versionName = "${mod_name} ${version}"
-        uploadFile = jar
-        gameVersions = [minecraft_version]
-        loaders = ['forge']
-        changelog = file("CHANGELOG.md").exists() ? file("CHANGELOG.md").text : "See GitHub for changes"
-
-        versionType = mod_version.contains('alpha') ? 'alpha' : mod_version.contains('beta') ? 'beta' : 'release'
-    }
-}
-
-// Combined publish task
-task publishMod {
-    group = 'publishing'
-    description = 'Publishes mod to both CurseForge and Modrinth'
-
-    if (System.getenv("CURSEFORGE_TOKEN")) {
-        dependsOn tasks.curseforge
-    }
-    if (System.getenv("MODRINTH_TOKEN")) {
-        dependsOn tasks.modrinth
-    }
-
-    doLast {
-        if (!System.getenv("CURSEFORGE_TOKEN") && !System.getenv("MODRINTH_TOKEN")) {
-            println "No deployment tokens found. Set CURSEFORGE_TOKEN and/or MODRINTH_TOKEN environment variables."
+            rootProject.tasks.named('publishMod') { dependsOn loader.tasks.named('modrinth') }
         }
     }
 }

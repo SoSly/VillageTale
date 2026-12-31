@@ -7,23 +7,22 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import java.util.Collection;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.stream.Collectors;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
+import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.api.capability.IVillagesCapability;
-import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.capability.Capabilities;
 import org.sosly.villagetale.data.VillageInfo;
-
-import java.util.Collection;
-import java.util.List;
-import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.stream.Collectors;
 
 public class ZoneUUIDArgument {
 
@@ -51,7 +50,7 @@ public class ZoneUUIDArgument {
 
             ServerLevel level = context.getSource().getLevel();
 
-            IVillagesCapability villages = level.getCapability(Capabilities.VILLAGES_CAPABILITY).orElse(null);
+            IVillagesCapability villages = Capabilities.villages(level).orElse(null);
             if (villages == null) {
                 return Suggestions.empty();
             }
@@ -63,7 +62,7 @@ public class ZoneUUIDArgument {
 
             ChunkPos villageChunk = village.getVillageStartingChunk();
             LevelChunk chunk = level.getChunk(villageChunk.x, villageChunk.z);
-            IVillageCapability villageCapability = chunk.getCapability(Capabilities.VILLAGE_CAPABILITY).orElse(null);
+            IVillageCapability villageCapability = Capabilities.village(chunk).orElse(null);
             if (villageCapability == null) {
                 return Suggestions.empty();
             }

@@ -15,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,8 +42,8 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 class WhatShouldBeCraftedTest extends CraftingTest {
-    private static final ResourceLocation STICK = new ResourceLocation("minecraft", "stick");
-    private static final ResourceLocation BOWL = new ResourceLocation("minecraft", "bowl");
+    private static final ResourceLocation STICK = ResourceLocation.withDefaultNamespace("stick");
+    private static final ResourceLocation BOWL = ResourceLocation.withDefaultNamespace("bowl");
     private final RecipeManager recipes = mock(RecipeManager.class);
     private final RecipeKnowledge knowledge = mock(RecipeKnowledge.class);
     private final WhatShouldBeCrafted sensor = new WhatShouldBeCrafted();
@@ -74,12 +75,11 @@ class WhatShouldBeCraftedTest extends CraftingTest {
     }
 
     private ResourceLocation recipe(String name, ItemStack output, Ingredient... inputs) {
-        ResourceLocation id = new ResourceLocation("test", name);
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("test", name);
         Recipe<?> recipe = mock(Recipe.class);
-        when(recipe.getId()).thenReturn(id);
         when(recipe.getIngredients()).thenReturn(NonNullList.of(Ingredient.EMPTY, inputs));
         when(recipe.getResultItem(null)).thenReturn(output);
-        doReturn(Optional.of(recipe)).when(recipes).byKey(id);
+        doReturn(Optional.of(new RecipeHolder<>(id, recipe))).when(recipes).byKey(id);
         when(knowledge.knows(level, id)).thenReturn(true);
         return id;
     }
@@ -87,7 +87,7 @@ class WhatShouldBeCraftedTest extends CraftingTest {
     private ResourceLocation select() {
         sensor.doTick(level, villager);
         CraftingOrder order = CraftingOrder.current(villager);
-        return order == null ? null : order.recipe().getId();
+        return order == null ? null : order.recipeId();
     }
 
     @Test

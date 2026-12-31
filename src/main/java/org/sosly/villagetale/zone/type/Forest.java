@@ -4,7 +4,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.sosly.villagetale.VillageTale;
 
 public class Forest extends AbstractZoneType {
-    public static final ResourceLocation ID = new ResourceLocation(VillageTale.MOD_ID, "forest");
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, "forest");
 
     @Override
     public ResourceLocation getID() {

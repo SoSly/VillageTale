@@ -21,7 +21,7 @@ import org.sosly.villagetale.data.VillageInfo;
 import org.sosly.villagetale.mixin.DistanceManagerAccessor;
 import org.sosly.villagetale.mixin.TickingTrackerAccessor;
 
-final class VillageSimulation {
+public final class VillageSimulation {
     static final TicketType<UUID> VILLAGE = TicketType.create("villagetale:village", UUID::compareTo);
     private static final int ENTITY_LEVEL = ChunkLevel.byStatus(FullChunkStatus.ENTITY_TICKING);
     private static final int DISTANCE = ChunkLevel.byStatus(FullChunkStatus.FULL) - ENTITY_LEVEL;
@@ -64,10 +64,15 @@ final class VillageSimulation {
             return;
         }
         active.forEach((id, area) -> area.difference(next.get(id))
-                .forEach(pos -> chunks.removeRegionTicket(VILLAGE, pos, DISTANCE, id, true)));
+                .forEach(pos -> VillageTickets.remove(chunks, pos, DISTANCE, id)));
         next.forEach((id, area) -> area.difference(active.get(id))
-                .forEach(pos -> chunks.addRegionTicket(VILLAGE, pos, DISTANCE, id, true)));
+                .forEach(pos -> VillageTickets.add(chunks, pos, DISTANCE, id)));
         active = next;
+    }
+
+    public static boolean hasTicket(TickingTracker tracker, ChunkPos pos) {
+        SortedArraySet<Ticket<?>> tickets = ((TickingTrackerAccessor) tracker).getVillageTaleTickets().get(pos.toLong());
+        return tickets != null && tickets.stream().anyMatch(ticket -> ticket.getType() == VILLAGE);
     }
 
     private static int externalRadius(SortedArraySet<Ticket<?>> tickets) {

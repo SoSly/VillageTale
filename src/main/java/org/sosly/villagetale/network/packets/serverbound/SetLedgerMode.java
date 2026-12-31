@@ -1,17 +1,21 @@
 package org.sosly.villagetale.network.packets.serverbound;
 
-import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkEvent;
 import org.sosly.villagetale.VillageTale;
-import org.sosly.villagetale.helper.LedgerSession;
 import org.sosly.villagetale.helper.LedgerSession.Mode;
+import org.sosly.villagetale.helper.LedgerSession;
 import org.sosly.villagetale.network.BasePacket;
-import org.sosly.villagetale.network.NetworkHandler;
-import org.sosly.villagetale.network.ServerPacketHandler;
+import org.sosly.villagetale.network.PacketTransport;
 
 public class SetLedgerMode extends BasePacket {
+    public static final Type<SetLedgerMode> TYPE = packetType("set_ledger_mode");
+
+    @Override
+    public Type<SetLedgerMode> type() {
+        return TYPE;
+    }
+
     private final Mode mode;
 
     private SetLedgerMode(Mode mode) {
@@ -19,7 +23,7 @@ public class SetLedgerMode extends BasePacket {
     }
 
     public static void send(Mode mode) {
-        NetworkHandler.CHANNEL.sendToServer(new SetLedgerMode(mode));
+        PacketTransport.sendToServer(new SetLedgerMode(mode));
     }
 
     public static void encode(SetLedgerMode msg, FriendlyByteBuf buffer) {
@@ -37,16 +41,12 @@ public class SetLedgerMode extends BasePacket {
         }
     }
 
-    public static void handle(SetLedgerMode msg, Supplier<NetworkEvent.Context> ctx) {
-        NetworkEvent.Context context = ctx.get();
-        if (!ServerPacketHandler.validateBasics(msg, context)) {
+    public static void handle(SetLedgerMode msg, ServerPlayer player) {
+        if (!msg.isMessageValid()) {
             return;
         }
-        context.enqueueWork(() -> {
-            ServerPlayer player = context.getSender();
-            if (player != null) {
-                LedgerSession.update(player, msg.mode);
-            }
-        });
+        if (player != null) {
+            LedgerSession.update(player, msg.mode);
+        }
     }
 }

@@ -23,8 +23,11 @@ import static org.sosly.villagetale.gui.ledger.LedgerArt.TOP;
 
 public final class ResidentRecordScreen extends LedgerSheet {
     private static final String[] TABS = {"stats", "log"};
-    private static final ResourceLocation ICONS = new ResourceLocation("textures/gui/icons.png");
-    private static final ResourceLocation ATTRIBUTES = new ResourceLocation(VillageTale.MOD_ID, "textures/gui/ledger/attributes.png");
+    private static final ResourceLocation[] HEART = {ResourceLocation.withDefaultNamespace("hud/heart/container"),
+            ResourceLocation.withDefaultNamespace("hud/heart/half"), ResourceLocation.withDefaultNamespace("hud/heart/full")};
+    private static final ResourceLocation[] FOOD = {ResourceLocation.withDefaultNamespace("hud/food_empty"),
+            ResourceLocation.withDefaultNamespace("hud/food_half"), ResourceLocation.withDefaultNamespace("hud/food_full")};
+    private static final ResourceLocation ATTRIBUTES = ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, "textures/gui/ledger/attributes.png");
     private final VillageDataManager data = VillageDataManager.getInstance();
     private final ResidentRecord record;
     private IVillageCapability village;
@@ -122,10 +125,10 @@ public final class ResidentRecordScreen extends LedgerSheet {
             graphics.blit(ATTRIBUTES, x, y, fill * 9, (stat - 2) * 9, 9, 9, 27, 27);
             return;
         }
-        int v = stat == 0 ? 0 : 27;
-        graphics.blit(ICONS, x, y, 16, v, 9, 9);
+        ResourceLocation[] sprites = stat == 0 ? HEART : FOOD;
+        graphics.blitSprite(sprites[0], x, y, 9, 9);
         if (fill > 0) {
-            graphics.blit(ICONS, x, y, fill == 2 ? 52 : 61, v, 9, 9);
+            graphics.blitSprite(sprites[fill], x, y, 9, 9);
         }
     }
 

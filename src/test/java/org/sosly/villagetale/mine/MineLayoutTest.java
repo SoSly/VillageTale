@@ -8,6 +8,7 @@ import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
@@ -44,8 +45,8 @@ class MineLayoutTest {
 
     static StructureTemplate load(ResourceLocation id) throws IOException {
         StructureTemplate template = new StructureTemplate();
-        try (InputStream stream = MineLayoutTest.class.getResourceAsStream("/data/villagetale/structures/" + id.getPath() + ".nbt")) {
-            template.load(BuiltInRegistries.BLOCK.asLookup(), NbtIo.readCompressed(stream));
+        try (InputStream stream = MineLayoutTest.class.getResourceAsStream("/data/villagetale/structure/" + id.getPath() + ".nbt")) {
+            template.load(BuiltInRegistries.BLOCK.asLookup(), NbtIo.readCompressed(stream, NbtAccounter.unlimitedHeap()));
         }
         return template;
     }

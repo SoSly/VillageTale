@@ -1,0 +1,139 @@
+name: Publish release
+on:
+  release:
+    types: [published]
+
+permissions:
+  actions: read
+  attestations: read
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  publish:
+    name: Publish ${{ matrix.loader }} to ${{ matrix.site }}
+    env:
+      LOADER: ${{ matrix.loader }}
+    if: github.event.release.draft == false
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [Modrinth, CurseForge]
+        loader: [NeoForge, Fabric]
+    steps:
+      - name: Check whether this loader and site already succeeded
+        id: previous
+        if: github.run_attempt != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB_NAME: Publish ${{ matrix.loader }} to ${{ matrix.site }}
+        run: |
+          jobs=$(gh api --paginate --slurp \
+            "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=all")
+          if jq -e --arg job "$JOB_NAME" 'any(.[].jobs[]; .name == $job and .conclusion == "success")' \
+            <<< "$jobs" > /dev/null; then
+            echo "$JOB_NAME already succeeded. Skipping upload."
+            echo 'succeeded=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download and verify the GitHub release JAR
+        id: release
+        if: steps.previous.outputs.succeeded != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          pattern='^([0-9]+(\.[0-9]+){1,2}(-(alpha|beta)([.-][A-Za-z0-9]+)*)?)$'
+          if [[ ! "$TAG" =~ $pattern ]]; then
+            echo "Unexpected VillageTale release tag: $TAG" >&2
+            exit 1
+          fi
+          version=${BASH_REMATCH[1]}
+          channel=${BASH_REMATCH[4]:-release}
+          jar="villagetale-1.21.1-${LOADER,,}-$version.jar"
+          asset_id=$(jq -er --arg jar "$jar" \
+            '.release.assets[] | select(.name == $jar and .state == "uploaded") | .id | numbers' \
+            "$GITHUB_EVENT_PATH") || {
+            echo "The published GitHub release is missing $jar." >&2
+            exit 1
+          }
+          gh api -H 'Accept: application/octet-stream' \
+            "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" > "$jar"
+          gh attestation verify "$jar" --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/prepare-release.yaml" \
+            --source-digest "$GITHUB_SHA" --deny-self-hosted-runners
+          {
+            echo "jar=$jar"
+            echo "version=$version"
+            echo "channel=$channel"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Upload to Modrinth
+        if: matrix.site == 'Modrinth' && steps.previous.outputs.succeeded != 'true'
+        env:
+          TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
+          JAR: ${{ steps.release.outputs.jar }}
+          VERSION: ${{ steps.release.outputs.version }}
+          CHANNEL: ${{ steps.release.outputs.channel }}
+        run: |
+          : "${TOKEN:?Set the MODRINTH_TOKEN repository secret}"
+          : "${PROJECT_ID:?Set the MODRINTH_PROJECT_ID repository variable}"
+          metadata=$(jq -c --arg project "$PROJECT_ID" --arg version "$VERSION" --arg channel "$CHANNEL" --arg loader "$LOADER" '
+            {
+              project_id: $project,
+              name: ("VillageTale " + $version + " (" + $loader + ")"),
+              version_number: ("1.21.1-" + ($loader | ascii_downcase) + "-" + $version),
+              version_type: $channel,
+              game_versions: ["1.21.1"],
+              loaders: [($loader | ascii_downcase)],
+              changelog: (.release.body // ""),
+              dependencies: (if $loader == "Fabric" then [{project_id: "P7dR8mSH", dependency_type: "required"}] else [] end),
+              featured: false,
+              status: "listed",
+              file_parts: ["file"],
+              primary_file: "file"
+            }
+          ' "$GITHUB_EVENT_PATH")
+          curl --fail --silent --show-error --max-time 300 \
+            --user-agent "SoSly/VillageTale GitHub Actions (https://github.com/$GITHUB_REPOSITORY)" \
+            -H "Authorization: $TOKEN" --form-string "data=$metadata" \
+            -F "file=@$JAR;type=application/java-archive" https://api.modrinth.com/v2/version \
+            | jq -er '"Modrinth version ID: " + (.id | strings)'
+
+      - name: Upload to CurseForge
+        if: matrix.site == 'CurseForge' && steps.previous.outputs.succeeded != 'true'
+        env:
+          TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
+          JAR: ${{ steps.release.outputs.jar }}
+          VERSION: ${{ steps.release.outputs.version }}
+          CHANNEL: ${{ steps.release.outputs.channel }}
+        run: |
+          : "${TOKEN:?Set the CURSEFORGE_TOKEN repository secret}"
+          if [[ ! "$PROJECT_ID" =~ ^[0-9]+$ ]]; then
+            echo 'Set CURSEFORGE_PROJECT_ID to the numeric CurseForge project ID.' >&2
+            exit 1
+          fi
+          metadata=$(jq -c --arg version "$VERSION" --arg channel "$CHANNEL" --arg loader "$LOADER" '
+            {
+              displayName: ("VillageTale " + $version + " (" + $loader + ")"),
+              releaseType: $channel,
+              gameVersionNames: ["1.21.1", $loader, "Client", "Server"],
+              relations: {projects: (if $loader == "Fabric" then [{slug: "fabric-api", type: "requiredDependency"}] else [] end)},
+              changelogType: "markdown",
+              changelog: (.release.body // "")
+            }
+          ' "$GITHUB_EVENT_PATH")
+          if ! response=$(curl --fail-with-body --silent --show-error --max-time 300 \
+            -H "X-Api-Token: $TOKEN" --form-string "metadata=$metadata" \
+            -F "file=@$JAR;type=application/java-archive" \
+            "https://minecraft.curseforge.com/api/projects/$PROJECT_ID/upload-file"); then
+            printf 'CurseForge response: %s\n' "$(jq -Rs '.[0:2000]' <<< "$response")" >&2
+            exit 1
+          fi
+          jq -er '"CurseForge file ID: " + (.id | numbers | tostring)' <<< "$response"

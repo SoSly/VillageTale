@@ -12,9 +12,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.command.villager.RecipeCommand;
 import org.sosly.villagetale.data.CraftingMethod;
 import org.sosly.villagetale.data.RecipeManager;
@@ -23,15 +20,13 @@ import org.sosly.villagetale.profession.professions.Smelter;
 import org.sosly.villagetale.zone.ZoneRegistry;
 import org.sosly.villagetale.zone.type.Foundry;
 
-@GameTestHolder(VillageTale.MOD_ID)
-@PrefixGameTestTemplate(false)
 public class SmelterGameTest {
-    @GameTest(template = "empty", timeoutTicks = 450)
+    @GameTest(template = "villagetale:empty", timeoutTicks = 450)
     public static void charcoalRequiresFurnaceFuel(GameTestHelper helper) {
         checkWorkstation(helper, "charcoal", Blocks.FURNACE, Items.OAK_LOG, Items.CHARCOAL);
     }
 
-    @GameTest(template = "empty", timeoutTicks = 450)
+    @GameTest(template = "villagetale:empty", timeoutTicks = 450)
     public static void ironRequiresBlastFurnaceFuel(GameTestHelper helper) {
         checkWorkstation(helper, "iron_ingot_from_blasting_raw_iron", Blocks.BLAST_FURNACE, Items.RAW_IRON, Items.IRON_INGOT);
     }
@@ -41,9 +36,9 @@ public class SmelterGameTest {
         Villager villager = EntityTypes.VILLAGER.get().create(level);
         villager.setProfession(Smelter.ID);
         helper.assertTrue(villager.getProfession().getID().equals(Smelter.ID), "Smelter must be registered");
-        ResourceLocation id = new ResourceLocation("minecraft", name);
+        ResourceLocation id = ResourceLocation.withDefaultNamespace(name);
         helper.assertTrue(RecipeCommand.addRecipe(level, villager, id).isSuccess(), "Smelter must learn " + id);
-        Recipe<?> recipe = level.getRecipeManager().byKey(id).orElseThrow();
+        Recipe<?> recipe = level.getRecipeManager().byKey(id).orElseThrow().value();
         RecipeManager manager = RecipeManager.getInstance();
         helper.assertTrue(manager.getCraftingMethod(recipe) == CraftingMethod.CONTAINER, "Must use real inventories");
         helper.assertTrue(manager.getCraftingBlock(recipe).orElseThrow() == block, "Wrong workstation for " + id);

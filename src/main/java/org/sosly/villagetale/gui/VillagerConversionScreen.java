@@ -6,13 +6,10 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
 import org.sosly.villagetale.helper.I18nHelper;
 import org.sosly.villagetale.network.packets.serverbound.ConvertVillager;
 import org.sosly.villagetale.network.packets.serverbound.EndVillagerConversation;
 
-@OnlyIn(Dist.CLIENT)
 public class VillagerConversionScreen extends Screen {
     private final int villagerEntityId;
 
@@ -53,9 +50,8 @@ public class VillagerConversionScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int x, int y, float partialTick) {
+    public void renderBackground(GuiGraphics graphics, int x, int y, float partialTick) {
         Component message = I18nHelper.translate("villagetale.gui.conversion.message", ConvertVillager.EMERALD_COST, Items.EMERALD.getDescription().getString());
         ConversationScreen.speech(graphics, font, width, height, message);
-        super.render(graphics, x, y, partialTick);
     }
 }

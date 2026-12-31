@@ -5,12 +5,9 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
-@OnlyIn(Dist.CLIENT)
 public class CylinderOutline {
     private final BlockPos center;
     private final int radius;
@@ -76,6 +73,6 @@ public class CylinderOutline {
 
     private void vertex(Matrix4f matrix, VertexConsumer consumer, Vec3 pos) {
         Vector4f vertex = new Vector4f((float) pos.x, (float) pos.y, (float) pos.z, 1.0f).mul(matrix);
-        consumer.vertex(vertex.x(), vertex.y(), vertex.z()).color(red, green, blue, alpha).endVertex();
+        consumer.addVertex(vertex.x(), vertex.y(), vertex.z()).setColor(red, green, blue, alpha);
     }
 }

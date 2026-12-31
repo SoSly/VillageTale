@@ -1,25 +1,20 @@
 package org.sosly.villagetale.zone.type;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.ToolActions;
 import org.sosly.villagetale.VillageTale;
+import org.sosly.villagetale.helper.Tilling;
 
 public class Farmland extends AbstractZoneType {
-    public static final ResourceLocation ID = new ResourceLocation(VillageTale.MOD_ID, "farmland");
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, "farmland");
 
     @Override
     public ResourceLocation getID() {
@@ -46,12 +41,12 @@ public class Farmland extends AbstractZoneType {
         if (seed.getItem() instanceof BlockItem blockItem) {
             Block block = blockItem.getBlock();
             BlockState defaultState = block.defaultBlockState();
-            return block.canSurvive(defaultState, level, above);
+            return defaultState.canSurvive(level, above);
         }
 
         CropBlock crop = (CropBlock) Blocks.WHEAT;
         BlockState cropState = crop.defaultBlockState();
-        return crop.canSurvive(cropState, level, above);
+        return cropState.canSurvive(level, above);
     }
 
     public static boolean isTillableBlock(Level level, BlockPos pos) {
@@ -67,10 +62,7 @@ public class Farmland extends AbstractZoneType {
         }
 
         ItemStack hoe = new ItemStack(Items.WOODEN_HOE);
-        BlockState tilled = state.getToolModifiedState(
-            new UseOnContext(level, null, InteractionHand.MAIN_HAND, hoe,
-                new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false)),
-            ToolActions.HOE_TILL, true);
+        BlockState tilled = Tilling.result(level, pos, state, hoe, true);
 
         return tilled != null;
     }

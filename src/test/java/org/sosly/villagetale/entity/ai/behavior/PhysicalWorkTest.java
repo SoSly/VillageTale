@@ -8,6 +8,7 @@ import java.util.function.BiFunction;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderSet;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -26,12 +27,12 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.ToolActions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.sosly.villagetale.api.IVillageZone;
+import org.sosly.villagetale.capability.VillageAttachments;
 import org.sosly.villagetale.config.CommonConfig;
 import org.sosly.villagetale.data.LivingEntityFoodData;
 import org.sosly.villagetale.data.Production.Demand;
@@ -40,6 +41,7 @@ import org.sosly.villagetale.data.VillagerStats;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.entity.ai.CraftingTest;
 import org.sosly.villagetale.entity.ai.GatheringOrder;
+import org.sosly.villagetale.helper.Tilling;
 import org.sosly.villagetale.helper.VillagesHelper;
 import org.sosly.villagetale.structure.ConstructionSite;
 import org.sosly.villagetale.structure.StructurePlan;
@@ -312,12 +314,14 @@ class PhysicalWorkTest extends CraftingTest {
         work.startWork(0, PhysicalWork.actionTicks(villager));
         BlockState dirt = mock(BlockState.class);
         when(level.getBlockState(work.pos)).thenReturn(dirt);
-        when(dirt.getToolModifiedState(any(), eq(ToolActions.HOE_TILL), eq(true))).thenReturn(Blocks.FARMLAND.defaultBlockState());
-        when(roll.nextInt(100)).thenReturn(90);
-        tick(work, 1, 39);
-        verify(level, never()).setBlock(any(), any(), anyInt());
-        verify(food).addExhaustion(0.8F);
-        assertEquals(1, work.tool.getDamageValue());
+        try (var tilling = mockStatic(Tilling.class)) {
+            tilling.when(() -> Tilling.result(level, work.pos, dirt, work.tool, true)).thenReturn(Blocks.FARMLAND.defaultBlockState());
+            when(roll.nextInt(100)).thenReturn(90);
+            tick(work, 1, 39);
+            verify(level, never()).setBlock(any(), any(), anyInt());
+            verify(food).addExhaustion(0.8F);
+            assertEquals(1, work.tool.getDamageValue());
+        }
     }
 
     @Test
@@ -403,9 +407,11 @@ class PhysicalWorkTest extends CraftingTest {
         ItemStack bucket = new ItemStack(Items.BUCKET);
         MilkAnimal work = animalWork(MilkAnimal.class, animal, bucket);
         when(roll.nextInt(100)).thenReturn(90);
-        tick(work, 1, 39);
-        assertEquals(1, bucket.getCount());
-        verify(animal, never()).getPersistentData();
+        try (var attachments = mockStatic(VillageAttachments.class)) {
+            tick(work, 1, 39);
+            assertEquals(1, bucket.getCount());
+            attachments.verify(() -> VillageAttachments.cooldowns(animal), never());
+        }
         verifyTendingFailure();
     }
 
@@ -414,9 +420,11 @@ class PhysicalWorkTest extends CraftingTest {
         Animal animal = mock(Animal.class);
         PluckAnimal work = animalWork(PluckAnimal.class, animal, ItemStack.EMPTY);
         when(roll.nextInt(100)).thenReturn(90);
-        tick(work, 1, 39);
-        verify(level, never()).getServer();
-        verify(animal, never()).getPersistentData();
+        try (var attachments = mockStatic(VillageAttachments.class)) {
+            tick(work, 1, 39);
+            verify(level, never()).getServer();
+            attachments.verify(() -> VillageAttachments.cooldowns(animal), never());
+        }
         verifyTendingFailure();
     }
 
@@ -475,6 +483,7 @@ class PhysicalWorkTest extends CraftingTest {
         when(log.getBlock()).thenReturn(Blocks.OAK_LOG);
         when(log.is(BlockTags.LOGS)).thenReturn(true);
         when(log.is(BlockTags.MINEABLE_WITH_AXE)).thenReturn(true);
+        when(log.is(any(HolderSet.class))).thenReturn(true);
         when(log.getDestroySpeed(eq(level), any())).thenReturn(2.0F);
         return log;
     }

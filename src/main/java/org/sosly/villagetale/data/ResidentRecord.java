@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import org.sosly.villagetale.config.CommonConfig;
 import org.sosly.villagetale.entity.Villager;
 
@@ -38,13 +39,13 @@ public record ResidentRecord(int entityId, UUID village, int health, int hunger,
         buffer.writeByte(intellect);
         buffer.writeByte(endurance);
         buffer.writeCollection(log, (out, entry) -> {
-            out.writeComponent(entry.text());
+            ComponentSerialization.TRUSTED_CONTEXT_FREE_STREAM_CODEC.encode(out, entry.text());
             out.writeBoolean(entry.problem());
         });
     }
 
     public static ResidentRecord read(FriendlyByteBuf buffer) {
         return new ResidentRecord(buffer.readVarInt(), buffer.readUUID(), buffer.readByte(), buffer.readByte(), buffer.readByte(),
-                buffer.readByte(), buffer.readByte(), buffer.readList(in -> new Entry(in.readComponent(), in.readBoolean())));
+                buffer.readByte(), buffer.readByte(), buffer.readList(in -> new Entry(ComponentSerialization.TRUSTED_CONTEXT_FREE_STREAM_CODEC.decode(in), in.readBoolean())));
     }
 }

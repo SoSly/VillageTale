@@ -9,12 +9,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.IZoneShape;
 import org.sosly.villagetale.client.BoundaryDataStorage;
 import org.sosly.villagetale.client.ZoneAdjustment;
@@ -26,15 +20,8 @@ import org.sosly.villagetale.zone.shape.Cylinder;
 import org.sosly.villagetale.zone.shape.Point;
 import org.sosly.villagetale.zone.shape.Route;
 
-@OnlyIn(Dist.CLIENT)
-@Mod.EventBusSubscriber(modid = VillageTale.MOD_ID, value = Dist.CLIENT)
 public class BoundaryRenderer {
-    @SubscribeEvent
-    public static void onRenderLevel(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
-            return;
-        }
-
+    public static void onRenderLevel(PoseStack poseStack, Camera camera) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) {
             return;
@@ -47,9 +34,8 @@ public class BoundaryRenderer {
             return;
         }
 
-        PoseStack poseStack = event.getPoseStack();
         MultiBufferSource.BufferSource bufferSource = mc.renderBuffers().bufferSource();
-        Vec3 cameraPos = event.getCamera().getPosition();
+        Vec3 cameraPos = camera.getPosition();
         if (storage.isOverlayEnabled()) {
             VertexConsumer consumer = bufferSource.getBuffer(BoundaryRenderType.boundaryLines());
             BoundaryDataStorage.DimensionBoundaryData data = storage.getDimensionData(mc.level.dimension());
@@ -84,7 +70,7 @@ public class BoundaryRenderer {
                 renderShape(preview, poseStack, lines, cameraPos, 0.9f, 0.7f, 0.2f, 0.6f);
             }
             if (creationManager.getAdjustment() != null) {
-                highlight(creationManager.getAdjustment(), event.getCamera(), poseStack, bufferSource);
+                highlight(creationManager.getAdjustment(), camera, poseStack, bufferSource);
             }
         }
 

@@ -8,9 +8,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.api.capability.IVillagesCapability;
 import org.sosly.villagetale.capability.Capabilities;
@@ -21,15 +18,13 @@ import org.sosly.villagetale.zone.Zone;
 import org.sosly.villagetale.zone.shape.Point;
 import org.sosly.villagetale.zone.type.Pen;
 
-@GameTestHolder(VillageTale.MOD_ID)
-@PrefixGameTestTemplate(false)
 public class LedgerGameTest {
-    @GameTest(template = "empty")
+    @GameTest(template = "villagetale:empty")
     public static void unloadedResidentReceivesLedgerEditsWhenItReturns(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
-        IVillagesCapability villages = level.getCapability(Capabilities.VILLAGES_CAPABILITY).orElseThrow(AssertionError::new);
-        IVillageCapability village = level.getChunkAt(pos).getCapability(Capabilities.VILLAGE_CAPABILITY).orElseThrow(AssertionError::new);
+        IVillagesCapability villages = Capabilities.villages(level).orElseThrow(AssertionError::new);
+        IVillageCapability village = Capabilities.village(level.getChunkAt(pos)).orElseThrow(AssertionError::new);
         UUID villageId = villages.createVillage(pos, "Ledger Test", 1);
         helper.assertTrue(villageId != null && village.getUUID() == null, "Test requires an unoccupied village chunk");
         village.setUUID(villageId);
@@ -41,7 +36,7 @@ public class LedgerGameTest {
             original.setProfession(Cook.ID);
             original.setVillage(villageId);
             UUID id = original.getUUID();
-            ResourceLocation bread = new ResourceLocation("minecraft", "bread");
+            ResourceLocation bread = ResourceLocation.withDefaultNamespace("bread");
             helper.assertTrue(original.getRecipeKnowledge().learn(level, bread), "Cook should learn bread");
             CompoundTag saved = new CompoundTag();
             original.addAdditionalSaveData(saved);

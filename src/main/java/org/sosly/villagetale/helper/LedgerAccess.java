@@ -26,7 +26,7 @@ public final class LedgerAccess {
 
     @Nullable
     public static IVillageCapability resolve(ServerPlayer player, UUID id) {
-        VillageInfo info = player.serverLevel().getCapability(Capabilities.VILLAGES_CAPABILITY)
+        VillageInfo info = Capabilities.villages(player.serverLevel())
                 .map(villages -> villages.getVillageById(id)).orElse(null);
         if (!canUse(player, info)) {
             player.sendSystemMessage(Component.translatable("villagetale.ledger.outside"));
@@ -40,7 +40,7 @@ public final class LedgerAccess {
     }
 
     public static boolean canConverse(ServerPlayer player, UUID id) {
-        return player.serverLevel().getCapability(Capabilities.VILLAGES_CAPABILITY)
+        return Capabilities.villages(player.serverLevel())
                 .map(villages -> villages.getVillageById(id))
                 .filter(info -> info.containsChunk(player.chunkPosition())).isPresent() && ownedVillage(player, id) != null;
     }

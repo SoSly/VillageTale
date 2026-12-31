@@ -10,24 +10,24 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Recipe;
-import org.sosly.villagetale.menu.LessonMenu;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import org.sosly.villagetale.menu.LessonMenu.Result;
+import org.sosly.villagetale.menu.LessonMenu;
 import org.sosly.villagetale.network.packets.serverbound.UpdateVillagerRecipes;
 
 import static org.sosly.villagetale.gui.ConversationScreen.talk;
 import static org.sosly.villagetale.menu.LessonMenu.RECIPE_Y;
 
-final class LessonScreen extends ResidentItemsScreen<LessonMenu> {
-    private static final ResourceLocation CRAFTING = new ResourceLocation("textures/gui/container/crafting_table.png");
-    private List<Recipe<?>> matches = List.of();
+public final class LessonScreen extends ResidentItemsScreen<LessonMenu> {
+    private static final ResourceLocation CRAFTING = ResourceLocation.parse("textures/gui/container/crafting_table.png");
+    private List<RecipeHolder<?>> matches = List.of();
     private int selected;
     private int revision = -1;
     private Button teach;
     private Button next;
     private Button previous;
 
-    LessonScreen(LessonMenu menu, Inventory inventory, Component title) {
+    public LessonScreen(LessonMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, 104, 212);
     }
 
@@ -52,7 +52,7 @@ final class LessonScreen extends ResidentItemsScreen<LessonMenu> {
 
     private void demonstrate() {
         if (!matches.isEmpty()) {
-            UpdateVillagerRecipes.send(menu.containerId, matches.get(selected).getId(), true);
+            UpdateVillagerRecipes.send(menu.containerId, matches.get(selected).id(), true);
         }
     }
 
@@ -76,7 +76,7 @@ final class LessonScreen extends ResidentItemsScreen<LessonMenu> {
             graphics.blit(CRAFTING, 93, RECIPE_Y, 89, 35, 22, 16);
         }
         graphics.blit(CRAFTING, 116, RECIPE_Y - 5, 119, 30, 26, 26);
-        ItemStack preview = matches.isEmpty() ? ItemStack.EMPTY : matches.get(selected).getResultItem(minecraft.level.registryAccess());
+        ItemStack preview = matches.isEmpty() ? ItemStack.EMPTY : matches.get(selected).value().getResultItem(minecraft.level.registryAccess());
         if (!preview.isEmpty()) {
             graphics.renderItem(preview, 121, RECIPE_Y);
             graphics.renderItemDecorations(font, preview, 121, RECIPE_Y);

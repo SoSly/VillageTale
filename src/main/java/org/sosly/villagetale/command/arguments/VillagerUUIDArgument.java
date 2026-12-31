@@ -52,7 +52,7 @@ public class VillagerUUIDArgument {
             }
             return villager;
         } catch (IllegalArgumentException e) {
-            EntitySelectorParser parser = new EntitySelectorParser(new StringReader(input));
+            EntitySelectorParser parser = new EntitySelectorParser(new StringReader(input), true);
             EntitySelector selector = parser.parse();
 
             Collection<? extends Entity> entities = selector.findEntities(context.getSource());

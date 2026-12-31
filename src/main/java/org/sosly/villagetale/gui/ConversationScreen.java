@@ -7,40 +7,23 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-import org.sosly.villagetale.VillageTale;
-import org.sosly.villagetale.client.ClientDataManager;
 import org.sosly.villagetale.client.ClientDataManager.RecipeState;
+import org.sosly.villagetale.client.ClientDataManager;
 import org.sosly.villagetale.menu.ConversationMenu;
-import org.sosly.villagetale.menu.ResidentMenu;
 import org.sosly.villagetale.network.packets.serverbound.UpdateVillagerRecipes;
 
-@Mod.EventBusSubscriber(modid = VillageTale.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class ConversationScreen extends AbstractContainerScreen<ConversationMenu> {
     private Supplier<Component> message;
     private Runnable view = this::choices;
     private RecipeState known;
     private int page;
 
-    @SubscribeEvent
-    public static void register(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> {
-            MenuScreens.register(ResidentMenu.TALK.get(), ConversationScreen::new);
-            MenuScreens.register(ResidentMenu.EXCHANGE.get(), ExchangeScreen::new);
-            MenuScreens.register(ResidentMenu.LESSON.get(), LessonScreen::new);
-        });
-    }
-
-    private ConversationScreen(ConversationMenu menu, Inventory inventory, Component greeting) {
+    public ConversationScreen(ConversationMenu menu, Inventory inventory, Component greeting) {
         super(menu, inventory, greeting);
         message = () -> greeting;
     }
@@ -131,7 +114,7 @@ public final class ConversationScreen extends AbstractContainerScreen<Conversati
     }
 
     private Component recipeName(ResourceLocation id) {
-        return minecraft.level.getRecipeManager().byKey(id).map(recipe -> recipe.getResultItem(minecraft.level.registryAccess()).getHoverName())
+        return minecraft.level.getRecipeManager().byKey(id).map(recipe -> recipe.value().getResultItem(minecraft.level.registryAccess()).getHoverName())
                 .orElseGet(() -> Component.literal(id.toString()));
     }
 

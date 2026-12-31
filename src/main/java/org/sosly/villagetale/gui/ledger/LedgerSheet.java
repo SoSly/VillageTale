@@ -246,7 +246,7 @@ abstract class LedgerSheet extends Screen {
             field.setMaxLength(onChange == null ? 64 : 128);
             field.setTextColor(BLUE);
             field.setValue(value);
-            field.moveCursorToStart();
+            field.moveCursorToStart(false);
             original = value;
             if (onChange != null) {
                 field.setResponder(onChange);
@@ -254,7 +254,7 @@ abstract class LedgerSheet extends Screen {
         } else if (onSave != null && field.getValue().equals(original) && !original.equals(value)) {
             original = value;
             field.setValue(value);
-            field.moveCursorToStart();
+            field.moveCursorToStart(false);
         }
         if (onChange != null) {
             field.setWidth(lineWidth - 34);
@@ -283,7 +283,7 @@ abstract class LedgerSheet extends Screen {
             original = value;
         }
         field.setValue(original);
-        field.moveCursorToStart();
+        field.moveCursorToStart(false);
     }
 
     @Override
@@ -424,12 +424,10 @@ abstract class LedgerSheet extends Screen {
         mouseX = local(x, left);
         mouseY = local(y, top);
         tooltip = null;
-        renderBackground(graphics);
+        super.renderBackground(graphics, x, y, partialTick);
         graphics.pose().pushPose();
         graphics.pose().translate(left, top, 0);
         graphics.pose().scale(scale, scale, 1);
-        RenderSystem.enableBlend();
-        writing.forEach(content -> content.accept(graphics));
         super.render(graphics, mouseX, mouseY, partialTick);
         updatePointer(menu == null && children().stream().anyMatch(child -> child instanceof Control button && button.link && button.isHovered()));
         if (menu != null) {
@@ -441,6 +439,12 @@ abstract class LedgerSheet extends Screen {
         if (tooltip != null) {
             graphics.renderTooltip(font, font.split(Component.literal(tooltip), Math.min(width - 20, 240)), x, y);
         }
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics graphics, int x, int y, float partialTick) {
+        RenderSystem.enableBlend();
+        writing.forEach(content -> content.accept(graphics));
     }
 
     private void updatePointer(boolean show) {
@@ -508,12 +512,12 @@ abstract class LedgerSheet extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double x, double y, double delta) {
+    public boolean mouseScrolled(double x, double y, double horizontal, double delta) {
         if (menu != null) {
             menu.scroll((int) -Math.signum(delta));
             return true;
         }
-        return super.mouseScrolled(local(x, left), local(y, top), delta);
+        return super.mouseScrolled(local(x, left), local(y, top), horizontal, delta);
     }
 
     @Override

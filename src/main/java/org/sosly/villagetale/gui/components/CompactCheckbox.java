@@ -10,12 +10,12 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
 
-@OnlyIn(Dist.CLIENT)
 public class CompactCheckbox extends AbstractButton {
-    private static final ResourceLocation TEXTURE = new ResourceLocation("textures/gui/checkbox.png");
+    private static final ResourceLocation OFF = ResourceLocation.withDefaultNamespace("widget/checkbox");
+    private static final ResourceLocation OFF_FOCUSED = ResourceLocation.withDefaultNamespace("widget/checkbox_highlighted");
+    private static final ResourceLocation ON = ResourceLocation.withDefaultNamespace("widget/checkbox_selected");
+    private static final ResourceLocation ON_FOCUSED = ResourceLocation.withDefaultNamespace("widget/checkbox_selected_highlighted");
     private static final int CHECKBOX_SIZE = 8;
     private static final int TEXT_COLOR = 0x3F3F3F;
     private static final int DISABLED_TEXT_COLOR = 0x7F7F7F;
@@ -66,17 +66,11 @@ public class CompactCheckbox extends AbstractButton {
         float scaledX = this.getX() * 2.5F;
         float scaledY = this.getY() * 2.5F;
 
-        guiGraphics.blit(
-            TEXTURE,
-            (int) scaledX,
-            (int) scaledY,
-            this.isFocused() ? 20.0F : 0.0F,
-            this.selected ? 20.0F : 0.0F,
-            20,
-            20,
-            64,
-            64
-        );
+        ResourceLocation sprite = selected ? ON : OFF;
+        if (isFocused()) {
+            sprite = selected ? ON_FOCUSED : OFF_FOCUSED;
+        }
+        guiGraphics.blitSprite(sprite, (int) scaledX, (int) scaledY, 20, 20);
 
         guiGraphics.pose().popPose();
         guiGraphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);

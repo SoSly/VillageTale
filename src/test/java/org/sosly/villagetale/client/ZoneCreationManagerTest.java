@@ -16,7 +16,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
@@ -113,7 +112,7 @@ class ZoneCreationManagerTest {
                     manager.handleClick(BlockPos.ZERO.east());
                     assertEquals(CreationMode.ADJUSTING, manager.getMode());
                 }
-                ClientEventHandler.onClientTick(new TickEvent.ClientTickEvent(TickEvent.Phase.END));
+                ClientEventHandler.onClientTick();
                 assertFalse(manager.isActive());
                 assertNull(manager.getPreviewShape(Vec3.ZERO));
                 assertFalse(manager.handleClick(BlockPos.ZERO.above()));

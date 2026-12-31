@@ -3,11 +3,8 @@ package org.sosly.villagetale.gui.components;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
 import org.sosly.villagetale.gui.LedgerScreen;
 
-@OnlyIn(Dist.CLIENT)
 public class LedgerIconButton extends Button {
     public static final ButtonSpec ARROW_LEFT = new ButtonSpec(0, 282, 6, 11, 11);
     public static final ButtonSpec ARROW_RIGHT = new ButtonSpec(22, 282, 6, 11, 11);

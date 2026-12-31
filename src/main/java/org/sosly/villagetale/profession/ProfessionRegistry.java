@@ -6,8 +6,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.IProfession;
 import org.sosly.villagetale.event.RegisterProfessionsEvent;
@@ -25,7 +23,6 @@ import org.sosly.villagetale.profession.professions.Porter;
 import org.sosly.villagetale.profession.professions.Smelter;
 import org.sosly.villagetale.profession.professions.Tanner;
 
-@Mod.EventBusSubscriber(modid = VillageTale.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class ProfessionRegistry {
     public static final ProfessionRegistry INSTANCE = new ProfessionRegistry();
     private final Map<ResourceLocation, IProfession> professions = new HashMap<ResourceLocation, IProfession>();
@@ -53,7 +50,6 @@ public class ProfessionRegistry {
         return professions.keySet();
     }
 
-    @SubscribeEvent
     public static void onRegisterProfessions(RegisterProfessionsEvent event) {
         event.register(new Blacksmith());
         event.register(new Butcher());

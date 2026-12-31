@@ -21,12 +21,12 @@ import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.api.capability.IVillagesCapability;
 import org.sosly.villagetale.capability.Capabilities;
 import org.sosly.villagetale.config.CommonConfig;
-import org.sosly.villagetale.data.matchers.ItemOrTagMatcher;
+import org.sosly.villagetale.data.RecipeManager;
 import org.sosly.villagetale.data.VillageInfo;
+import org.sosly.villagetale.data.matchers.ItemOrTagMatcher;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.helper.ContainerHelper;
-import org.sosly.villagetale.data.RecipeManager;
 
 public class RefuelWorkstation extends VillagerBehavior {
     private static final int BEHAVIOR_DURATION = 100;
@@ -228,7 +228,7 @@ public class RefuelWorkstation extends VillagerBehavior {
     }
 
     private IVillageZone findZoneContaining(ServerLevel level, UUID villageId, BlockPos pos) {
-        IVillagesCapability villagesCapability = level.getCapability(Capabilities.VILLAGES_CAPABILITY).orElse(null);
+        IVillagesCapability villagesCapability = Capabilities.villages(level).orElse(null);
         if (villagesCapability == null) {
             return null;
         }
@@ -241,7 +241,7 @@ public class RefuelWorkstation extends VillagerBehavior {
         ChunkPos townHallChunk = new ChunkPos(village.getTownHallPos());
         LevelChunk chunk = level.getChunk(townHallChunk.x, townHallChunk.z);
 
-        IVillageCapability villageCapability = chunk.getCapability(Capabilities.VILLAGE_CAPABILITY).orElse(null);
+        IVillageCapability villageCapability = Capabilities.village(chunk).orElse(null);
         if (villageCapability == null) {
             return null;
         }

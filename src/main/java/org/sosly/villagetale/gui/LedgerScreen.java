@@ -10,14 +10,11 @@ import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.gui.ILedgerPage;
 
-@OnlyIn(Dist.CLIENT)
 public class LedgerScreen extends Screen {
-    public static final ResourceLocation LEDGER_TEXTURE = new ResourceLocation(VillageTale.MOD_ID, "textures/gui/ledger.png");
+    public static final ResourceLocation LEDGER_TEXTURE = ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, "textures/gui/ledger.png");
     public static final int TEXTURE_WIDTH = 384;
     public static final int TEXTURE_HEIGHT = 384;
     public static final int GUI_WIDTH = 293;
@@ -108,8 +105,8 @@ public class LedgerScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(guiGraphics);
+    public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
 
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         guiGraphics.blit(LEDGER_TEXTURE, leftPos, topPos, VERTICAL_OFFSET, HORIZONTAL_OFFSET, GUI_WIDTH, GUI_HEIGHT, TEXTURE_WIDTH, TEXTURE_HEIGHT);
@@ -121,12 +118,10 @@ public class LedgerScreen extends Screen {
         if (rightPage != null) {
             rightPage.render(guiGraphics, mouseX, mouseY, partialTick);
         }
-
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
     }
 
     public void close() {
-        Minecraft mc = getMinecraft();
+        Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) {
             return;
         }

@@ -8,8 +8,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
 import org.sosly.villagetale.api.IZoneShape;
 import org.sosly.villagetale.helper.LedgerSession.Mode;
 import org.sosly.villagetale.network.packets.serverbound.SetLedgerMode;
@@ -18,7 +16,6 @@ import org.sosly.villagetale.zone.shape.Cylinder;
 import org.sosly.villagetale.zone.shape.Point;
 import org.sosly.villagetale.zone.shape.Route;
 
-@OnlyIn(Dist.CLIENT)
 public class ZoneCreationManager {
     private static ZoneCreationManager instance;
 
@@ -154,7 +151,7 @@ public class ZoneCreationManager {
 
     private IZoneShape preview(BlockPos cursor) {
         return switch (mode) {
-            case BOX_SECOND_CORNER -> new Box(new AABB(startPos, cursor).expandTowards(1, 1, 1));
+            case BOX_SECOND_CORNER -> new Box(AABB.encapsulatingFullBlocks(startPos, cursor));
             case POINT -> new Point(cursor);
             case CYLINDER_DIMENSIONS -> getCylinderPreview(cursor);
             case ROUTE_WAYPOINTS -> getRoutePreview(cursor);

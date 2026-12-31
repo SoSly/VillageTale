@@ -10,7 +10,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.item.crafting.SmithingRecipeInput;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -23,7 +26,8 @@ public record LessonStation(RecipeType<?> type, Block block) {
             return List.of();
         }
         Map<RecipeType<?>, LessonStation> stations = new LinkedHashMap<>();
-        for (Recipe<?> recipe : level.getRecipeManager().getRecipes()) {
+        for (RecipeHolder<?> holder : level.getRecipeManager().getRecipes()) {
+            Recipe<?> recipe = holder.value();
             if (stations.containsKey(recipe.getType()) || !supported(recipe.getType()) || !allowed(level, profession, recipe)) {
                 continue;
             }
@@ -48,28 +52,28 @@ public record LessonStation(RecipeType<?> type, Block block) {
                 && RecipeManager.getInstance().getCraftingBlock(recipe).filter(block::equals).isPresent();
     }
 
-    public List<Recipe<?>> matches(Level level, CraftingContainer inputs) {
+    public List<RecipeHolder<?>> matches(Level level, CraftingContainer inputs) {
         if (inputs.isEmpty()) {
             return List.of();
         }
         var recipes = level.getRecipeManager();
-        List<Recipe<?>> matches = new ArrayList<>();
+        List<RecipeHolder<?>> matches = new ArrayList<>();
         if (type == RecipeType.CRAFTING) {
-            matches.addAll(recipes.getRecipesFor(RecipeType.CRAFTING, inputs, level));
+            matches.addAll(recipes.getRecipesFor(RecipeType.CRAFTING, inputs.asCraftInput(), level));
         } else if (type == RecipeType.SMITHING) {
-            matches.addAll(recipes.getRecipesFor(RecipeType.SMITHING, inputs, level));
+            matches.addAll(recipes.getRecipesFor(RecipeType.SMITHING, new SmithingRecipeInput(inputs.getItem(0), inputs.getItem(1), inputs.getItem(2)), level));
         } else if (type == RecipeType.STONECUTTING) {
-            matches.addAll(recipes.getRecipesFor(RecipeType.STONECUTTING, inputs, level));
+            matches.addAll(recipes.getRecipesFor(RecipeType.STONECUTTING, new SingleRecipeInput(inputs.getItem(0)), level));
         } else if (type == RecipeType.SMELTING) {
-            matches.addAll(recipes.getRecipesFor(RecipeType.SMELTING, inputs, level));
+            matches.addAll(recipes.getRecipesFor(RecipeType.SMELTING, new SingleRecipeInput(inputs.getItem(0)), level));
         } else if (type == RecipeType.BLASTING) {
-            matches.addAll(recipes.getRecipesFor(RecipeType.BLASTING, inputs, level));
+            matches.addAll(recipes.getRecipesFor(RecipeType.BLASTING, new SingleRecipeInput(inputs.getItem(0)), level));
         } else if (type == RecipeType.SMOKING) {
-            matches.addAll(recipes.getRecipesFor(RecipeType.SMOKING, inputs, level));
+            matches.addAll(recipes.getRecipesFor(RecipeType.SMOKING, new SingleRecipeInput(inputs.getItem(0)), level));
         } else if (type == RecipeType.CAMPFIRE_COOKING) {
-            matches.addAll(recipes.getRecipesFor(RecipeType.CAMPFIRE_COOKING, inputs, level));
+            matches.addAll(recipes.getRecipesFor(RecipeType.CAMPFIRE_COOKING, new SingleRecipeInput(inputs.getItem(0)), level));
         }
-        matches.removeIf(recipe -> recipe.getResultItem(level.registryAccess()).isEmpty());
+        matches.removeIf(recipe -> recipe.value().getResultItem(level.registryAccess()).isEmpty());
         return matches;
     }
 

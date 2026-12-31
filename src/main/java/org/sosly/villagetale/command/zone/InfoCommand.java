@@ -43,7 +43,7 @@ public class InfoCommand {
                     .orElse(null);
 
             if (zone == null) {
-                return Result.failure(Component.translatable(
+                return Result.failure(Component.translatableEscape(
                         String.format("%s.command.zone.not_found", VillageTale.MOD_ID), zoneId))
                         .send(source);
             }

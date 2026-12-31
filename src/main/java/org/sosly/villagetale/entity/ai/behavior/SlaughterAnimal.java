@@ -4,9 +4,9 @@ import com.google.common.collect.ImmutableMap;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
@@ -150,7 +150,7 @@ public class SlaughterAnimal extends AnimalWork {
         } else {
             targetAnimal.setHealth(targetAnimal.getHealth() / 2.0F);
         }
-        axe.hurtAndBreak(1, villager, v -> v.broadcastBreakEvent(InteractionHand.MAIN_HAND));
+        axe.hurtAndBreak(1, villager, EquipmentSlot.MAINHAND);
         ToolReplacements.afterUse(level, villager, axe);
         applyWorkExhaustion(villager, WORK_EXHAUSTION);
         if (!success) {

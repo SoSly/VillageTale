@@ -2,14 +2,12 @@ package org.sosly.villagetale.network.packets.serverbound;
 
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Supplier;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.LevelHeightAccessor;
-import net.minecraftforge.network.NetworkEvent;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.IZoneShape;
 import org.sosly.villagetale.api.capability.IVillageCapability;
@@ -18,8 +16,7 @@ import org.sosly.villagetale.data.VillageInfo;
 import org.sosly.villagetale.helper.LedgerAccess;
 import org.sosly.villagetale.helper.ZoneValidationHelper;
 import org.sosly.villagetale.network.BasePacket;
-import org.sosly.villagetale.network.NetworkHandler;
-import org.sosly.villagetale.network.ServerPacketHandler;
+import org.sosly.villagetale.network.PacketTransport;
 import org.sosly.villagetale.network.packets.clientbound.SyncVillageCapability;
 import org.sosly.villagetale.zone.Zone;
 import org.sosly.villagetale.zone.ZoneRegistry;
@@ -28,6 +25,13 @@ import org.sosly.villagetale.zone.type.Mineshaft;
 import org.sosly.villagetale.zone.type.TownHall;
 
 public final class ReplanZone extends BasePacket {
+    public static final Type<ReplanZone> TYPE = packetType("replan_zone");
+
+    @Override
+    public Type<ReplanZone> type() {
+        return TYPE;
+    }
+
     private final UUID villageId;
     private final UUID zoneId;
     private final CompoundTag selection;
@@ -40,7 +44,7 @@ public final class ReplanZone extends BasePacket {
     }
 
     public static void send(UUID villageId, UUID zoneId, IZoneShape shape) {
-        NetworkHandler.CHANNEL.sendToServer(new ReplanZone(villageId, zoneId, shape.serializeNBT()));
+        PacketTransport.sendToServer(new ReplanZone(villageId, zoneId, shape.serializeNBT()));
     }
 
     public static void encode(ReplanZone msg, FriendlyByteBuf buffer) {
@@ -53,30 +57,26 @@ public final class ReplanZone extends BasePacket {
         return new ReplanZone(buffer.readUUID(), buffer.readUUID(), buffer.readNbt());
     }
 
-    public static void handle(ReplanZone msg, Supplier<NetworkEvent.Context> ctx) {
-        NetworkEvent.Context context = ctx.get();
-        if (!ServerPacketHandler.validateBasics(msg, context)) {
+    public static void handle(ReplanZone msg, ServerPlayer player) {
+        if (!msg.isMessageValid()) {
             return;
         }
-        context.enqueueWork(() -> {
-            ServerPlayer player = context.getSender();
-            if (player == null) {
-                return;
-            }
-            IVillageCapability village = LedgerAccess.resolve(player, msg.villageId);
-            if (village == null) {
-                return;
-            }
-            ServerLevel level = player.serverLevel();
-            VillageInfo info = level.getCapability(Capabilities.VILLAGES_CAPABILITY)
-                    .map(villages -> villages.getVillageById(msg.villageId)).orElse(null);
-            Optional<Component> error = msg.apply(village, info, level);
-            if (error.isPresent()) {
-                player.sendSystemMessage(error.get());
-                return;
-            }
-            SyncVillageCapability.open(player, village);
-        });
+        if (player == null) {
+            return;
+        }
+        IVillageCapability village = LedgerAccess.resolve(player, msg.villageId);
+        if (village == null) {
+            return;
+        }
+        ServerLevel level = player.serverLevel();
+        VillageInfo info = Capabilities.villages(level)
+                .map(villages -> villages.getVillageById(msg.villageId)).orElse(null);
+        Optional<Component> error = msg.apply(village, info, level);
+        if (error.isPresent()) {
+            player.sendSystemMessage(error.get());
+            return;
+        }
+        SyncVillageCapability.open(player, village);
     }
 
     Optional<Component> apply(IVillageCapability village, VillageInfo info, LevelHeightAccessor level) {

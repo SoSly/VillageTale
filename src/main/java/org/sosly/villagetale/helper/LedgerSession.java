@@ -96,7 +96,7 @@ public final class LedgerSession {
         if (session == null) {
             return;
         }
-        VillageInfo info = player.serverLevel().getCapability(Capabilities.VILLAGES_CAPABILITY)
+        VillageInfo info = Capabilities.villages(player.serverLevel())
                 .map(villages -> villages.getVillageById(session.villageId)).orElse(null);
         if (!player.isAlive() || info == null || !info.containsChunk(player.chunkPosition()) || !canUse(player, info)
                 || LedgerAccess.ownedVillage(player, session.villageId) == null) {

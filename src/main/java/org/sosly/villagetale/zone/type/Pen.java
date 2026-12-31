@@ -7,10 +7,10 @@ import org.sosly.villagetale.api.IZoneShape;
 import org.sosly.villagetale.api.ZoneSetting;
 
 public class Pen extends AbstractZoneType {
-    public static final ResourceLocation ID = new ResourceLocation(VillageTale.MOD_ID, "pen");
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, "pen");
 
-    public static final ResourceLocation BREEDING_LIMIT = new ResourceLocation(VillageTale.MOD_ID, "breeding_limit");
-    public static final ResourceLocation CULLING_LIMIT = new ResourceLocation(VillageTale.MOD_ID, "culling_limit");
+    public static final ResourceLocation BREEDING_LIMIT = ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, "breeding_limit");
+    public static final ResourceLocation CULLING_LIMIT = ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, "culling_limit");
 
     @Override
     public List<ZoneSetting> getSettings(IZoneShape shape) {

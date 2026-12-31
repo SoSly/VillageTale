@@ -10,14 +10,9 @@ import net.minecraft.world.level.block.ScaffoldingBlock;
 import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Path;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.entity.EntityTypes;
 import org.sosly.villagetale.entity.Villager;
 
-@GameTestHolder(VillageTale.MOD_ID)
-@PrefixGameTestTemplate(false)
 public class ClimbingGameTest {
     private static final BlockPos BASE = new BlockPos(2, 1, 2);
     private static final BlockPos LOWER = BASE.south(2);
@@ -25,27 +20,27 @@ public class ClimbingGameTest {
     private static final BlockState LADDER = Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.WEST);
     private static final BlockState SCAFFOLDING = Blocks.SCAFFOLDING.defaultBlockState().setValue(ScaffoldingBlock.DISTANCE, 0);
 
-    @GameTest(template = "empty", batch = "climbing", timeoutTicks = 200)
+    @GameTest(template = "villagetale:empty", batch = "climbing", skyAccess = true, timeoutTicks = 200)
     public static void ladderRoundTrip(GameTestHelper helper) {
         roundTrip(helper, LADDER, UPPER);
     }
 
-    @GameTest(template = "empty", batch = "climbing", timeoutTicks = 200)
+    @GameTest(template = "villagetale:empty", batch = "climbing", skyAccess = true, timeoutTicks = 200)
     public static void vineRoundTrip(GameTestHelper helper) {
         roundTrip(helper, Blocks.VINE.defaultBlockState().setValue(VineBlock.EAST, true), UPPER);
     }
 
-    @GameTest(template = "empty", batch = "climbing", timeoutTicks = 200)
+    @GameTest(template = "villagetale:empty", batch = "climbing", skyAccess = true, timeoutTicks = 200)
     public static void scaffoldingRoundTrip(GameTestHelper helper) {
         roundTrip(helper, SCAFFOLDING, UPPER);
     }
 
-    @GameTest(template = "empty", batch = "climbing", timeoutTicks = 200)
+    @GameTest(template = "villagetale:empty", batch = "climbing", skyAccess = true, timeoutTicks = 200)
     public static void descendThroughScaffoldingTop(GameTestHelper helper) {
         roundTrip(helper, SCAFFOLDING, BASE.above(4));
     }
 
-    @GameTest(template = "empty", batch = "climbing")
+    @GameTest(template = "villagetale:empty", batch = "climbing", skyAccess = true)
     public static void missingRungAndBlockedHeadroomPreventClimbing(GameTestHelper helper) {
         Villager villager = setupClimb(helper, LADDER);
         villager.setOnGround(true);

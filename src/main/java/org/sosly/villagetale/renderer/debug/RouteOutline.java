@@ -2,16 +2,12 @@ package org.sosly.villagetale.renderer.debug;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
-import java.util.List;
-
-@OnlyIn(Dist.CLIENT)
 public class RouteOutline {
     private final List<BlockPos> waypoints;
     private final float red;
@@ -44,12 +40,10 @@ public class RouteOutline {
             Vector4f v1 = new Vector4f((float) startOffset.x, (float) startOffset.y, (float) startOffset.z, 1.0f).mul(matrix);
             Vector4f v2 = new Vector4f((float) endOffset.x, (float) endOffset.y, (float) endOffset.z, 1.0f).mul(matrix);
 
-            consumer.vertex(v1.x(), v1.y(), v1.z())
-                .color(red, green, blue, alpha)
-                .endVertex();
-            consumer.vertex(v2.x(), v2.y(), v2.z())
-                .color(red, green, blue, alpha)
-                .endVertex();
+            consumer.addVertex(v1.x(), v1.y(), v1.z())
+                .setColor(red, green, blue, alpha);
+            consumer.addVertex(v2.x(), v2.y(), v2.z())
+                .setColor(red, green, blue, alpha);
         }
     }
 }

@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.world.Container;
@@ -38,12 +39,12 @@ public final class VillagerInventory implements Container {
         }
     }
 
-    ListTag saveGeneralSlots() {
+    ListTag saveGeneralSlots(HolderLookup.Provider registries) {
         ListTag items = new ListTag();
         for (int slot = 0; slot < general.size(); slot++) {
             ItemStack stack = general.get(slot);
             if (!stack.isEmpty()) {
-                CompoundTag item = stack.save(new CompoundTag());
+                CompoundTag item = (CompoundTag) stack.save(registries);
                 item.putByte("Slot", (byte) slot);
                 items.add(item);
             }
@@ -51,13 +52,13 @@ public final class VillagerInventory implements Container {
         return items;
     }
 
-    void loadGeneralSlots(ListTag items, int physique, int inventoryScale, Consumer<ItemStack> drop) {
+    void loadGeneralSlots(HolderLookup.Provider registries, ListTag items, int physique, int inventoryScale, Consumer<ItemStack> drop) {
         general.clear();
         resize(physique, inventoryScale, drop);
         for (int index = 0; index < items.size(); index++) {
             CompoundTag item = items.getCompound(index);
             int slot = item.getByte("Slot");
-            ItemStack stack = ItemStack.of(item);
+            ItemStack stack = ItemStack.parseOptional(registries, item);
             if (slot < 0 || stack.isEmpty()) {
                 continue;
             }
@@ -127,7 +128,7 @@ public final class VillagerInventory implements Container {
         if (existing.isEmpty()) {
             return Math.min(getMaxStackSize(), incoming.getMaxStackSize());
         }
-        if (!ItemStack.isSameItemSameTags(existing, incoming)) {
+        if (!ItemStack.isSameItemSameComponents(existing, incoming)) {
             return 0;
         }
         return Math.min(getMaxStackSize(), existing.getMaxStackSize()) - existing.getCount();

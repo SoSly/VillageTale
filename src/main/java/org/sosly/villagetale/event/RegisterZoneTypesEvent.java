@@ -2,12 +2,10 @@ package org.sosly.villagetale.event;
 
 import java.util.function.Supplier;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.fml.event.IModBusEvent;
 import org.sosly.villagetale.api.IZoneType;
 import org.sosly.villagetale.zone.ZoneRegistry;
 
-public class RegisterZoneTypesEvent extends Event implements IModBusEvent {
+public class RegisterZoneTypesEvent {
     private final ZoneRegistry registry;
 
     public RegisterZoneTypesEvent(ZoneRegistry zoneTypes) {

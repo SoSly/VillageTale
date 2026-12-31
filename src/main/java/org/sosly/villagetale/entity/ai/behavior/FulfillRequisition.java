@@ -20,8 +20,8 @@ import org.sosly.villagetale.entity.ai.StorageRoute;
 import org.sosly.villagetale.helper.ContainerHelper;
 import org.sosly.villagetale.helper.InventoryHelper;
 import org.sosly.villagetale.profession.ProfessionRegistry;
-import org.sosly.villagetale.zone.VillageStorage;
 import org.sosly.villagetale.zone.VillageStorage.Use;
+import org.sosly.villagetale.zone.VillageStorage;
 
 public class FulfillRequisition extends UseStorage {
     private final Set<BlockPos> visited = new HashSet<>();
@@ -84,7 +84,7 @@ public class FulfillRequisition extends UseStorage {
 
     private Predicate<ItemStack> sourceMatcher(IVillageCapability village) {
         if (!order.isTool()) {
-            return stack -> ItemStack.isSameItemSameTags(stack, order.requested());
+            return stack -> ItemStack.isSameItemSameComponents(stack, order.requested());
         }
         var resident = village.getResidents().get(order.worker());
         if (resident == null || !order.workplace().equals(resident.workplace())) {
@@ -140,7 +140,7 @@ public class FulfillRequisition extends UseStorage {
         int deposited = 0;
         for (int slot = 0; slot < inventory.getContainerSize() && deposited < order.cargo().getCount(); slot++) {
             ItemStack stack = inventory.getItem(slot);
-            if (!ItemStack.isSameItemSameTags(stack, order.cargo())) {
+            if (!ItemStack.isSameItemSameComponents(stack, order.cargo())) {
                 continue;
             }
             int moved = ContainerHelper.depositItemToContainer(level, pos, stack, order.cargo().getCount() - deposited);
@@ -149,7 +149,7 @@ public class FulfillRequisition extends UseStorage {
         }
         recordItemTransfer(porter, deposited);
         order.delivered(deposited);
-        if (!order.cargo().isEmpty() && InventoryHelper.getItem(porter, stack -> ItemStack.isSameItemSameTags(stack, order.cargo())).isEmpty()) {
+        if (!order.cargo().isEmpty() && InventoryHelper.getItem(porter, stack -> ItemStack.isSameItemSameComponents(stack, order.cargo())).isEmpty()) {
             StorageRoute.village(level, porter).getRequisitions().fail(order, porter, "lost");
         }
     }

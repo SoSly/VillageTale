@@ -38,7 +38,7 @@ public class IsMine extends VillagerSensor {
             return;
         }
         UUID villageId = villager.getVillage().orElseThrow();
-        IVillagesCapability villages = level.getCapability(Capabilities.VILLAGES_CAPABILITY).orElse(null);
+        IVillagesCapability villages = Capabilities.villages(level).orElse(null);
         IVillageCapability village = VillagesHelper.getVillageCapability(level, villageId);
         VillageInfo info = villages == null ? null : villages.getVillageById(villageId);
         if (village == null || info == null) {

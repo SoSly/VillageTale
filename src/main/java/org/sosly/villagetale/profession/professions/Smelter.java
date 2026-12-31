@@ -3,6 +3,7 @@ package org.sosly.villagetale.profession.professions;
 import com.google.common.collect.ImmutableList;
 import com.mojang.datafixers.util.Pair;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ai.behavior.BehaviorControl;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
@@ -19,7 +20,7 @@ import org.sosly.villagetale.entity.ai.behavior.RefuelWorkstation;
 import org.sosly.villagetale.entity.ai.behavior.TakeFromWorkstation;
 
 public class Smelter extends AbstractProfession {
-    public static final ResourceLocation ID = new ResourceLocation(VillageTale.MOD_ID, "smelter");
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, "smelter");
 
     public Smelter() {
         super(ID);
@@ -33,7 +34,7 @@ public class Smelter extends AbstractProfession {
     @Override
     public boolean canLearnRecipe(Recipe<?> recipe, RegistryAccess registries) {
         RecipeType<?> type = recipe.getType();
-        return type == RecipeType.BLASTING || (type == RecipeType.SMELTING && !recipe.getResultItem(registries).isEdible());
+        return type == RecipeType.BLASTING || (type == RecipeType.SMELTING && !recipe.getResultItem(registries).has(DataComponents.FOOD));
     }
 
     @Override

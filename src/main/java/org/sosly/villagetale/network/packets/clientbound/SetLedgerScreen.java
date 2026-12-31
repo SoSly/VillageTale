@@ -1,23 +1,26 @@
 package org.sosly.villagetale.network.packets.clientbound;
 
 import java.util.UUID;
-import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.NetworkEvent;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.client.VillageDataManager;
 import org.sosly.villagetale.client.ZoneCreationManager;
 import org.sosly.villagetale.gui.ledger.MayorsLedgerScreen;
 import org.sosly.villagetale.network.BasePacket;
-import org.sosly.villagetale.network.ClientPacketHandler;
-import org.sosly.villagetale.network.NetworkHandler;
+import org.sosly.villagetale.network.PacketTransport;
 
 public class SetLedgerScreen extends BasePacket {
+    public static final Type<SetLedgerScreen> TYPE = packetType("set_ledger_screen");
+
+    @Override
+    public Type<SetLedgerScreen> type() {
+        return TYPE;
+    }
+
     private final UUID villageId;
     private final boolean open;
     private final BlockPos bed;
@@ -34,18 +37,18 @@ public class SetLedgerScreen extends BasePacket {
 
     public static void send(ServerPlayer player, UUID villageId, boolean open, @Nullable BlockPos bed) {
         SetLedgerScreen packet = new SetLedgerScreen(villageId, open, bed);
-        NetworkHandler.CHANNEL.sendTo(packet, player.connection.connection, NetworkDirection.PLAY_TO_CLIENT);
+        PacketTransport.send(player, packet);
     }
 
     public static void encode(SetLedgerScreen msg, FriendlyByteBuf buffer) {
         buffer.writeUUID(msg.villageId);
         buffer.writeBoolean(msg.open);
-        buffer.writeNullable(msg.bed, FriendlyByteBuf::writeBlockPos);
+        buffer.writeNullable(msg.bed, (out, pos) -> out.writeBlockPos(pos));
     }
 
     public static SetLedgerScreen decode(FriendlyByteBuf buffer) {
         try {
-            SetLedgerScreen msg = new SetLedgerScreen(buffer.readUUID(), buffer.readBoolean(), buffer.readNullable(FriendlyByteBuf::readBlockPos));
+            SetLedgerScreen msg = new SetLedgerScreen(buffer.readUUID(), buffer.readBoolean(), buffer.readNullable(in -> in.readBlockPos()));
             msg.messageIsValid = true;
             return msg;
         } catch (IndexOutOfBoundsException | IllegalArgumentException err) {
@@ -54,8 +57,10 @@ public class SetLedgerScreen extends BasePacket {
         }
     }
 
-    public static void handle(SetLedgerScreen msg, Supplier<NetworkEvent.Context> ctx) {
-        ClientPacketHandler.enqueue(msg, ctx.get(), () -> Client.handle(msg));
+    public static void handle(SetLedgerScreen msg) {
+        if (msg.isMessageValid()) {
+            Client.handle(msg);
+        }
     }
 
     private static class Client {

@@ -6,8 +6,6 @@ import java.util.function.Consumer;
 import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.Bootstrap;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.eventbus.api.EventPriority;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.sosly.villagetale.data.VillagerActivity;
@@ -25,7 +23,6 @@ class VillagerActivityTotalsHandlerTest {
     static void bootstrapMinecraft() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
-        MinecraftForge.EVENT_BUS.start();
     }
 
     @Test
@@ -38,7 +35,7 @@ class VillagerActivityTotalsHandlerTest {
                 VillagerActivity.DIFFICULTY, 13, VillagerActivity.HUNGER_GAINED, 0.5F);
 
         Consumer<VillagerActivityEvent> listener = VillagerActivityTotalsHandler::record;
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, VillagerActivityEvent.class, listener);
+        VillagerActivityEvent.register(listener);
         try {
             VillagerActivityEvent.publish(villager, VillagerActivity.Type.BEHAVIOR_START, "test", 1L, work);
             VillagerActivityEvent.publish(villager, VillagerActivity.Type.OBSERVATION, "test", 2L, work);
@@ -47,7 +44,7 @@ class VillagerActivityTotalsHandlerTest {
             VillagerActivityEvent.publish(villager, VillagerActivity.Type.BEHAVIOR_STOP, "test", 5L, work);
             VillagerActivityEvent.publish(other, VillagerActivity.Type.BEHAVIOR_STOP, "test", 6L, work);
         } finally {
-            MinecraftForge.EVENT_BUS.unregister(listener);
+            VillagerActivityEvent.unregister(listener);
         }
 
         assertEquals(10L, totals.getItemsCarried());

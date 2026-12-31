@@ -18,10 +18,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.api.capability.IVillagesCapability;
 import org.sosly.villagetale.capability.Capabilities;
@@ -29,6 +25,7 @@ import org.sosly.villagetale.command.zone.ZoneService;
 import org.sosly.villagetale.entity.ai.behavior.SleepInAssignedBed;
 import org.sosly.villagetale.helper.HomeBeds;
 import org.sosly.villagetale.helper.LedgerSession;
+import org.sosly.villagetale.helper.VillagePlayer;
 import org.sosly.villagetale.item.ItemTypes;
 import org.sosly.villagetale.item.LedgerItem;
 import org.sosly.villagetale.zone.Zone;
@@ -36,15 +33,13 @@ import org.sosly.villagetale.zone.ZoneRegistry;
 import org.sosly.villagetale.zone.shape.Point;
 import org.sosly.villagetale.zone.type.Home;
 
-@GameTestHolder(VillageTale.MOD_ID)
-@PrefixGameTestTemplate(false)
 public class BedAssignmentGameTest {
-    @GameTest(template = "empty")
+    @GameTest(template = "villagetale:empty")
     public static void reassignmentWakesThePreviousOwnerImmediately(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
-        IVillagesCapability villages = level.getCapability(Capabilities.VILLAGES_CAPABILITY).orElseThrow(AssertionError::new);
-        IVillageCapability village = level.getChunkAt(pos).getCapability(Capabilities.VILLAGE_CAPABILITY).orElseThrow(AssertionError::new);
+        IVillagesCapability villages = Capabilities.villages(level).orElseThrow(AssertionError::new);
+        IVillageCapability village = Capabilities.village(level.getChunkAt(pos)).orElseThrow(AssertionError::new);
         UUID id = villages.createVillage(pos, "Bed Test", 1);
         helper.assertTrue(id != null && village.getUUID() == null, "Expected an unoccupied village chunk");
         village.setUUID(id);
@@ -83,7 +78,7 @@ public class BedAssignmentGameTest {
     }
 
     private static void checkLedger(GameTestHelper helper, IVillageCapability village, BlockPos bed) {
-        ServerPlayer mayor = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "Mayor"));
+        ServerPlayer mayor = new VillagePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "Mayor"));
         mayor.setPos(bed.getCenter());
         village.setPlayerPermission(mayor.getUUID(), IVillageCapability.Permission.OWNER);
         ItemStack ledger = new ItemStack(ItemTypes.LEDGER.get());
@@ -92,7 +87,7 @@ public class BedAssignmentGameTest {
         try {
             for (BlockPos clicked : List.of(bed, bed.south())) {
                 BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(clicked), Direction.UP, clicked, false);
-                ledger.onItemUseFirst(new UseOnContext(mayor, InteractionHand.MAIN_HAND, hit));
+                ((LedgerItem) ledger.getItem()).onItemUseFirst(ledger, new UseOnContext(mayor, InteractionHand.MAIN_HAND, hit));
                 helper.assertTrue(LedgerSession.editingBed(mayor, village.getUUID(), bed), "Ledger did not select the bed head");
                 LedgerSession.close(mayor.getUUID());
             }

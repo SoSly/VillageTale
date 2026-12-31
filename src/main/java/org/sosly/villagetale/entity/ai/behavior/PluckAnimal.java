@@ -24,6 +24,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import org.jetbrains.annotations.NotNull;
 import org.sosly.villagetale.api.IVillageZone;
+import org.sosly.villagetale.capability.VillageAttachments;
 import org.sosly.villagetale.config.CommonConfig;
 import org.sosly.villagetale.data.NBTTags;
 import org.sosly.villagetale.entity.MemoryModuleTypes;
@@ -140,7 +141,7 @@ public class PluckAnimal extends AnimalWork {
             villager.storeWorkOutput(featherStack);
         }
 
-        CompoundTag tag = targetAnimal.getPersistentData();
+        CompoundTag tag = VillageAttachments.cooldowns(targetAnimal);
         tag.putLong(NBTTags.PLUCK_COOLDOWN, gameTime);
         level.playSound(null, targetAnimal.blockPosition(), SoundEvents.CHICKEN_HURT, SoundSource.NEUTRAL, 0.8F, 1.0F);
     }
@@ -162,7 +163,7 @@ public class PluckAnimal extends AnimalWork {
     }
 
     private boolean isPluckable(Animal animal, long currentTime) {
-        CompoundTag tag = animal.getPersistentData();
+        CompoundTag tag = VillageAttachments.cooldowns(animal);
         if (!tag.contains(NBTTags.PLUCK_COOLDOWN)) {
             return true;
         }
@@ -173,7 +174,7 @@ public class PluckAnimal extends AnimalWork {
 
     private List<ItemStack> getFeathersFromLootTable(ServerLevel level, Animal animal) {
         try {
-            LootTable lootTable = level.getServer().getLootData()
+            LootTable lootTable = level.getServer().reloadableRegistries()
                 .getLootTable(animal.getLootTable());
 
             LootParams.Builder paramsBuilder = new LootParams.Builder(level);

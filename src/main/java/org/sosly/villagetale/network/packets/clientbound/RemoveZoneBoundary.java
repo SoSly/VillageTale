@@ -1,19 +1,22 @@
 package org.sosly.villagetale.network.packets.clientbound;
 
 import java.util.UUID;
-import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkEvent;
-import net.minecraftforge.network.PacketDistributor;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.client.BoundaryDataStorage;
 import org.sosly.villagetale.network.BasePacket;
-import org.sosly.villagetale.network.ClientPacketHandler;
-import org.sosly.villagetale.network.NetworkHandler;
+import org.sosly.villagetale.network.PacketTransport;
 
 public class RemoveZoneBoundary extends BasePacket {
+    public static final Type<RemoveZoneBoundary> TYPE = packetType("remove_zone_boundary");
+
+    @Override
+    public Type<RemoveZoneBoundary> type() {
+        return TYPE;
+    }
+
     private final UUID zoneId;
 
     private RemoveZoneBoundary(UUID zoneId) {
@@ -22,10 +25,7 @@ public class RemoveZoneBoundary extends BasePacket {
 
     public static void sendToPlayer(ServerPlayer player, UUID zoneId) {
         RemoveZoneBoundary packet = new RemoveZoneBoundary(zoneId);
-        NetworkHandler.CHANNEL.send(
-            PacketDistributor.PLAYER.with(() -> player),
-            packet
-        );
+        PacketTransport.send(player, packet);
     }
 
     public static void encode(RemoveZoneBoundary msg, FriendlyByteBuf buffer) {
@@ -47,8 +47,10 @@ public class RemoveZoneBoundary extends BasePacket {
         return msg;
     }
 
-    public static void handle(RemoveZoneBoundary msg, Supplier<NetworkEvent.Context> ctx) {
-        ClientPacketHandler.enqueue(msg, ctx.get(), () -> Client.handle(msg));
+    public static void handle(RemoveZoneBoundary msg) {
+        if (msg.isMessageValid()) {
+            Client.handle(msg);
+        }
     }
 
     private static class Client {

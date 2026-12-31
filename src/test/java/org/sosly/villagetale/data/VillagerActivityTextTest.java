@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
@@ -37,14 +38,14 @@ class VillagerActivityTextTest {
     private Component roundTrip(Component message) {
         FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
         try {
-            buffer.writeComponent(message);
-            return buffer.readComponent();
+            ComponentSerialization.TRUSTED_CONTEXT_FREE_STREAM_CODEC.encode(buffer, message);
+            return ComponentSerialization.TRUSTED_CONTEXT_FREE_STREAM_CODEC.decode(buffer);
         } finally {
             buffer.release();
         }
     }
 
     private VillagerActivity activity(VillagerActivity.Type type, String identifier, Map<String, Object> data) {
-        return new VillagerActivity(type, 0, new ResourceLocation("villagetale", identifier), UUID.randomUUID(), data);
+        return new VillagerActivity(type, 0, ResourceLocation.fromNamespaceAndPath("villagetale", identifier), UUID.randomUUID(), data);
     }
 }

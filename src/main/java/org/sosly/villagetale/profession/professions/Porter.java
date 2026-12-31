@@ -12,7 +12,7 @@ import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.entity.ai.behavior.FulfillRequisition;
 
 public class Porter extends AbstractProfession {
-    public static final ResourceLocation ID = new ResourceLocation(VillageTale.MOD_ID, "porter");
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, "porter");
 
     public Porter() {
         super(ID);

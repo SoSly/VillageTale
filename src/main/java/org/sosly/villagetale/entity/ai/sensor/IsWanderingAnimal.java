@@ -37,7 +37,7 @@ public class IsWanderingAnimal extends VillagerSensor {
             return;
         }
 
-        IVillagesCapability villages = level.getCapability(Capabilities.VILLAGES_CAPABILITY).orElse(null);
+        IVillagesCapability villages = Capabilities.villages(level).orElse(null);
         if (villages == null) {
             return;
         }

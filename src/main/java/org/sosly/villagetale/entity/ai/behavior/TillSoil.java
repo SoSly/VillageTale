@@ -2,7 +2,6 @@ package org.sosly.villagetale.entity.ai.behavior;
 
 import com.google.common.collect.ImmutableMap;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -12,11 +11,7 @@ import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.ToolActions;
 import org.jetbrains.annotations.NotNull;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.config.CommonConfig;
@@ -24,6 +19,7 @@ import org.sosly.villagetale.entity.MemoryModuleTypes;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.entity.ai.ToolReplacements;
 import org.sosly.villagetale.helper.InventoryHelper;
+import org.sosly.villagetale.helper.Tilling;
 import org.sosly.villagetale.helper.VillagesHelper;
 
 public class TillSoil extends PhysicalWork {
@@ -131,10 +127,7 @@ public class TillSoil extends PhysicalWork {
 
         boolean success = succeeds(villager);
         BlockState currentState = level.getBlockState(pos);
-        BlockState tilledState = currentState.getToolModifiedState(
-            new UseOnContext(level, null, InteractionHand.MAIN_HAND, tool,
-                new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false)),
-            ToolActions.HOE_TILL, !success);
+        BlockState tilledState = Tilling.result(level, pos, currentState, tool, !success);
 
         if (tilledState == null) {
             return;

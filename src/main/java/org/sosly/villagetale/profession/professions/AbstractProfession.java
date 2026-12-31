@@ -13,8 +13,8 @@ import net.minecraft.world.entity.schedule.ScheduleBuilder;
 import org.sosly.villagetale.api.IProfession;
 import org.sosly.villagetale.api.IVillageZone;
 import org.sosly.villagetale.api.IWantedItem;
-import org.sosly.villagetale.data.matchers.ItemOrTagMatcher;
 import org.sosly.villagetale.data.WantedItem;
+import org.sosly.villagetale.data.matchers.ItemOrTagMatcher;
 import org.sosly.villagetale.entity.Activities;
 import org.sosly.villagetale.entity.Villager;
 
@@ -93,7 +93,7 @@ public abstract class AbstractProfession implements IProfession {
     private void loadWorkZones(JsonArray work) {
         workZones.clear();
         for (JsonElement element : work) {
-            workZones.add(new ResourceLocation(element.getAsString()));
+            workZones.add(ResourceLocation.parse(element.getAsString()));
         }
     }
 

@@ -57,10 +57,17 @@ class AdjustZoneSettingTest {
 
     @Test
     void onlyTheOwnerCanToggleDepositsAtAWorkplace() {
+        Zone zone = new Zone(null, zoneId, village, 1, new Box(new AABB(0, 0, 0, 2, 4, 2)), new Pen() {
+            @Override
+            public ResourceLocation getID() {
+                return ResourceLocation.fromNamespaceAndPath("test", "workplace");
+            }
+        });
+        when(village.getZones()).thenReturn(List.of(zone));
         var key = ZoneSetting.DEPOSIT_LOCALLY.id();
         var enable = new AdjustZoneSetting(villageId, zoneId, key, 1);
         IProfession job = mock(IProfession.class);
-        when(job.getID()).thenReturn(new ResourceLocation("test", "storage_worker"));
+        when(job.getID()).thenReturn(ResourceLocation.fromNamespaceAndPath("test", "storage_worker"));
         ProfessionRegistry.INSTANCE.register(job);
         try {
             assertFalse(enable.apply(village, owner));

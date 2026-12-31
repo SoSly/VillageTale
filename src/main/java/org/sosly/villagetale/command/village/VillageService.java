@@ -9,19 +9,17 @@ import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.api.capability.IVillagesCapability;
 import org.sosly.villagetale.capability.Capabilities;
-import org.sosly.villagetale.capability.village.VillageCapability;
 import org.sosly.villagetale.command.Result;
 import org.sosly.villagetale.data.VillageInfo;
 
 public class VillageService {
 
     public static IVillagesCapability getVillagesCapability(ServerLevel level) {
-        return level.getCapability(Capabilities.VILLAGES_CAPABILITY).orElse(null);
+        return Capabilities.villages(level).orElse(null);
     }
 
     public static IVillageCapability getVillageCapability(ServerLevel level, ChunkPos chunkPos) {
-        return level.getChunk(chunkPos.x, chunkPos.z)
-                .getCapability(Capabilities.VILLAGE_CAPABILITY)
+        return Capabilities.village(level.getChunk(chunkPos.x, chunkPos.z))
                 .orElse(null);
     }
 
@@ -82,13 +80,7 @@ public class VillageService {
                     String.format("%s.command.village.removal_failed", VillageTale.MOD_ID)));
         }
 
-        // Clear from chunk capability
-        VillageCapability village = (VillageCapability) level
-                .getCapability(Capabilities.VILLAGE_CAPABILITY)
-                .orElse(null);
-        if (village != null) {
-            village.destroy();
-        }
+        Capabilities.removeVillage(level.getChunk(info.getVillageStartingChunk().x, info.getVillageStartingChunk().z));
 
         return Result.success(Component.translatable(
                 String.format("%s.command.village.removed", VillageTale.MOD_ID), name));

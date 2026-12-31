@@ -1,47 +1,51 @@
 package org.sosly.villagetale.capability;
 
-import net.minecraft.resources.ResourceLocation;
+import com.mojang.serialization.Codec;
+import java.util.Optional;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.CapabilityManager;
-import net.minecraftforge.common.capabilities.CapabilityToken;
-import net.minecraftforge.event.AttachCapabilitiesEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.api.capability.IVillagesCapability;
-import org.sosly.villagetale.capability.village.VillageProvider;
-import org.sosly.villagetale.capability.villages.VillagesProvider;
+import org.sosly.villagetale.capability.village.VillageCapability;
+import org.sosly.villagetale.capability.villages.VillagesCapability;
 
-@Mod.EventBusSubscriber(modid = VillageTale.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
-public class Capabilities {
-    public static final Capability<IVillageCapability> VILLAGE_CAPABILITY =
-        CapabilityManager.get(new CapabilityToken<>() {});
+public final class Capabilities {
+    static final Codec<VillageCapability> VILLAGE = CompoundTag.CODEC.xmap(tag -> {
+        VillageCapability village = new VillageCapability();
+        village.loadWhenAttached(tag);
+        return village;
+    }, VillageCapability::serializeNBT);
 
-    public static final Capability<IVillagesCapability> VILLAGES_CAPABILITY =
-        CapabilityManager.get(new CapabilityToken<>() {});
+    static final Codec<VillagesCapability> VILLAGES = CompoundTag.CODEC.xmap(tag -> {
+        VillagesCapability villages = new VillagesCapability();
+        villages.deserializeNBT(tag);
+        return villages;
+    }, VillagesCapability::serializeNBT);
 
-    private static final ResourceLocation VILLAGE_CAPABILITY_KEY =
-        new ResourceLocation(VillageTale.MOD_ID, "village_capability");
+    private Capabilities() {}
 
-    private static final ResourceLocation VILLAGES_CAPABILITY_KEY =
-        new ResourceLocation(VillageTale.MOD_ID, "villages_capability");
-
-    @SubscribeEvent
-    public static void onAttachChunkCapabilities(AttachCapabilitiesEvent<LevelChunk> event) {
-        LevelChunk chunk = event.getObject();
-
-        VillageProvider provider = new VillageProvider();
-        IVillageCapability village = provider.getCapability(VILLAGE_CAPABILITY, null).resolve().get();
-        village.setChunk(chunk);
-        event.addCapability(VILLAGE_CAPABILITY_KEY, provider);
+    public static Optional<IVillagesCapability> villages(Level level) {
+        VillagesCapability villages = VillageAttachments.villages(level);
+        if (villages == null) {
+            return Optional.empty();
+        }
+        villages.setLevel(level);
+        return Optional.of(villages);
     }
 
-    @SubscribeEvent
-    public static void onAttachLevelCapabilities(AttachCapabilitiesEvent<Level> event) {
-        VillagesProvider provider = new VillagesProvider(event.getObject());
-        event.addCapability(VILLAGES_CAPABILITY_KEY, provider);
+    public static Optional<IVillageCapability> village(LevelChunk chunk) {
+        VillageCapability village = VillageAttachments.village(chunk);
+        if (village == null) {
+            return Optional.empty();
+        }
+        if (village.getChunk() != chunk) {
+            village.setChunk(chunk);
+        }
+        return Optional.of(village);
+    }
+
+    public static void removeVillage(LevelChunk chunk) {
+        VillageAttachments.removeVillage(chunk);
     }
 }

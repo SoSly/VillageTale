@@ -1,9 +1,9 @@
 package org.sosly.villagetale.data;
 
 import com.mojang.logging.LogUtils;
-import net.minecraftforge.event.AddReloadListenerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import java.util.function.BiConsumer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.PreparableReloadListener;
 import org.slf4j.Logger;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.data.loaders.EntityDataLoader;
@@ -11,7 +11,6 @@ import org.sosly.villagetale.data.loaders.ProfessionDataLoader;
 import org.sosly.villagetale.data.loaders.RecipeBlocksDataLoader;
 import org.sosly.villagetale.data.loaders.ZoneTypeDataLoader;
 
-@Mod.EventBusSubscriber(modid = VillageTale.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class DatapackReloadHandler {
     private static final Logger LOGGER = LogUtils.getLogger();
 
@@ -20,16 +19,11 @@ public class DatapackReloadHandler {
     private static final EntityDataLoader ENTITY_DATA_LOADER = new EntityDataLoader();
     private static final RecipeBlocksDataLoader RECIPE_BLOCKS_DATA_LOADER = new RecipeBlocksDataLoader();
 
-    @SubscribeEvent
-    public static void onAddReloadListener(AddReloadListenerEvent event) {
+    public static void register(BiConsumer<ResourceLocation, PreparableReloadListener> register) {
         LOGGER.info("Registering VillageTale datapack loaders");
-        event.addListener(PROFESSION_DATA_LOADER);
-        event.addListener(ZONE_TYPE_DATA_LOADER);
-        event.addListener(ENTITY_DATA_LOADER);
-        event.addListener(RECIPE_BLOCKS_DATA_LOADER);
-    }
-
-    public static void init() {
-        LOGGER.info("Initializing VillageTale datapack system");
+        register.accept(ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, "professions"), PROFESSION_DATA_LOADER);
+        register.accept(ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, "zone_types"), ZONE_TYPE_DATA_LOADER);
+        register.accept(ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, "entities"), ENTITY_DATA_LOADER);
+        register.accept(ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, "recipe_blocks"), RECIPE_BLOCKS_DATA_LOADER);
     }
 }

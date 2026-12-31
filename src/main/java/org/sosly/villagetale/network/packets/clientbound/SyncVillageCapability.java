@@ -1,12 +1,9 @@
 package org.sosly.villagetale.network.packets.clientbound;
 
-import java.util.function.Supplier;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.NetworkEvent;
 import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.capability.IVillageCapability;
 import org.sosly.villagetale.capability.Capabilities;
@@ -16,10 +13,16 @@ import org.sosly.villagetale.data.LedgerDetails;
 import org.sosly.villagetale.data.VillageInfo;
 import org.sosly.villagetale.helper.LedgerAccess;
 import org.sosly.villagetale.network.BasePacket;
-import org.sosly.villagetale.network.ClientPacketHandler;
-import org.sosly.villagetale.network.NetworkHandler;
+import org.sosly.villagetale.network.PacketTransport;
 
 public class SyncVillageCapability extends BasePacket {
+    public static final Type<SyncVillageCapability> TYPE = packetType("sync_village_capability");
+
+    @Override
+    public Type<SyncVillageCapability> type() {
+        return TYPE;
+    }
+
     private final CompoundTag villageData;
 
     private SyncVillageCapability(CompoundTag villageData) {
@@ -27,7 +30,7 @@ public class SyncVillageCapability extends BasePacket {
     }
 
     public static void open(ServerPlayer player, IVillageCapability capability) {
-        VillageInfo info = player.serverLevel().getCapability(Capabilities.VILLAGES_CAPABILITY)
+        VillageInfo info = Capabilities.villages(player.serverLevel())
                 .map(villages -> villages.getVillageById(capability.getUUID())).orElse(null);
         if (info != null && capability instanceof VillageCapability village) {
             CompoundTag data = village.serializeForLedger();
@@ -37,7 +40,7 @@ public class SyncVillageCapability extends BasePacket {
     }
 
     public static void ledgerChanged(ServerLevel level, IVillageCapability village) {
-        VillageInfo info = level.getCapability(Capabilities.VILLAGES_CAPABILITY)
+        VillageInfo info = Capabilities.villages(level)
                 .map(villages -> villages.getVillageById(village.getUUID())).orElse(null);
         for (ServerPlayer player : level.players()) {
             if (village.hasPermission(player.getUUID(), IVillageCapability.Permission.OWNER) && LedgerAccess.canUse(player, info)) {
@@ -54,7 +57,7 @@ public class SyncVillageCapability extends BasePacket {
 
     private static void sendData(ServerPlayer player, CompoundTag data) {
         SyncVillageCapability packet = new SyncVillageCapability(data);
-        NetworkHandler.CHANNEL.sendTo(packet, player.connection.connection, NetworkDirection.PLAY_TO_CLIENT);
+        PacketTransport.send(player, packet);
     }
 
     public static void encode(SyncVillageCapability msg, FriendlyByteBuf buffer) {
@@ -76,8 +79,10 @@ public class SyncVillageCapability extends BasePacket {
         return msg;
     }
 
-    public static void handle(SyncVillageCapability msg, Supplier<NetworkEvent.Context> ctx) {
-        ClientPacketHandler.enqueue(msg, ctx.get(), () -> Client.handle(msg));
+    public static void handle(SyncVillageCapability msg) {
+        if (msg.isMessageValid()) {
+            Client.handle(msg);
+        }
     }
 
     private static class Client {

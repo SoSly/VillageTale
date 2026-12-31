@@ -27,7 +27,7 @@ final class LedgerArt {
     private LedgerArt() {}
 
     private static ResourceLocation texture(String name) {
-        return new ResourceLocation(VillageTale.MOD_ID, "textures/gui/ledger/" + name + ".png");
+        return ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, "textures/gui/ledger/" + name + ".png");
     }
 
     static void book(GuiGraphics graphics, int section) {

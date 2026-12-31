@@ -9,7 +9,7 @@ import net.minecraft.world.inventory.Slot;
 import org.sosly.villagetale.menu.ItemMenu;
 
 abstract class ResidentItemsScreen<T extends ItemMenu> extends AbstractContainerScreen<T> {
-    private static final ResourceLocation CHEST = new ResourceLocation("textures/gui/container/generic_54.png");
+    private static final ResourceLocation CHEST = ResourceLocation.parse("textures/gui/container/generic_54.png");
 
     ResidentItemsScreen(T menu, Inventory inventory, Component title, int inventoryY, int height) {
         super(menu, inventory, title);
@@ -23,7 +23,6 @@ abstract class ResidentItemsScreen<T extends ItemMenu> extends AbstractContainer
 
     @Override
     public void render(GuiGraphics graphics, int x, int y, float partialTick) {
-        renderBackground(graphics);
         super.render(graphics, x, y, partialTick);
         renderTooltip(graphics, x, y);
         if (font.width(title) > imageWidth - 16 && isHovering(8, titleLabelY, imageWidth - 16, 10, x, y)) {
@@ -43,7 +42,13 @@ abstract class ResidentItemsScreen<T extends ItemMenu> extends AbstractContainer
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int x, int y) {
-        graphics.blitNineSliced(CHEST, leftPos, topPos, imageWidth, imageHeight, 7, 176, 222, 0, 0);
+        graphics.blit(CHEST, leftPos, topPos, 0, 0, imageWidth, 7);
+        graphics.blit(CHEST, leftPos, topPos + imageHeight - 7, 0, 215, imageWidth, 7);
+        for (int offset = 7; offset < imageHeight - 7; offset += 208) {
+            int rows = Math.min(208, imageHeight - 7 - offset);
+            graphics.blit(CHEST, leftPos, topPos + offset, 0, 7, 7, rows);
+            graphics.blit(CHEST, leftPos + imageWidth - 7, topPos + offset, 169, 7, 7, rows);
+        }
         graphics.fill(leftPos + 7, topPos + 7, leftPos + imageWidth - 7, topPos + imageHeight - 7, 0xFFC6C6C6);
         for (Slot slot : menu.slots) {
             graphics.blit(CHEST, leftPos + slot.x - 1, topPos + slot.y - 1, 7, 17, 18, 18);

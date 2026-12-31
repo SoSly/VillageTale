@@ -9,8 +9,8 @@ import java.util.stream.Collectors;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
@@ -145,7 +145,7 @@ public class ShearAnimal extends AnimalWork {
         if (!(shears.getItem() instanceof ShearsItem)) {
             return;
         }
-        shears.hurtAndBreak(1, villager, v -> v.broadcastBreakEvent(InteractionHand.MAIN_HAND));
+        shears.hurtAndBreak(1, villager, EquipmentSlot.MAINHAND);
         ToolReplacements.afterUse(level, villager, shears);
         if (!tendingSucceeds(villager, targetSheep)) {
             return;
@@ -184,7 +184,7 @@ public class ShearAnimal extends AnimalWork {
 
     private List<ItemStack> getWoolFromLootTable(ServerLevel level, Sheep sheep) {
         try {
-            LootTable lootTable = level.getServer().getLootData()
+            LootTable lootTable = level.getServer().reloadableRegistries()
                 .getLootTable(sheep.getLootTable());
 
             LootParams.Builder paramsBuilder = new LootParams.Builder(level);

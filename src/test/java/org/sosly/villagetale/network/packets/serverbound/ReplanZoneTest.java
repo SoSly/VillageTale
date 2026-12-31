@@ -89,7 +89,7 @@ class ReplanZoneTest {
         UUID worker = UUID.randomUUID();
         when(village.getResidents()).thenReturn(Map.of(worker, new Resident(worker, "Robin", Herder.ID, null, zoneId)));
         pen.setFilter(List.of(new ItemStack(Items.WHEAT)));
-        pen.setEntityTypeFilter(Set.of(new ResourceLocation("minecraft:cow")));
+        pen.setEntityTypeFilter(Set.of(ResourceLocation.parse("minecraft:cow")));
         assertTrue(pen.setConfiguration(Pen.BREEDING_LIMIT, 3));
         assertTrue(pen.setConfiguration(Pen.CULLING_LIMIT, 20));
         assertFalse(replan(new Box(new AABB(-2, 1, -2, 0, 1, 0))));
@@ -129,7 +129,7 @@ class ReplanZoneTest {
         try (MockedStatic<ZoneBoundary> boundary = mockStatic(ZoneBoundary.class)) {
             assertTrue(replan(new Point(BlockPos.ZERO.east())));
             verify(chunk).setUnsaved(true);
-            boundary.verify(() -> ZoneBoundary.sendToDimension(Level.OVERWORLD, zoneId, villageId, restored.getShape()));
+            boundary.verify(() -> ZoneBoundary.sendToDimension(server, zoneId, villageId, restored.getShape()));
         }
     }
 

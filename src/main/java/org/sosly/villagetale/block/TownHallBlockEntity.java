@@ -2,6 +2,7 @@ package org.sosly.villagetale.block;
 
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -37,16 +38,16 @@ public final class TownHallBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
         if (!ledger.isEmpty()) {
-            tag.put("Ledger", ledger.save(new CompoundTag()));
+            tag.put("Ledger", ledger.save(registries));
         }
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
-        ledger = tag.contains("Ledger") ? ItemStack.of(tag.getCompound("Ledger")) : ItemStack.EMPTY;
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        ledger = tag.contains("Ledger") ? ItemStack.parseOptional(registries, tag.getCompound("Ledger")) : ItemStack.EMPTY;
     }
 }

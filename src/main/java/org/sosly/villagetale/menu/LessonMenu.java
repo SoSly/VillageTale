@@ -15,9 +15,9 @@ import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.network.NetworkHooks;
 import org.sosly.villagetale.data.RecipeKnowledge;
 import org.sosly.villagetale.entity.Villager;
 import org.sosly.villagetale.event.VillagerInteractionHandler;
@@ -33,7 +33,7 @@ public final class LessonMenu extends ItemMenu {
     private int revision;
 
     static void open(ServerPlayer player, Villager resident, LessonStation station) {
-        NetworkHooks.openScreen(player, new SimpleMenuProvider((id, inventory, user) ->
+        MenuOpening.open(player, new SimpleMenuProvider((id, inventory, user) ->
                 new LessonMenu(id, inventory, resident, station), station.block().getName()), station::write);
         VillagerInteractionHandler.beginConversation(player, resident);
     }
@@ -63,7 +63,7 @@ public final class LessonMenu extends ItemMenu {
         return revision;
     }
 
-    public List<Recipe<?>> matches(Level level) {
+    public List<RecipeHolder<?>> matches(Level level) {
         return station.matches(level, inputs);
     }
 
@@ -97,7 +97,7 @@ public final class LessonMenu extends ItemMenu {
     }
 
     static Result demonstrate(ServerLevel level, Villager resident, LessonStation station, CraftingContainer inputs, ResourceLocation id) {
-        Recipe<?> recipe = station.matches(level, inputs).stream().filter(candidate -> candidate.getId().equals(id)).findFirst().orElse(null);
+        Recipe<?> recipe = station.matches(level, inputs).stream().filter(candidate -> candidate.id().equals(id)).map(RecipeHolder::value).findFirst().orElse(null);
         if (recipe == null) {
             return Result.INVALID;
         }

@@ -14,12 +14,11 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.sosly.villagetale.entity.FishingBobber;
 
 public class FishingBobberRenderer extends EntityRenderer<FishingBobber> {
-    private static final ResourceLocation TEXTURE = new ResourceLocation("textures/entity/fishing_hook.png");
+    private static final ResourceLocation TEXTURE = ResourceLocation.parse("textures/entity/fishing_hook.png");
     private static final RenderType RENDER_TYPE = RenderType.entityCutout(TEXTURE);
 
     public FishingBobberRenderer(EntityRendererProvider.Context context) {
@@ -43,13 +42,11 @@ public class FishingBobberRenderer extends EntityRenderer<FishingBobber> {
         poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
         PoseStack.Pose pose = poseStack.last();
-        Matrix4f matrix4f = pose.pose();
-        Matrix3f matrix3f = pose.normal();
         VertexConsumer vertexConsumer = buffer.getBuffer(RENDER_TYPE);
-        vertex(vertexConsumer, matrix4f, matrix3f, packedLight, 0.0F, 0, 0, 1);
-        vertex(vertexConsumer, matrix4f, matrix3f, packedLight, 1.0F, 0, 1, 1);
-        vertex(vertexConsumer, matrix4f, matrix3f, packedLight, 1.0F, 1, 1, 0);
-        vertex(vertexConsumer, matrix4f, matrix3f, packedLight, 0.0F, 1, 0, 0);
+        vertex(vertexConsumer, pose, packedLight, 0.0F, 0, 0, 1);
+        vertex(vertexConsumer, pose, packedLight, 1.0F, 0, 1, 1);
+        vertex(vertexConsumer, pose, packedLight, 1.0F, 1, 1, 0);
+        vertex(vertexConsumer, pose, packedLight, 0.0F, 1, 0, 0);
         poseStack.popPose();
         poseStack.popPose();
         super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
@@ -72,8 +69,8 @@ public class FishingBobberRenderer extends EntityRenderer<FishingBobber> {
         VertexConsumer lineConsumer = buffer.getBuffer(RenderType.lineStrip());
         Matrix4f matrix4f = poseStack.last().pose();
 
-        lineConsumer.vertex(matrix4f, 0.0F, 0.0F, 0.0F).color(0, 0, 0, 255).normal(0.0F, 1.0F, 0.0F).endVertex();
-        lineConsumer.vertex(matrix4f, (float) deltaX, (float) deltaY, (float) deltaZ).color(0, 0, 0, 255).normal(0.0F, 1.0F, 0.0F).endVertex();
+        lineConsumer.addVertex(matrix4f, 0.0F, 0.0F, 0.0F).setColor(0, 0, 0, 255).setNormal(0.0F, 1.0F, 0.0F);
+        lineConsumer.addVertex(matrix4f, (float) deltaX, (float) deltaY, (float) deltaZ).setColor(0, 0, 0, 255).setNormal(0.0F, 1.0F, 0.0F);
 
         poseStack.popPose();
     }
@@ -94,14 +91,13 @@ public class FishingBobberRenderer extends EntityRenderer<FishingBobber> {
         return new Vec3(offsetX, handHeight, offsetZ);
     }
 
-    private static void vertex(VertexConsumer consumer, Matrix4f pose, Matrix3f normal, int packedLight, float x, int y, int u, int v) {
-        consumer.vertex(pose, x - 0.5F, (float) y - 0.5F, 0.0F)
-            .color(255, 255, 255, 255)
-            .uv((float) u, (float) v)
-            .overlayCoords(OverlayTexture.NO_OVERLAY)
-            .uv2(packedLight)
-            .normal(normal, 0.0F, 1.0F, 0.0F)
-            .endVertex();
+    private static void vertex(VertexConsumer consumer, PoseStack.Pose pose, int packedLight, float x, int y, int u, int v) {
+        consumer.addVertex(pose, x - 0.5F, (float) y - 0.5F, 0.0F)
+            .setColor(255, 255, 255, 255)
+            .setUv((float) u, (float) v)
+            .setOverlay(OverlayTexture.NO_OVERLAY)
+            .setLight(packedLight)
+            .setNormal(pose, 0.0F, 1.0F, 0.0F);
     }
 
     @Override

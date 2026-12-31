@@ -114,7 +114,7 @@ class VillagerStatProgressionTest {
 
     private static void recordWork(VillagerStatProgression progression, int items, int difficulty, float hunger) {
         progression.getActivityTotals().record(new VillagerActivity(VillagerActivity.Type.BEHAVIOR_STOP, 0L,
-                new ResourceLocation("villagetale", "test"), UUID.randomUUID(), Map.of(VillagerActivity.ITEMS_CARRIED,
+                ResourceLocation.fromNamespaceAndPath("villagetale", "test"), UUID.randomUUID(), Map.of(VillagerActivity.ITEMS_CARRIED,
                 items, VillagerActivity.DIFFICULTY, difficulty, VillagerActivity.HUNGER_GAINED, hunger)));
     }
 

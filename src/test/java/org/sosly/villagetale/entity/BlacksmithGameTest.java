@@ -11,9 +11,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import org.sosly.villagetale.VillageTale;
 import org.sosly.villagetale.api.IProfession;
 import org.sosly.villagetale.api.IZoneType;
 import org.sosly.villagetale.profession.ProfessionRegistry;
@@ -24,10 +21,8 @@ import org.sosly.villagetale.zone.Zone;
 import org.sosly.villagetale.zone.ZoneRegistry;
 import org.sosly.villagetale.zone.type.Smithy;
 
-@GameTestHolder(VillageTale.MOD_ID)
-@PrefixGameTestTemplate(false)
 public class BlacksmithGameTest {
-    @GameTest(template = "empty")
+    @GameTest(template = "villagetale:empty")
     public static void smithySeparatesForgingFromUpgrades(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Villager villager = EntityTypes.VILLAGER.get().create(level);
@@ -51,7 +46,7 @@ public class BlacksmithGameTest {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "villagetale:empty")
     public static void blacksmithLearnsGearWithoutTakingOtherTradesRecipes(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         IProfession smith = ProfessionRegistry.INSTANCE.getProfession(Blacksmith.ID).orElseThrow();
@@ -71,6 +66,6 @@ public class BlacksmithGameTest {
     }
 
     private static Recipe<?> recipe(ServerLevel level, String name) {
-        return level.getRecipeManager().byKey(new ResourceLocation("minecraft", name)).orElseThrow();
+        return level.getRecipeManager().byKey(ResourceLocation.withDefaultNamespace(name)).orElseThrow().value();
     }
 }

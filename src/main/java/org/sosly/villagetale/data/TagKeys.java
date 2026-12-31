@@ -12,6 +12,6 @@ public class TagKeys {
     public static final TagKey<Block> TILLABLE = create("tillable");
 
     private static TagKey<Block> create(String name) {
-        return TagKey.create(Registries.BLOCK, new ResourceLocation(VillageTale.MOD_ID, name));
+        return TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(VillageTale.MOD_ID, name));
     }
 }

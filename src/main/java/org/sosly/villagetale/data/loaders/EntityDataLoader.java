@@ -50,9 +50,9 @@ public class EntityDataLoader extends SimpleJsonResourceReloadListener {
             ResourceLocation entityId;
             if (path.contains("/")) {
                 String[] parts = path.split("/", 2);
-                entityId = new ResourceLocation(parts[0], parts[1]);
+                entityId = ResourceLocation.fromNamespaceAndPath(parts[0], parts[1]);
             } else {
-                entityId = new ResourceLocation(entry.getKey().getNamespace(), path);
+                entityId = ResourceLocation.fromNamespaceAndPath(entry.getKey().getNamespace(), path);
             }
             ENTITY_DATA.put(entityId, data);
         }

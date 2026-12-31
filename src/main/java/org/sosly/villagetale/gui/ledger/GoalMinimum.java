@@ -72,7 +72,7 @@ final class GoalMinimum extends NoShadowEditBox {
         }
         if (!isFocused()) {
             setFocused(true);
-            moveCursorToEnd();
+            moveCursorToEnd(false);
             setHighlightPos(0);
             return true;
         }

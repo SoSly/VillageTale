@@ -9,6 +9,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
@@ -140,7 +141,7 @@ class HasItemsToDepositTest extends CraftingTest {
 
     private void ingredients(Ingredient... inputs) {
         when(recipe.getIngredients()).thenReturn(NonNullList.of(Ingredient.EMPTY, inputs));
-        order = new CraftingOrder(production, recipe, new ItemStack(Items.IRON_SWORD));
+        order = new CraftingOrder(production, new RecipeHolder<>(ResourceLocation.parse("test:craft"), recipe), new ItemStack(Items.IRON_SWORD));
         brain.setMemory(MemoryModuleTypes.CURRENT_RECIPE.get(), order);
     }
 
